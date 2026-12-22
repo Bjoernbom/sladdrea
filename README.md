@@ -1,0 +1,43 @@
+# Sladdrea
+
+Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**. Spelas direkt i mobilens webbläsare, upp till 8 vagnar, ingen app och inget konto.
+
+1. En trycker **SKAPA RUM** och delar länken, QR-koden eller den fyra bokstäver långa koden.
+2. Alla röstar på bana. Varje röst är en lott.
+3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda stamkunder.
+
+## Styrning
+
+| | Mobil | Tangentbord |
+|---|---|---|
+| Styra | dra med vänster tumme | ← → eller A D |
+| Sladda | håll **SLADD** | mellanslag eller Shift |
+| Använda föremål | tryck på föremålet | E, Enter eller ↑ |
+| Bromsa | dra nedåt | ↓ eller S |
+
+Vagnen gasar själv. Tryck SLADD och styr: vagnen hoppar och låser sladden. Håll kvar för att ladda (Gnissel, Sladd, Superrea) och släpp för boost.
+Styr inåt för att svänga tvärare och ladda snabbare. Sladd i luften efter en ramp ger ett trick, och håll SLADD precis före KÖR för en rivstart.
+Plocka de tre varorna på inköpslistan för en kort Rearusch.
+
+## Köra lokalt
+
+```bash
+npm install
+npm run dev
+```
+
+Öppna adressen som skrivs ut. Telefoner på samma wifi når spelet via datorns LAN-adress.
+
+## Lägga ut spelet
+
+- **Egen server:** `npm run build && npm start`, eller `Dockerfile`. Spelet använder då den inbyggda rumsservern (WebSocket).
+- **Statisk sida, till exempel GitHub Pages:** spelarna kopplas direkt till varandra (WebRTC). PeerJS öppna mäklare används för att hitta rummet. Sätt repo-variabeln `PAGES` till `true` och välj GitHub Actions som källa under Pages.
+
+Värdens telefon håller i rummet. Stänger värden spelet avslutas rummet för alla.
+
+## Utveckling
+
+`npm test` kör fysik-, ban- och nätverkstester. `npm run build && npm run e2e` kör ett onlinerace mellan två klienter (kräver Chrome).
+`node tools/shots.mjs` tar bilder på alla banor. Design och modulkontrakt finns i [DESIGN.md](DESIGN.md).
+
+Alla namn, figurer, varor, banor, bilder och all musik är egna för spelet. Det har ingen koppling till något verkligt varuhus eller annat spel.

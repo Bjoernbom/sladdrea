@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sladdrea – kundvagnsrace på Stora Lagom</title>
+<meta name="description" content="Kör kundvagn genom varuhuset Stora Lagom. Upp till åtta vagnar, direkt i webbläsaren. Dela en länk och kör.">
+<meta name="theme-color" content="#3B1B4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sladdrea">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="Sladdrea – kundvagnsrace på Stora Lagom">
+<meta property="og:description" content="Allt ska ut. Genom kurvan.">
+<meta property="og:locale" content="sv_SE">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+html,body{margin:0;height:100%;background:#3B1B4A;overflow:hidden;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui{position:fixed;inset:0}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui"></div>
+<noscript><p style="position:fixed;inset:0;margin:0;display:grid;place-items:center;color:#FFF4E0;font:700 18px sans-serif">Sladdrea behöver JavaScript.</p></noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
