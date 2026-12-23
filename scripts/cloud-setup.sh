@@ -9,4 +9,4 @@ if ! cmp -s package-lock.json node_modules/.cloud-setup; then
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund >"$log" 2>&1
   cp package-lock.json node_modules/.cloud-setup
 fi
-echo "Sladdrea är redo. Webbläsarprov: CHROME_BIN=\$PWD/scripts/cloud-chrome.sh npm run check"
+echo "Sladdrea är redo. Kontrollera med: npm run build && npm test. Webbläsarproven står i .claude/skills/verify/SKILL.md"

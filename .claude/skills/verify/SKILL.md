@@ -21,4 +21,4 @@ description: Prova en ändring i Sladdrea på riktigt innan den kallas klar elle
 
 6. Rapportera varje påstående med vad som kördes och vad som kom tillbaka, och därefter det som inte provats.
 
-Molnmaskinen saknar grafikkort och ritar långsamt. Bildfrekvens därifrån säger inget om en telefon, och ett tidsberoende prov som faller där ska köras om på en vanlig dator innan det kallas ett fel. Hoppa aldrig över ett prov och höj aldrig en gräns för att få grönt.
+Molnmaskinen saknar grafikkort och ritar långsamt. Vid proven den 23 december 2026 gick bygge och `npm test` igenom varje gång, `e2e` en av två gånger och `touch` ingen gång. Där räknas alltså bara bygge och `npm test` som besked, och ändringar i styrning, nätverk eller lopp körs med `npm run check` på en vanlig dator före merge. Bildfrekvens därifrån säger inget om en telefon, och ett tidsberoende prov som faller där ska köras om på en vanlig dator innan det kallas ett fel. Hoppa aldrig över ett prov och höj aldrig en gräns för att få grönt.
