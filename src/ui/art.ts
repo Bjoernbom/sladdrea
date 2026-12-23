@@ -56,3 +56,7 @@ export const ARC = (() => {
   const seg = [[-78, -31], [-23, 23], [31, 78]].map(([a, b]) => `M${pt(a)}A58 58 0 0 1 ${pt(b)}`);
   return `<svg viewBox="0 0 140 68" fill="none" stroke-linecap="round"><g stroke="#3B1B4A" stroke-width="16">${seg.map(d => `<path d="${d}"/>`).join('')}</g>${seg.map((d, i) => `<path class="fill f${i + 1}" pathLength="1" d="${d}"/>`).join('')}</svg>`;
 })();
+
+/** The stub everybody borrows and nobody returns, and the line it draws. */
+export const PENCIL = '<svg viewBox="0 0 64 14"><path d="M14 2h42a5 5 0 0 1 5 5 5 5 0 0 1-5 5H14z" fill="#FF5A36" stroke="#241030" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v10L2 7z" fill="#F0CE9E" stroke="#241030" stroke-width="2" stroke-linejoin="round"/><path d="M6.500 5.200 2 7l4.500 1.800z" fill="#241030"/></svg>';
+export const STROKE = '<svg viewBox="0 0 100 30" preserveAspectRatio="none" fill="none" stroke="#3B1B4A" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" vector-effect="non-scaling-stroke" d="M2 17 30 12 58 17 97 9 40 20 74 18"/></svg>';

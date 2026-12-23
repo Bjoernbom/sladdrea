@@ -42,7 +42,7 @@ export const showroom: Theme = {
         { u: 0.716, name: 'BADRUM', tag: 'BARA ANKAN', price: '49:-', bg: 0x2f7f72, fg: C.cream, paper: 0x8fc9b4, behind: 0xf0c39a },
         { u: 0.884, name: 'SAMMA RUM', tag: 'IGEN', price: '9 995:-', bg: C.tomato, fg: C.cream, paper: 0x1f8f80, behind: 0xf0d9a8 },
       ],
-      prints: [[0.09, 'bows'], [0.105, 'zigzag'], [0.178, 'bedside'], [0.222, 'towel'], [0.404, 'crayon'], [0.441, 'town'], [0.482, 'table'], [0.744, 'duck'], [0.708, 'a17'], [0.92, 'bows'], [0.94, 'zigzag']],
+      prints: [[0.09, 'bows'], [0.105, 'zigzag'], [0.178, 'bedside'], [0.222, 'towel'], [0.404, 'crayon'], [0.441, 'town'], [0.482, 'table'], [0.744, 'duck'], [0.708, 'aisle'], [0.92, 'bows'], [0.94, 'zigzag']],
       beds: [0.154], sofas: [[0.1, 0.128, 1]], claims: [[0.048, 'LJUS'], [0.17, 'UTGÅNG'], [0.35, 'NED'], [0.56, 'KAFFE'], [0.875, 'UTGÅNG']], stickers: showroom.stickers.map(q => q[0]),
     });
     // on the way

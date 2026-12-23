@@ -13,6 +13,10 @@ tomma platser fylls av datorförare (visas som "Dator 1" osv, förarnamnen syns 
 **Eget grepp: inköpslistan.** Alla har samma lista på tre varor som står på podier längs banan. Kör igenom dem så hamnar
 de i vagnen. Full lista = KLIPP! en kort REARUSCH, och en ny lista.
 
+**Gångarna.** Varuhuset har gång 1 till 42, numrerade längs varvet (`src/sim/aisles.ts`). Lappen visar i vilken gång nästa exemplar av varje vara står,
+och samma nummer hänger på en mintgrön skylt över varan och är målat på golvet framför (`src/render/world/aisles.ts`). Mint betyder alltid "på din lista";
+alla andra gångskyltar är plommonfärgade och räknas ut med `aisleAt`, så att de stämmer. Finns inget mer före målet står det "nästa gång".
+
 Laddningsnivåer: 1 GNISSEL (mint), 2 SLADD (korall), 3 SUPERREA (vit/violett).
 
 ## Palett

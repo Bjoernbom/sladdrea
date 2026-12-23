@@ -2,6 +2,7 @@
 import { C } from './kit';
 import { along, board, fill, inJump, lineRoad, openAbove, outerWalls, speckle } from './common';
 import type { Theme } from './road';
+import { aisleAt } from '../../sim/aisles';
 import { nearWarehouse } from './near-depot';
 import { CONCRETE, HAZARD, LOWCEIL, PLANKS, STEELRAIL, edges, squares, storeKit } from './storekit';
 
@@ -32,13 +33,13 @@ export const warehouse: Theme = {
     gate(0.034, 'SJÄLVPLOCK', 'BÄR INTE ENSAM. BE NÅGON ANNAN BÄRA.', C.plum); dept(0.262, 'SKRUV & SMÅTT', C.mustard, C.plum, { top: 13, w: 4.6, x: -6.2, y: 6.1 }); if (!inJump(k, 0.93 * L)) dept(0.93, 'TILL KASSORNA', C.tomato, C.cream, { top: 13, w: 4.6, x: -6.2, y: 6.1 });
     put(0.012, 1, kit.infoDesk, 0.4, 1.4); put(0.022, -1, kit.pencils, 0.3, 1.5); put(0.985, -1, kit.trolleys, 0.4, 1.4); put(0.05, 1, kit.trolleys, 0.4, 1.4); put(0.955, 1, kit.bags, 0.3, 1.5);
     for (const [u, s] of [[0.105, 1], [0.205, -1], [0.43, -1], [0.455, -1], [0.9, -1]]) put(u, s, kit.forklift, 0.4, 1.15);
-    for (const [u, t] of [[0.2, 'GÅNG 12'], [0.38, 'GÅNG 21'], [0.52, 'GÅNG 34'], [0.7, 'PLAN 2'], [0.945, 'KASSOR']] as const) kit.mat(u, t, t[0] === 'K' ? C.tomato : C.plum, C.cream);
+    for (const [u, t] of [[0.2, ''], [0.38, ''], [0.52, ''], [0.7, 'PLAN 2'], [0.945, 'KASSOR']] as const) kit.mat(u, t || (s => 'GÅNG ' + aisleAt(track, s)), t[0] === 'K' ? C.tomato : C.plum, C.cream);
     let n = 0;
     k.crew();
     lineRoad(k, 0.4, [0.04, 0.1], (s, _side, y) => {
       n++; if (n % 8 === 0 && y < 0.3) return { ...kit.pallet, w: 4.6, d: 3.8, draw: p => b.at(0, 0, 0, 0, () => kit.pallet.draw(p), 1.45) };
       if (y > 0.3 && y < H - 0.05 || y > 4) return null;
-      const m = n; return { w: 6, d: 2.5, draw: () => { kit.rack(6, 2.5, 6, 2.5); if (m % 3 === 0) { const r = kit.aisle(Math.floor(s / L * 8), m % 2 === 0); b.box(-2.95, 3.5, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); for (const s of [1, -1]) b.sign(-2.95 + s * 0.065, 4.125, 1.5, 1, 1.15, r, { ry: s * Math.PI / 2 }); } } };
+      const m = n; return { w: 6, d: 2.5, draw: () => { kit.rack(6, 2.5, 6, 2.5); if (m % 3 === 0) { const r = kit.aisle(aisleAt(track, s)); b.box(-2.95, 3.5, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); for (const s of [1, -1]) b.sign(-2.95 + s * 0.065, 4.125, 1.5, 1, 1.15, r, { ry: s * Math.PI / 2 }); } } };
     }, 3);
     fill(k, 8.2, 1.6, 34, 7.6, 2.8, (x, z) => (cell(x, z) || cell(x + 4, z) || cell(x - 4, z) ? kit.farRack(7.6, 4.6, 2.6) : kit.farRack(7.6, 14, 2.6)));
     along(k, 17, 5, (_i, s, hw, y) => {

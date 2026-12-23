@@ -170,7 +170,7 @@ export interface HudState {
   timeMs: number;
   item: ItemId | null; itemCount: number; rolling: boolean; // rolling = roulette spinning
   driftLevel: 0 | 1 | 2 | 3; driftCharge: number;           // charge 0..1 towards the next level
-  list: { good: GoodId; got: boolean }[];
+  list: { good: GoodId; got: boolean; aisle: number | null; next: boolean }[]; // aisle of the next place ahead, null = fetched or none left. next = the closest of them
   wrongWay: boolean;
   dark: number;       // 0..1 lights-out amount
   speed: number;      // 0..1.4 of normal top speed

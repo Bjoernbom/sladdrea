@@ -191,7 +191,7 @@ export function storeKit(k: Kit) {
     for (let i = 0; i < 5; i++) b.box(-2.6 + i * 0.95, 1.08, 0.75 + (i % 2 - 0.5) * 0.24, 0.6 + (i % 2) * 0.2, 0.4 + (i * 0.37 % 0.5), 0.55, [C.kraft, C.mint, C.coral, C.violet, C.kraft][(i + n) % 5], { b: 0 }); b.box(0.75, 1.08, 0.75, 0.1, 0.14, 0.9, C.mustard, { b: 0 });
     b.box(1.75, 0, -0.45, 1.5, 1.15, 0.8, C.plum, { b: 0 }); b.box(1.35, 1.15, -0.3, 0.9, 0.72, 0.12, C.plum, { b: 0, ry: 0.35 }); b.box(1.38, 1.24, -0.22, 0.74, 0.52, 0.05, 0x9ff5da, { glow: true, b: 0, ry: 0.35 });
     b.box(0.5, 0.5, -0.75, 0.8, 1.15, 0.5, C.tomato, { b: 0.1 }); b.ball(0.5, 1.98, -0.75, 0.32, [0xf0b98e, 0x9a6a48, 0xe0a878][n % 3], { seg: 8 }); b.ball(0.5, 2.12, -0.8, 0.34, [0x5a3a2a, 0x2a1a20, 0xd8a040][n % 3], { seg: 7, sy: 0.8 }); b.box(0.9, 1.15, -0.4, 0.16, 0.16, 0.75, C.tomato, { b: 0 });
-    b.cyl(2.75, 0, -0.45, 0.12, 0.12, 3.3, C.plum, 6); b.box(2.75, 3.2, -0.45, 1.5, 1.5, 1.5, open ? C.mint : 0x6a5a78, { glow: open, b: 0 }); const r = a.board(String(n), open ? C.mint : 0x6a5a78, C.plum, 96, 96); for (const q of [0, 1, -1]) b.at(2.75, 3.95, -0.45, q * Math.PI / 2, () => b.sign(0, 0, 0.76, 1.4, 1.4, r));
+    b.cyl(2.75, 0, -0.45, 0.12, 0.12, 3.3, C.plum, 6); b.box(2.75, 3.2, -0.45, 1.5, 1.5, 1.5, open ? C.mustard : 0x6a5a78, { glow: open, b: 0 }); const r = a.board(String(n), open ? C.mustard : 0x6a5a78, C.plum, 96, 96); for (const q of [0, 1, -1]) b.at(2.75, 3.95, -0.45, q * Math.PI / 2, () => b.sign(0, 0, 0.76, 1.4, 1.4, r));
     b.box(-2.8, 0, -0.5, 0.9, 1.6, 0.4, C.cream, { b: 0 }); for (let i = 0; i < 3; i++) b.box(-2.8, 0.3 + i * 0.42, -0.4, 1, 0.28, 0.7, [C.mint, C.mustard, C.violet][i], { b: 0 }); // sweets at eye height for children
     });
   } });
@@ -301,11 +301,11 @@ export function storeKit(k: Kit) {
   /** Cheap rack: a box with pictures on all four sides, orange posts and a few real cartons on top. num = aisle number on the ends. */
   const farRack = (w: number, h: number, d: number, num?: number) => {
     b.box(0, 0, 0, w, h, d, 0x3f3150, { b: 0 }); const cutTo = (f: Rect) => ({ ...f, v1: f.v0 + (f.v1 - f.v0) * Math.min(1, h / 11.8) }), f = cutTo(rackFace()), e = cutTo(rackEnd());
-    for (const s of [0, Math.PI]) b.at(0, 0, 0, s, () => { b.sign(0, h / 2, d / 2 + 0.01, w, h, f, { k: 0.95 }); b.sign(w / 2 + 0.01, h / 2, 0, d, h, e, { ry: Math.PI / 2, k: 0.9 }); if (num !== undefined) b.sign(w / 2 + 0.06, 3.6, 0, 1.7, 1.7, aisle(num, true), { ry: Math.PI / 2 }); });
+    for (const s of [0, Math.PI]) b.at(0, 0, 0, s, () => { b.sign(0, h / 2, d / 2 + 0.01, w, h, f, { k: 0.95 }); b.sign(w / 2 + 0.01, h / 2, 0, d, h, e, { ry: Math.PI / 2, k: 0.9 }); if (num !== undefined) b.sign(w / 2 + 0.06, 3.6, 0, 1.7, 1.7, aisle(num), { ry: Math.PI / 2 }); });
     for (const s of [-1, 1]) b.box(s * (w / 2 - 0.05), 0, d / 2, 0.2, h + 0.6, 0.2, 0xff8a2a, { b: 0 }); for (let i = 0; i < 2; i++) b.box(-w / 4 + i * w / 2, h, 0, w / 2 - 0.7, rnd.r(0.6, 1.5), d - 0.5, rnd.pick(TONES), { b: 0 });
   };
-  const NUMS = [3, 7, 12, 17, 21, 26, 34, 42];
-  const aisle = (i: number, big: boolean) => { const n = NUMS[i % 8]; return a.rect(`gang${n}${big}`, 160, 160, (c, w, h) => { c.fillStyle = css(big ? C.tomato : C.plum); c.fillRect(-2, -2, w + 4, h + 4); c.fillStyle = css(C.cream); fitText(c, 'GÅNG', w / 2, h * .2, w - 30, 40); fitText(c, String(n), w / 2, h * .62, w - 22, 116); }); };
+  /** Board with the number of an aisle, see sim/aisles.ts. Always plum: a mint one is on the shopping list. */
+  const aisle = (n: number, big = false) => a.rect(`gang${n}${big}`, big ? 160 : 100, big ? 160 : 100, (c, w) => { c.scale(w / 160, w / 160); c.fillStyle = css(C.plum); c.fillRect(-4, -4, 168, 168); c.fillStyle = css(C.cream); fitText(c, 'GÅNG', 80, 32, 130, 40); fitText(c, String(n), 80, 99, 138, 116); });
   const pallet: Module = { w: 3.2, d: 2.6, draw: () => {
     b.shadow(0, 0, 2.6, 2); const n = 1 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) b.box(0, i * 0.18, 0, 2.2, 0.12, 1.8, i % 2 ? C.oak : C.wood, { ry: i * 0.04, b: 0 });
     for (let i = 0; i < 5; i++) b.box(0, n * 0.18 + i * 0.32, 0, 2.1 - i * 0.1, 0.3, 1.7 - i * 0.08, TONES[i % 5], { ry: (i % 3 - 1) * 0.05, b: 0 }); b.box(0, n * 0.18, 0, 0.22, 1.63, 1.74, C.tomato, { b: 0 }); b.sign(0.6, n * 0.18 + 0.5, 0.86, 0.8, 0.4, label(bay++));
@@ -342,12 +342,12 @@ export function storeKit(k: Kit) {
     for (let i = 0; i <= n; i++) { const f = k.track.at(s + (i / n - 0.5) * len); for (let j = 0; j <= m; j++) { const t = j / m, d = d0 + (d1 - d0) * t, v = g.v(f.x + f.rx * d, f.y + 0.035, f.z + f.rz * d, 0, 1, 0, white, 1, r.u0 + (r.u1 - r.u0) * t, r.v0 + (r.v1 - r.v0) * i / n); if (i < n && j < m) { g.tri(v, v + 1, v + m + 1); g.tri(v + 1, v + m + 2, v + m + 1); } } }
   };
   /** Name of the department as a mat across the road. Moves a little so that it lies between the arrows and clear of everything one must see. */
-  const mat = (u: number, text: string, bg: number, fg: number) => {
+  const mat = (u: number, name: string | ((s: number) => string), bg: number, fg: number) => {
     const L = k.track.length, step = L / Math.round(L / 15), def = k.track.def, i0 = Math.round(u * L / step);
     for (const i of [i0, i0 + 1, i0 - 1, i0 + 2]) {
       const s = i * step, near = (q: number, pad: number) => Math.abs(k.track.delta(q * L, s)) < pad;
-      if (near(0, 9) || def.boxes.some(q => near(q, 7)) || def.goods.some(q => near(q.u, 5)) || def.features.some(f => { const e = k.track.delta(f.u * L, s); return e > -5 && e < ('len' in f ? f.len : 2) + 5; })) continue;
-      const r = a.rect('mat' + text, 400, 170, (c, w, h) => { c.fillStyle = css(bg); c.fillRect(-2, -2, w + 4, h + 4); c.strokeStyle = css(fg); c.lineWidth = 7; c.setLineDash([22, 12]); rr(c, 12, 12, w - 24, h - 24, 16); c.stroke(); c.fillStyle = css(fg); fitText(c, text, w / 2, h * 0.54, w - 56, 104); });
+      if (near(0, 9) || k.mats.some(q => Math.abs(k.track.delta(q, s)) < 7) || def.boxes.some(q => near(q, 7)) || def.goods.some(q => near(q.u, 5)) || def.features.some(f => { const e = k.track.delta(f.u * L, s); return e > -5 && e < ('len' in f ? f.len : 2) + 5; })) continue;
+      const text = typeof name === 'string' ? name : name(s), r = a.rect('mat' + text, 400, 170, (c, w, h) => { c.fillStyle = css(bg); c.fillRect(-2, -2, w + 4, h + 4); c.strokeStyle = css(fg); c.lineWidth = 7; c.setLineDash([22, 12]); rr(c, 12, 12, w - 24, h - 24, 16); c.stroke(); c.fillStyle = css(fg); fitText(c, text, w / 2, h * 0.54, w - 56, 104); });
       floorSign(s, 5.4, -5.4, 5.4, r); k.mats.push(s); return;
     }
   };

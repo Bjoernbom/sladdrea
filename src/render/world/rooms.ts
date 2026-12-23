@@ -3,6 +3,7 @@
 import { Atlas, C, Geo, col, css, fitText, mix, rr, type Ctx2D, type Rect } from './kit';
 import type { Kit, Zone } from './road';
 import { FAB, type StoreKit } from './storekit';
+import { aisleAt } from '../../sim/aisles';
 
 const TEAL = 0x2f7f72, PINK = 0xe56a8c, LOW = 6.1;   // LOW = nothing over the road below this
 /** A doorway: where, name, what the tag says, its price, colour of the sign and its text, wallpaper of the room one comes into and of the one behind. */
@@ -38,7 +39,8 @@ const PRINTS = {
   crayon: { w: 14, len: 8, px: [600, 320], draw: (c, w, h) => { const z = (x: number, y: number, n: number, q: number) => { const p: number[][] = []; for (let i = 0; i < n; i++) p.push([w * x + i * 26, h * (y + (i % 2 ? 0.24 : 0))]); line(c, q, 15, p); }; z(0.05, 0.12, 9, 0xc9503a); z(0.52, 0.66, 9, TEAL); line(c, 0x7a4fc0, 15, [[w * 0.06, h * 0.85], [w * 0.2, h * 0.3, w * 0.32, h * 1.1, w * 0.46, h * 0.62]]); dot(c, C.plum, w * 0.72, h * 0.3, 62); dot(c, 0xf4dfb8, w * 0.72, h * 0.3, 48); for (const q of [-18, 18]) dot(c, C.plum, w * 0.72 + q, h * 0.26, 7); line(c, C.plum, 9, [[w * 0.72 - 24, h * 0.36], [w * 0.72 - 10, h * 0.45, w * 0.72 + 10, h * 0.45, w * 0.72 + 24, h * 0.36]]); } },
   /** Laid for one, and it is a big one. */
   table: { w: 14, len: 9, px: [600, 390], draw: (c, w, h) => { fill(c, C.cream, 0, 0, w, h, 8); for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) if ((i + j) % 2) fill(c, 0xe9a48c, i * w / 8, j * h / 5, w / 8, h / 5); dot(c, C.plum, w / 2, h / 2, h * 0.41); dot(c, 0xfffaf0, w / 2, h / 2, h * 0.39); dot(c, 0xe7d8c4, w / 2, h / 2, h * 0.27); dot(c, 0xfffaf0, w / 2, h / 2, h * 0.255); const g = 0x6d6a86; fill(c, g, w * 0.12, h * 0.42, 17, h * 0.46, 8); fill(c, g, w * 0.09, h * 0.34, 52, 24, 10); for (const q of [0, 18, 36]) fill(c, g, w * 0.09 + q, h * 0.12, 15, h * 0.26, 6); fill(c, g, w * 0.865, h * 0.5, 18, h * 0.38, 8); fill(c, g, w * 0.86, h * 0.12, 30, h * 0.42, 14); } },
-  a17: aisle('17'), a18: aisle('18'), a17b: aisle('17B'),
+  /** The number is the one on the shopping list, so it depends on where the print ends up. */
+  aisle: aisle(''),
   /** Where the cart should stand: one mark for every wheel. */
   stand: { w: 5, len: 5.6, px: [230, 260], d: 0.25, draw: (c, w, h) => { fill(c, C.plum, 0, 0, w, h, 34); fill(c, C.cream, 10, 10, w - 20, h - 20, 26); for (const [x, y] of [[0.27, 0.24], [0.73, 0.24], [0.2, 0.6], [0.8, 0.6]]) { fill(c, C.plum, w * x - 11, h * y - 27, 22, 54, 11); fill(c, C.coral, w * x - 4, h * y - 14, 8, 28, 4); } c.fillStyle = css(C.tomato); fitText(c, 'STÅ HÄR', w / 2, h * 0.84, w - 44, 48); } },
   stand2: { w: 5, len: 5.6, px: [230, 260], d: -0.3, draw: (c, w, h) => { fill(c, C.plum, 0, 0, w, h, 34); fill(c, C.cream, 10, 10, w - 20, h - 20, 26); for (const [x, y] of [[0.27, 0.24], [0.73, 0.24], [0.2, 0.6], [0.8, 0.6]]) { fill(c, C.plum, w * x - 11, h * y - 27, 22, 54, 11); fill(c, C.coral, w * x - 4, h * y - 14, 8, 28, 4); } c.fillStyle = css(C.tomato); fitText(c, 'NEJ, HÄR', w / 2, h * 0.84, w - 44, 48); } },
@@ -48,10 +50,12 @@ const BELT: Print = { w: 1.5, len: 8, px: [96, 540], draw: (c, w, h) => { fill(c
 export function rooms(k: Kit, kit: StoreKit, plan: Plan) {
   const { b, track, place } = k, L = track.length, a = new Atlas(2048, 0.82), g = new Geo(), white = col(0xffffff), def = track.def;
   const rect = (key: string, p: Print) => a.rect(key, p.px[0], p.px[1], (c, w, h) => { c.clearRect(-3, -3, w + 6, h + 6); p.draw(c, w, h); });
+  const aisleRect = (s: number) => { const n = String(aisleAt(track, s)); return rect('aisle' + n, aisle(n)); };
   // The tallest pictures first, otherwise there is not room for all of them.
   const nameOf = (q: Door) => a.rect('name' + q.name, 480, 128, (c, w, h) => { fill(c, q.bg, -2, -2, w + 4, h + 4); line(c, q.fg, 5, [[10, 10], [w - 10, 10], [w - 10, h - 10], [10, h - 10], [10, 10]], [16, 10]); c.fillStyle = css(q.fg); fitText(c, q.name, w / 2, h * 0.54, w - 46, 96); });
   const tagOf = (q: Door) => a.rect('tag' + q.name, 226, 190, (c, w, h) => { fill(c, C.cream, -2, -2, w + 4, h + 4); fill(c, C.tomato, -2, h * 0.4, w + 4, h); c.fillStyle = css(C.plum); fitText(c, q.tag, w / 2, h * 0.21, w - 16, 46); c.fillStyle = css(C.cream); fitText(c, q.price, w / 2, h * 0.72, w - 18, 96); });
-  for (const [key, p] of [...new Set(plan.prints.map(q => q[1]))].map(key => [key, PRINTS[key]] as [string, Print]).concat(plan.belt ? [['belt', BELT]] : []).sort((p, q) => q[1].px[1] - p[1].px[1])) rect(key, p);
+  for (const [key, p] of [...new Set(plan.prints.map(q => q[1]).filter(q => q !== 'aisle'))].map(key => [key, PRINTS[key]] as [string, Print]).concat(plan.belt ? [['belt', BELT]] : []).sort((p, q) => q[1].px[1] - p[1].px[1])) rect(key, p);
+  for (const [u, key] of plan.prints) if (key === 'aisle') aisleRect(u * L);
   plan.doors.forEach(tagOf); plan.doors.forEach(nameOf);
   const lay = (s: number, len: number, d0: number, d1: number, r: Rect, y = 0.007) => {
     const n = Math.max(2, Math.round(len / 1.1)), m = Math.max(1, Math.round((d1 - d0) / 5));
@@ -104,7 +108,7 @@ export function rooms(k: Kit, kit: StoreKit, plan: Plan) {
   b.signs = own;
 
   // ---------------------------------------------------------------- the floor itself
-  for (const [u, key] of plan.prints) { const p: Print = PRINTS[key], s = spot(u * L, p.len + 0.4, 14, p.len < 10 && !['bows', 'zigzag', 'table'].includes(key)); if (s === null) continue; const d = (p.d ?? 0) * track.at(s).w; lay(s, p.len, d - p.w / 2, d + p.w / 2, rect(key, p)); }
+  for (const [u, key] of plan.prints) { const p: Print = PRINTS[key], s = spot(u * L, p.len + 0.4, 14, p.len < 10 && !['bows', 'zigzag', 'table'].includes(key)); if (s === null) continue; const d = (p.d ?? 0) * track.at(s).w; lay(s, p.len, d - p.w / 2, d + p.w / 2, key === 'aisle' ? aisleRect(s) : rect(key, p)); }
   // On the slow edges, never on the road: they point at the walls, both of them, and both are sure.
   for (const [u, text] of plan.claims) for (const side of [-1, 1]) { const s = u * L, f = track.at(s), p = claim(text, side), m = side * (f.w + (side > 0 ? f.sr : f.sl) / 2 + 0.05); lay(s, p.len, m - p.w / 2, m + p.w / 2, rect(`claim${text}${side}`, p)); }
   if (plan.belt) for (let s = plan.belt[0] * L; s < plan.belt[1] * L - BELT.len; s += BELT.len) for (const side of [-1, 1]) { const w = track.at(s).w, m = side * (w - 1.25); lay(s + BELT.len / 2, BELT.len, m - 0.75, m + 0.75, rect('belt', BELT)); }

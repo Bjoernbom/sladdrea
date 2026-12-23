@@ -443,7 +443,7 @@
 .sladdrea .hud .feed { transition: top .2s; }
 @media (orientation: portrait) and (max-width: 600px) {
   .sladdrea .note { transition: width .25s; overflow: hidden; } .sladdrea .note b { white-space: nowrap; }
-  .sladdrea .note:not(.open) { width: 50px; } .sladdrea .note:not(.open) :is(li b), .sladdrea .note:not(.open)::before, .sladdrea .note:not(.open)::after { display: none; }
+  .sladdrea .note:not(.open) { width: 82px; } .sladdrea .note:not(.open) :is(em, i), .sladdrea .note:not(.open)::before, .sladdrea .note:not(.open)::after { display: none; }
   .sladdrea .hud-left:has(.note.open) ~ .feed { top: calc(var(--t) + 244px); }
 }
 
@@ -518,3 +518,36 @@
 .sladdrea .pa { transition: opacity .15s; }
 @media (orientation: portrait) { .sladdrea .pa:has(~ .banner-slot .banner:not(.info)) { opacity: 0; } }
 @media (orientation: landscape) and (max-height: 500px) { .sladdrea .event { top: calc(var(--t) + 70px); } }
+
+/* ---------- the slip: write down the aisle, then look for the same number over the road ---------- */
+.sladdrea .slip { position: relative; --hand: "Noteworthy", "Bradley Hand", "Segoe Print", "Ink Free", "Chalkboard SE", casual, "Comic Sans MS", cursive; --rowh: 34px; }
+.sladdrea .note { width: 132px; padding: 10px 8px 7px; background: #FFFBF2 repeating-linear-gradient(#0000 0 33px, #9B6BFF3d 33px 34px) 0 24px; }
+.sladdrea .note li { height: var(--rowh); gap: 7px; } .sladdrea .note .good { width: 27px; height: 27px; }
+.sladdrea .note .what { display: flex; flex-direction: column; justify-content: center; min-width: 0; white-space: nowrap; font-family: var(--hand); font-weight: 700; color: #3B1B4A; }
+.sladdrea .note em { font: 900 10.5px/1 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; letter-spacing: -.01em; }
+.sladdrea .note .where { display: flex; align-items: center; gap: 2px; height: 21px; margin: 1px 0 0 -1px; font-size: 14px; line-height: 19px; }
+.sladdrea .note .where i { font-style: normal; } .sladdrea .note .where b { padding: 0 5px; font-size: 21px; line-height: 19px; letter-spacing: 0; border-radius: 9px 5px 10px 4px; }
+.sladdrea .note .next .where b { background: var(--mint); }
+.sladdrea .note .moved .where b { animation: s-pop .35s ease-out; }
+.sladdrea .note .later { font-size: 13px; opacity: .75; }
+.sladdrea .note .got .what { opacity: .5; } .sladdrea .note .got em { text-decoration: none; }
+.sladdrea .note .stroke { display: none; position: absolute; left: -2px; right: -2px; top: 3px; height: 28px; }
+.sladdrea .note .got .stroke { display: block; } .sladdrea .note .stroke path { stroke-dasharray: 1 2; }
+.sladdrea .note .now .stroke path { animation: s-stroke .5s .12s ease-in-out backwards; }
+@keyframes s-stroke { from { stroke-dashoffset: 1; } }
+.sladdrea .note .klart { position: absolute; left: 50%; top: 58%; height: auto; padding: 1px 9px 2px; border: 4px solid #C9341A; border-radius: 6px; color: #C9341A; background: #FFFBF2E0; font-size: 26px; font-weight: 900; line-height: 1.1; letter-spacing: .02em; transform: translate(-50%, -50%) rotate(-11deg); animation: s-klart .28s .55s ease-in backwards; }
+@keyframes s-klart { from { transform: translate(-50%, -50%) rotate(-11deg) scale(2.4); opacity: 0; } }
+.sladdrea .pencil { position: absolute; left: 24px; bottom: -11px; width: 46px; height: 10px; transform: rotate(-7deg); pointer-events: none; }
+.sladdrea .pencil.write { animation: s-write .75s ease-in-out; }
+@keyframes s-write { 16% { left: 4px; bottom: calc(100% - 52px - var(--row) * var(--rowh)); transform: rotate(-38deg); } 72% { left: calc(100% - 8px); bottom: calc(100% - 48px - var(--row) * var(--rowh)); transform: rotate(-38deg); } }
+@media (min-width: 900px) and (min-height: 600px) { .sladdrea .slip { --rowh: 46px; } .sladdrea .note { width: 178px; background: #FFFBF2; } .sladdrea .note .good { width: 38px; height: 38px; } .sladdrea .note em { font-size: 14px; } .sladdrea .note .where { height: 28px; line-height: 26px; font-size: 18px; } .sladdrea .note .where b { font-size: 28px; line-height: 26px; } }
+@media (prefers-reduced-motion: reduce) { .sladdrea .pencil.write, .sladdrea .note .now .stroke path, .sladdrea .note .klart { animation: none; } }
+.sladdrea .note .where i { transform: translateY(-2px); }
+@media (orientation: portrait) { .sladdrea .feed { top: calc(var(--t) + 230px); } }
+@media (orientation: portrait) and (max-width: 600px) { .sladdrea .hud-left:has(.note.open) ~ .feed { top: calc(var(--t) + 264px); } }
+@media (orientation: portrait) and (max-width: 600px) {
+  .sladdrea .note:not(.open) .later { font-size: 0; } .sladdrea .note:not(.open) .later::after { content: '–'; font-size: 21px; padding-left: 9px; }
+  .sladdrea:has(.note.open) .banner-slot:not(:has(.info)) { top: max(30%, calc(var(--t) + 264px)); }
+}
+/* a phone on its side is low: the slip must not reach the steering thumb */
+@media (orientation: landscape) and (max-height: 380px) { .sladdrea .slip { --rowh: 32px; } .sladdrea .note { padding-top: 7px; } .sladdrea .note::before, .sladdrea .note::after { display: none; } }
