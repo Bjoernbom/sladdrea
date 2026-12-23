@@ -4,6 +4,7 @@ import { board, inJump, openAbove } from './common';
 import * as THREE from 'three';
 import { Stage, body, pennant, pose } from './near-depot-stage';
 import type { Kit } from './road';
+import { aisleAt } from '../../sim/aisles';
 
 const TONES = [C.kraft, 0xd8ab7a, 0xb98655, 0xe3bd8e, 0xa87848], RUGS = [C.tomato, C.violet, C.mint, C.mustard, C.coral, 0x2f7f72, 0xf3dcc0, 0x5b3d7a];
 const SQUASH = new THREE.Vector3(), PI = Math.PI, H90 = PI / 2, blink = (n: number, of: number) => (t: number) => ((t * 1.6 + n / of) % 1 < 0.35 ? 1 : 0.12);
@@ -176,8 +177,8 @@ export function nearWarehouse(k: Kit, noGo: (x: number, z: number) => boolean) {
     if (i % 4 === (side > 0 ? 0 : 2) && openAbove(k, s) && !inJump(k, s) && !st.gates.some(g => Math.abs(track.delta(g, s)) < 7)) { b.box(0, 6.9, 2.4, 0.2, 0.2, 5, c, { b: 0 }); b.box(0, 7.4, 1.5, 0.12, 0.12, 3.1, C.plum, { b: 0, rx: 0.3 }); b.cyl(0, 6.65, 4.7, 0.36, 0.16, 0.28, C.plum, 6); st.lamp(0, 6.66, 4.7, 0.18, c, () => 1); }
   });
   // The aisles in rising order, over the left shoulder, away from the map. Never in front of a landmark.
-  const marks = [0.15, 0.475, 0.64, 0.885]; [3, 7, 12, 17, 21, 26, 34, 42].forEach((n, i) => { const u = [0.055, 0.115, 0.21, 0.275, 0.37, 0.54, 0.6, 0.955][i], s = u * L; if (!openAbove(k, s) || inJump(k, s) || marks.some(m => { const e = track.delta(s, m * L); return e > 0 && e < 40; })) return;
-    st.over(u, (_b, hw) => board(k, 1.1 - hw, 6.1, 0, 2.3, 2.3, k.a.rect('aisle' + n, 160, 160, (c, w, h) => { const t = tint(u); c.fillStyle = css(t); c.fillRect(-2, -2, w + 4, h + 4); c.fillStyle = css(t === C.violet ? C.cream : C.plum); fitText(c, 'GÅNG', w / 2, h * 0.2, w - 30, 40); fitText(c, String(n), w / 2, h * 0.62, w - 22, 116); }), { frame: C.cream, two: true, hang: 4 })); });
+  const marks = [0.15, 0.475, 0.64, 0.885]; [0.055, 0.115, 0.21, 0.275, 0.37, 0.54, 0.6, 0.955].forEach(u => { const s = u * L, n = aisleAt(track, s); if (!openAbove(k, s) || inJump(k, s) || marks.some(m => { const e = track.delta(s, m * L); return e > 0 && e < 40; })) return;
+    st.over(u, (_b, hw) => board(k, 1.1 - hw, 6.1, 0, 2.3, 2.3, k.a.rect('aisle' + n, 160, 160, (c, w, h) => { c.fillStyle = css(C.plum); c.fillRect(-2, -2, w + 4, h + 4); c.fillStyle = css(C.cream); fitText(c, 'GÅNG', w / 2, h * 0.2, w - 30, 40); fitText(c, String(n), w / 2, h * 0.62, w - 22, 116); }), { frame: C.cream, two: true, hang: 4 })); });
   st.finish();
 }
 

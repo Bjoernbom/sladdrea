@@ -4,7 +4,7 @@ import type { Award, CharId, CupInfo, GoodId, HappeningKind, HudState, LobbyStat
 import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME, ITEM_ICON, SUPER_ICON } from '../render/icons';
 import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
-import { ARC, CART, ICON, LOGO } from './art';
+import { ARC, CART, ICON, LOGO, PENCIL, STROKE } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
 import { updateFaces, updateTrick } from './faces';
 import { sharePodium } from './share';
@@ -39,7 +39,7 @@ export class Ui {
   private lastSolo: { track: string | null; bots: boolean } = { track: null, bots: true };
   private live: { lobby?: ReturnType<Ui['buildLobby']>; key?: string } = {};
   private h = this.buildHud();
-  private toastTimer = 0; private bannerTimer = 0; private introTimer = 0; private countTimer = 0; private noteTimer = 0;
+  private toastTimer = 0; private bannerTimer = 0; private introTimer = 0; private countTimer = 0; private noteTimer = 0; private slip: HudState['list'] = []; private stamped = 0;
   private modal: HTMLElement | null = null;
 
   constructor(private root: HTMLElement, private a: UiActions) {
@@ -206,7 +206,7 @@ export class Ui {
     this.openModal('explain', el('h1', '', 'Så funkar det'), el('ul', '',
       row(el('span', 'ex-box', '?'), 'Paket med frågetecken', 'Kör igenom. Du får en hemlig sak.'),
       row(art('ex-item', ITEM_ICON.meatball), 'Rutan nere till höger', 'Där ligger saken. Tryck på rutan för att skjuta, släppa eller använda den.'),
-      row(art('ex-good', GOOD_ICON.sofa), 'Grön ring: PÅ LISTAN', 'Hämta de tre sakerna på inköpslistan. Då får du 1 poäng och ditt supertrick.'),
+      row(art('ex-good', GOOD_ICON.sofa), 'Grön skylt: PÅ LISTAN', 'Samma siffra på lappen och på skylten. Hämta tre saker: 1 poäng och ditt supertrick.'),
       row(art('ex-super', SUPER_ICON[this.profile.char]), 'Knappen SUPER', 'Dyker upp när listan är klar. Tryck när det passar.')),
       button('tag-btn', () => { store.set('forklarat', 'ja'); this.closeModal(); then?.(); }, el('span', '', 'JAG FATTAR')));
   }
@@ -411,7 +411,7 @@ export class Ui {
     const num = el('b'), ord = el('sup'), of = el('small');
     const place = el('div', 'place', el('div', 'place-in', el('span', '', num, ord), of));
     const lap = el('b'), time = el('span'), stats = el('div', 'stats', lap, time);
-    const list = el('ul', 'note'), feed = el('div', 'feed');
+    const list = el('ul', 'note'), pencil = art('pencil', PENCIL), feed = el('div', 'feed');
     const mini = el('div', 'mini');
     const pause = button('icon-btn', () => { pause.blur(); this.pause(true); }, art('', ICON.pause));
     pause.setAttribute('aria-label', 'Pausa');
@@ -421,11 +421,11 @@ export class Ui {
     const notice = el('div', 'phone-note', el('small', '', 'Familjechatten · nu'), el('b'), el('span', '', '47 olästa meddelanden')), pa = el('div', 'pa');
     notice.hidden = true;
     const dark = el('div', 'dark'), intro = el('div', 'intro-slot'), count = el('div', 'count-slot'), banner = el('div', 'banner-slot');
-    this.hudEl.append(el('div', 'hud-left', el('div', 'hud-top', place, stats), list),
+    this.hudEl.append(el('div', 'hud-left', el('div', 'hud-top', place, stats), el('div', 'slip', list, pencil)),
       el('div', 'hud-right', el('div', 'hud-btns', this.muteButton(), pause), mini), feed, arc, event);
     this.over.append(notice, pa, wrong, intro, count, banner);
     wrong.hidden = true;
-    return { num, ord, of, place, lap, time, list, feed, mini, arc, arcText, fills: [...arcArt.querySelectorAll<SVGPathElement>('.fill')],
+    return { num, ord, of, place, lap, time, list, pencil, feed, mini, arc, arcText, fills: [...arcArt.querySelectorAll<SVGPathElement>('.fill')],
       wrong, event, notice, pa, dark, intro, count, banner, dots: new Map<string, { e: SVGCircleElement; x: number; z: number }>(), r: 5, dotLayer: null as SVGGElement | null,
       was: {} as Record<string, unknown> };
   }
@@ -436,6 +436,7 @@ export class Ui {
     const h = this.h;
     if (on) { this.typed?.(); this.closeModal(); }   // nothing may cover the race
     this.hudEl.classList.toggle('on', on);
+    clearTimeout(this.stamped); this.stamped = 0; this.slip = [];
     h.was = {}; h.wrong.hidden = h.event.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
     if (!on) {
       clearTimeout(this.bannerTimer); clearTimeout(this.introTimer);
@@ -469,7 +470,7 @@ export class Ui {
     if (ch('lap', s.lap * 100 + s.laps)) h.lap.textContent = `Varv ${Math.max(1, Math.min(s.lap, s.laps))}/${s.laps}`;
     if (ch('time', Math.floor(Math.max(0, s.timeMs) / 100))) h.time.textContent = fmtTime(s.timeMs);
     let key = '';
-    for (const x of s.list) key += x.good + (x.got ? '1' : '0');
+    for (const x of s.list) key += x.good + (x.got ? '1' : '0') + x.aisle + (x.next ? '*' : '');
     if (ch('list', key)) this.paintList(s.list);
     if (ch('wrong', s.wrongWay)) h.wrong.hidden = !s.wrongWay;
     if (ch('event', s.event?.kind)) { h.event.hidden = !s.event; if (s.event) { h.event.dataset.kind = s.event.kind; h.event.children[0].textContent = EVENT[s.event.kind]; } }
@@ -487,13 +488,23 @@ export class Ui {
     this.moveDots(s.map);
   }
 
-  private paintList(list: { good: GoodId; got: boolean }[]) {
-    this.h.list.replaceChildren(...list.map(x => {
-      const li = el('li', x.got ? 'got' : '', art('good', GOOD_ICON[x.good]), el('b', '', GOOD_NAME[x.good]), art('check', ICON.tick));
-      return li;
+  /** The slip: what to fetch and in which aisle. A thing just fetched is crossed out, and a full list gets its stamp before the next one is written. */
+  private paintList(list: HudState['list']) {
+    const note = this.h.list, was = this.slip, got = (l: HudState['list']) => l.filter(x => x.got).length;
+    if (this.stamped) { this.slip = list; return; }   // the new list waits for the stamp
+    const done = was.length > 0 && got(was) === list.length - 1 && !got(list), show = done ? was.map(x => ({ ...x, got: true, aisle: null, next: false })) : list;
+    const fresh = done || !was.length || got(was) !== got(list) || was.some((x, i) => x.good !== list[i].good); this.slip = list;
+    note.replaceChildren(...show.map((x, i) => {
+      const old = was[i], now = x.got && old?.good === x.good && !old.got, moved = !x.got && old?.good === x.good && old.aisle !== x.aisle;
+      const where = x.got ? [] : x.aisle === null ? [el('span', 'later', 'nästa gång')] : [el('i', '', 'gång '), el('b', '', String(x.aisle))];
+      return el('li', `${x.got ? 'got' : ''}${now ? ' now' : ''}${x.next ? ' next' : ''}${moved ? ' moved' : ''}`, art('good', GOOD_ICON[x.good]), el('span', 'what', el('em', '', GOOD_NAME[x.good]), el('span', 'where', ...where)), art('stroke', STROKE));
     }));
-    this.h.list.classList.add('open'); clearTimeout(this.noteTimer);
-    this.noteTimer = window.setTimeout(() => this.h.list.classList.remove('open'), list.some(x => x.got) ? 2400 : 9000);
+    if (done) { note.append(el('li', 'klart', 'KLART')); this.stamped = window.setTimeout(() => { const l = this.slip; this.stamped = 0; this.slip = []; this.paintList(l); }, 1500); }
+    if (!fresh) return;
+    const row = show.findIndex((x, i) => x.got && !was[i]?.got), pencil = this.h.pencil; pencil.className = 'pencil';
+    if (row >= 0 && was.length) { pencil.style.setProperty('--row', String(row)); void pencil.offsetWidth; pencil.classList.add('write'); }
+    note.classList.add('open'); clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => note.classList.remove('open'), got(list) ? 2400 : 9000);
   }
 
   private moveDots(map: HudState['map']) {

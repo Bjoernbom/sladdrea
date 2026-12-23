@@ -31,7 +31,7 @@ export const PA: Record<Moment, readonly string[]> = {
     'Vi söker ägaren till en bärkasse med elva andra bärkassar i.',
     '{namn}, ditt sällskap väntar vid entrén. De har fika. Ta den tid du behöver.',
     'Vi påminner om att hyllan är en hylla och inte en målgång.',
-    'Gång tolv är avstängd. Gång tolv har aldrig funnits. Tack för visat intresse.',
+    'Gång 43 är avstängd. Gång 43 har aldrig funnits. Tack för visat intresse.',
     'Någon har monterat ett bord mitt i gången. Det blev faktiskt riktigt bra.',
     'Kundtjänst har nummer 86. Ni har nummer 412. Kör ett varv till.',
   ],

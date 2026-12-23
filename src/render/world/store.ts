@@ -6,6 +6,7 @@ import { board, inJump, lineRoad } from './common';
 import { potPlant } from './props';
 import { BUMPER, CARPET, CHECK, CONCRETE, DOORMAT, FAB, HAZARD, LOWCEIL, PATH, PLANKS, STEELRAIL, TERRAZZO, WALLS, edges, squares, storeKit } from './storekit';
 import type { Kit, Tex, Theme, Zone } from './road';
+import { aisleAt, aisleBeside } from '../../sim/aisles';
 
 /** Metres. The upper floor covers the back of the building; the front is one tall hall. */
 const H = 8, ROOF = 19, UP = 17.4, X0 = -36, X1 = 180, Z0 = -88, ZS = 56, Z1 = 168;
@@ -126,9 +127,9 @@ function build(k: Kit) {
   put(0.728, -1, kit.trolleys, 0.4, 1.3); put(0.733, 1, kit.pallet, 0.3, 1.5); put(0.8, 1, kit.forklift, 0.4, 1.1); put(0.87, -1, kit.forklift, 0.4, 1.1);
   // tills
   gate(U.tills + 0.006, 'KASSOR', 'KORTKÖ: 40 MIN · LÅNGKÖ: 40 MIN', C.tomato, 6.6, 2.4);
-  let no = 1; const lane = (i: number, shut: boolean) => a.board(String(i + 1), shut ? 0x6a5a78 : C.mint, C.plum, 96, 96);
+  let no = 1; const lane = (i: number, shut: boolean) => a.board(String(i + 1), shut ? 0x6a5a78 : C.mustard, C.plum, 96, 96);
   for (const s of [1, -1]) for (let u = 0.9; u < 0.966; u += 0.0025) if (put(u, s, kit.till(no, no % 4 !== 3), 0.1, 1.6, 2)) { no++; u += 0.0105; }
-  for (const u of [U.tills + 0.003, 0.938]) kit.over(u, hw => { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * hw * 0.46, shut = i === 2; b.box(x, 4.95, 0, 1.6, 1.6, 0.5, shut ? 0x6a5a78 : C.mint, { glow: !shut, b: 0 }); b.sign(x, 5.75, 0.26, 1.5, 1.5, lane(i, shut)); b.box(x, 6.5, 0, 0.08, u > 0.92 ? 6 : 0.5, 0.08, C.plum, { b: 0 }); } });
+  for (const u of [U.tills + 0.003, 0.938]) kit.over(u, hw => { for (let i = 0; i < 4; i++) { const x = (i - 1.5) * hw * 0.46, shut = i === 2; b.box(x, 4.95, 0, 1.6, 1.6, 0.5, shut ? 0x6a5a78 : C.mustard, { glow: !shut, b: 0 }); b.sign(x, 5.75, 0.26, 1.5, 1.5, lane(i, shut)); b.box(x, 6.5, 0, 0.08, u > 0.92 ? 6 : 0.5, 0.08, C.plum, { b: 0 }); } });
   for (const u of [U.tills + 0.0115, 0.943]) { const s = u * L, w = track.at(s).w; for (let i = 0; i < 4; i++) { const m = (i - 1.5) * w * 0.5; kit.floorSign(s, 2.6, m - 1.3, m + 1.3, lane(i, i === 2)); if (i) for (let q = -1; q < 3; q++) kit.floorSign(s + q * 5, 3, m - w * 0.25 - 0.13, m - w * 0.25 + 0.13, a.rect('stripe', 24, 24, (c, W, h) => { c.fillStyle = '#ff5a36'; c.fillRect(-2, -2, W + 4, h + 4); })); } }
   put(0.978, 1, kit.carts(8, 3), 0.4, 1.25); put(0.979, -1, kit.queue(7), 0.3, 1.2);
   // the lift stands between the hall and the balcony
@@ -138,7 +139,7 @@ function build(k: Kit) {
   }
 
   // the same names on the floor, where a phone always shows them
-  for (const [u, t, bg, fg] of [[0.17, 'SOFFOR', C.tomato, C.cream], [0.225, 'SÄNGAR', C.violet, C.cream], [0.268, 'KÖK', 0x2f7f72, C.cream], [0.295, 'BARN', C.mustard, C.plum], [0.375, 'KÖTTBULLAR', C.tomato, C.cream], [0.595, 'TEXTIL', C.violet, C.cream], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum], [0.8, 'GÅNG 17', C.tomato, C.cream]] as const) mat(u, t, bg, fg);
+  for (const [u, t, bg, fg] of [[0.17, 'SOFFOR', C.tomato, C.cream], [0.225, 'SÄNGAR', C.violet, C.cream], [0.268, 'KÖK', 0x2f7f72, C.cream], [0.295, 'BARN', C.mustard, C.plum], [0.375, 'KÖTTBULLAR', C.tomato, C.cream], [0.595, 'TEXTIL', C.violet, C.cream], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum], [0.8, '', C.plum, C.cream]] as const) mat(u, t || (s => 'GÅNG ' + aisleAt(track, s)), bg, fg);
 
   // ---- both sides of the road, by department ----
   let n = 0;
@@ -149,16 +150,16 @@ function build(k: Kit) {
     if (u >= U.show && u < U.food) return n % 7 === 0 ? { w: 2.4, d: 2.4, draw: p => (n % 2 ? kit.pencils : kit.bags).draw(p) } : kit.room();
     if (u >= U.food && u < U.balcony) return kit.cafe;
     if (u >= U.balcony && u < U.market) return y > 4 ? (side > 0 ? { w: 3.4, d: 1.6, draw: () => { b.shadow(0, 0, 3.2, 1.4); b.box(0, 0.3, 0, 2, 0.16, 0.7, C.oak, { b: 0 }); for (const q of [-0.8, 0.8]) b.box(q, 0, 0, 0.12, 0.3, 0.6, C.plum, { b: 0 }); potPlant(b, 1.4, 0, 0.8, FAB[n % 5]); } } : kit.room()) : null;
-    if (u >= U.racks && u < U.tills) { const f = track.at(s), low = f.z > 24; return n % 9 === 0 ? kit.pallet : { w: 6, d: 2.5, draw: p => { if (p.z > ZS - 2) { kit.rack(6, 2.5, 3, 2.2); return; } kit.rack(6, 2.5, low && p.x < 112 ? 3 : 6, 2.35); if (n % 3 === 0) sign(n); } }; }
+    if (u >= U.racks && u < U.tills) { const f = track.at(s), low = f.z > 24; return n % 9 === 0 ? kit.pallet : { w: 6, d: 2.5, draw: p => { if (p.z > ZS - 2) { kit.rack(6, 2.5, 3, 2.2); return; } kit.rack(6, 2.5, low && p.x < 112 ? 3 : 6, 2.35); if (n % 3 === 0) sign(s); } }; }
     if (u < U.ramp || u > U.entry) return n % 2 ? { w: 2.4, d: 2.4, draw: () => { b.shadow(0, 0, 2.2, 2.2); potPlant(b, 0, 0, 1.9, FAB[n % 5]); } } : null;
     return null;
   }, 3, 1.4);
   // the market hall has a low ceiling, so its shelves are a size smaller
   lineRoad(k, 0.35, [0.2, 0.5], s => { const u = s / L; n++; return u < U.market || u >= U.racks || track.at(s).y > 0.05 ? null : [kit.bin(n), kit.wares(n), kit.bin(n + 4), kit.lampWall, kit.plants, kit.bin(n + 1), kit.rugs, kit.wares(n + 1)][n % 8]; }, 3, 1.22);
-  function sign(i: number) { const r: Rect = kit.aisle(i / 3, i % 2 === 0); b.box(-2.95, 3.3, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); b.sign(-2.89, 3.92, 1.5, 1, 1.15, r, { ry: Math.PI / 2 }); b.sign(-3.01, 3.92, 1.5, 1, 1.15, r, { ry: -Math.PI / 2 }); }
+  function sign(s: number) { const r: Rect = kit.aisle(aisleAt(track, s)); b.box(-2.95, 3.3, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); b.sign(-2.89, 3.92, 1.5, 1, 1.15, r, { ry: Math.PI / 2 }); b.sign(-3.01, 3.92, 1.5, 1, 1.15, r, { ry: -Math.PI / 2 }); }
 
   // ---- further in ----
-  for (let z = Z0 + 8; z < ZS - 2; z += 8.5) for (let x = X0 + 8; x < X1 - 4; x += 8.2) if ((x > 62 || x > 24 && z > -8) && place.take(x, z, 0, 7.8, 2.7, 1.2, 0)) b.at(x, 0, z, 0, () => kit.farRack(7.8, z > 26 && x < 104 ? 5.2 + (Math.round(x) % 3) * 0.8 : 11.8, 2.6, Math.round((z - Z0) / 8.5)));
+  for (let z = Z0 + 8; z < ZS - 2; z += 8.5) for (let x = X0 + 8; x < X1 - 4; x += 8.2) if ((x > 62 || x > 24 && z > -8) && place.take(x, z, 0, 7.8, 2.7, 1.2, 0)) b.at(x, 0, z, 0, () => kit.farRack(7.8, z > 26 && x < 104 ? 5.2 + (Math.round(x) % 3) * 0.8 : 11.8, 2.6, aisleBeside(track, x, z)));
   for (const [y, ceil] of [[0, 5], [H, 5]]) for (let z = ZS + 6; z < Z1 - 4; z += 9) for (let x = X0 + 6; x < X1 - 4; x += 9.5) { // walls of rooms you never find your way to
     const ry = rnd.chance(0.5) ? 0 : Math.PI / 2; if (!place.take(x, z, ry, 7, 1.6, 1.6, y)) continue;
     b.at(x, y, z, ry, () => { const c = WALLS[Math.floor(rnd() * 8)]; b.box(0, 0, 0, 7, ceil * rnd.r(0.8, 1), 0.4, c, { b: 0 }); if (y) for (const s of [0, Math.PI]) b.at(0, 0, 0, s, () => { kit.picture(-1.2, 1.7, 0.24, Math.floor(rnd() * 6)); kit.picture(0.4, 1.7, 0.24, Math.floor(rnd() * 6)); }); else for (const s of [-1, 1]) for (let l = 0; l < 4; l++) b.box(0, 0.5 + l * 0.9, s * 0.45, 6.4, 0.5, 0.5, FAB[Math.floor(rnd() * 8)], { b: 0 }); });
@@ -170,5 +171,5 @@ function build(k: Kit) {
     if (u > U.show && u < U.market - 0.05 && f.y > 7.9) b.at(f.x, f.y, f.z, f.h + Math.PI, () => { for (const q of [-1, 1]) kit.pendant(q * (hw + 0.4), 6.2 + ((i + (q > 0 ? 1 : 0)) % 3) * 0.5, 0, u > U.food && u < U.balcony ? C.tomato : FAB[(i + q + 5) % 5], 1.05, 2.4); });
     if (u > U.racks + 0.01 && f.z < ZS - 6 || u < U.ramp) b.at(f.x, 0, f.z, f.h + Math.PI, () => { b.lathe(0, 13, 0, [[1.3, 0], [0.8, 0.8], [0.3, 1.2], [0, 1.2]], 12, C.plum); b.lathe(0, 13, 0, [[0, 0], [1.25, 0]], 12, 0xfff6de, { glow: true }); b.box(0, 14, 0, 0.08, 5, 0.08, C.plum, { b: 0 }); b.pool(0, 0, hw * 0.95, 0xfff0d0, 0.17, 0.035); if (i % 2) for (const y of [17.2, 18.4]) b.box(0, y, 0, hw * 2 + 30, 0.35, 0.5, 0x7a78a0, { b: 0 }); });
   }
-  for (const [i, u] of [0.765, 0.79, 0.835, 0.872].entries()) if (!inJump(k, u * L)) kit.over(u, hw => board(k, i % 2 ? hw * 0.45 : -hw * 0.45, 6.8, 0, 3.6, 3.6, kit.aisle(i * 2 + 1, true), { frame: C.cream, two: true, hang: 6 }));
+  for (const [i, u] of [0.765, 0.79, 0.835, 0.872].entries()) if (!inJump(k, u * L)) kit.over(u, hw => board(k, i % 2 ? hw * 0.45 : -hw * 0.45, 6.8, 0, 2.8, 2.8, kit.aisle(aisleAt(track, u * L), true), { frame: C.cream, two: true, hang: 6 }));
 }

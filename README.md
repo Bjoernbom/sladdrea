@@ -20,7 +20,7 @@ Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**
 
 Vagnen gasar själv. Tryck SLADD och styr: vagnen hoppar och låser sladden. Håll kvar för att ladda (Gnissel, Sladd, Superrea) och släpp för boost.
 I sladden följer vagnen kurvan när tummen är i mitten. Styr inåt för att svänga tvärare och ladda snabbare, utåt för en vidare sväng. Sladden laddar bara i kurvor. Sladd i luften efter en ramp ger ett trick, och håll SLADD precis före KÖR för en rivstart.
-Kör på paketen med frågetecken för ett föremål. Varorna i gröna ringar står på inköpslistan: tre stycken ger 1 poäng och laddar karaktärens supertrick.
+Kör på paketen med frågetecken för ett föremål. Inköpslistan säger i vilken gång varje vara finns: leta efter samma siffra på en grön skylt. Tre varor ger 1 poäng och laddar karaktärens supertrick.
 Tolv kunder att välja mellan, var och en med egna egenskaper och ett eget supertrick. Mitt i loppet hittar varuhuset på något, till exempel blixtrea, en jätteköttbulle eller en öppen personaldörr. Sista loppet i turneringen ger dubbla poäng, och på prispallen får alla ett pris. Tryck på ditt namn i lobbyn eller på kvittot för att byta det.
 
 ## Köra lokalt

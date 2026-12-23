@@ -18,6 +18,8 @@ import { garden } from './world/garden';
 import { market } from './world/market';
 import { night } from './world/night';
 import { store } from './world/store';
+import { AisleSigns } from './world/aisles';
+import { goodAisles } from '../sim/aisles';
 
 export { goodMesh };
 
@@ -118,6 +120,12 @@ export function buildWorld(track: Track): WorldView {
     b.at(c.x + c.rx * d, c.y, c.z + c.rz * d, c.h, () => post(b, atlas, f.look, f.r));
   }
   const road = buildRoad(kit, th); trash.push(...road.disposables);
+  // Where the number of the aisle is painted, before each pickup place: decided first, so that no other mat ends up there.
+  const PAINT = 6.4, paintAt = def.goods.map(g => {
+    const s = g.u * L, w = track.at(s).w, d = Math.max(2.6 - w, Math.min(w - 2.6, g.d * w)), hit = (q: number) => def.boxes.some(u => Math.abs(track.delta(u * L, q)) < 5) || Math.abs(track.delta(0, q)) < 7
+      || def.features.some(f => { if (f.kind === 'mover' || !('d' in f)) return false; const e = track.delta(f.u * L, q), len = 'len' in f ? f.len : 2.5; return e > -PAINT / 2 - (f.kind === 'boost' ? 2.6 : 0.5) && e < len + PAINT / 2 && Math.abs(f.d * w - d) < 2.3 + ('width' in f ? f.width / 2 : 1.6); });
+    const at = [9, 11, 13, 16, 19, 7, 23].map(o => s - o).find(q => !hit(q)) ?? s - 9; kit.mats.push(at); return { s: at, d };
+  });
   th.first?.(kit);
   if (!th.storeys) kit.crew();   // storeyed themes call kit.crew() once they know where the floors are
   th.decorate(kit);
@@ -232,13 +240,7 @@ export function buildWorld(track: Track): WorldView {
   const hoops = own(new THREE.InstancedMesh(own(new THREE.TorusGeometry(1.32, 0.07, 5, 24).rotateX(Math.PI / 2)), own(new THREE.MeshBasicMaterial({ color: 0x3ed6a8 })), Math.max(1, rings.length)));
   beams.frustumCulled = hoops.frustumCulled = false; beams.renderOrder = 7; group.add(beams, hoops); if (rings.length) { sift(hoops, 1.5); sift(beams, 3); }
 
-  // a slip from the shopping list over each of them: the parcels never have one
-  const slipTex = own(texture(256, 112, (c, w, h) => {
-    c.fillStyle = css(C.plum); c.fillRect(0, 0, w, h); c.fillStyle = css(C.cream); c.fillRect(7, 7, w - 14, h - 14); c.fillStyle = css(C.mint); c.fillRect(7, 7, 74, h - 14);
-    c.strokeStyle = css(C.plum); c.lineWidth = 13; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(24, 58); c.lineTo(39, 74); c.lineTo(65, 38); c.stroke();
-    c.fillStyle = css(C.plum); c.textAlign = 'center'; c.font = '900 34px system-ui, sans-serif'; c.fillText('PÅ', 162, 50); c.fillText('LISTAN', 162, 85, 146);
-  }, false)), slipMat = own(new THREE.SpriteMaterial({ map: slipTex, depthWrite: false }));
-  const slips = rings.map(r => { const o = new THREE.Sprite(slipMat); o.position.set(r.root.position.x, r.root.position.y + r.spin.position.y + 2.75, r.root.position.z); group.add(o); return o; });
+  const aisles = own(new AisleSigns(track, goodAisles(def), rings.map((r, i) => ({ x: r.root.position.x, y: r.root.position.y + r.spin.position.y + 2.2, z: r.root.position.z, paint: paintAt[i] })), PAINT, Math.min(115, th.far))); group.add(aisles.mesh);
 
   // light
   const hemi = new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2]), sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
@@ -281,15 +283,16 @@ export function buildWorld(track: Track): WorldView {
         const h = Math.max(1e-4, v * 3.1); halos.setMatrixAt(i, M.compose(P.set(bp.x, bp.y + 0.07, bp.z), boxTilt[i], S.set(h, 1, h)));
       }
       parcels.commit(); halos.instanceMatrix.needsUpdate = true;
+      const seenFrom = Number.isNaN(eye.y) ? 0 : track.project(eye.x, eye.z, nearest(eye)).s;
       rings.forEach((r, i) => {
         r.pop += ((r.id ? 1 : 0) - r.pop) * Math.min(1, dt * 9); r.spin.rotation.y = clock * 1.4 + i; const base = r.spin.position.y, on = Math.max(1e-4, r.pop);
         for (const o of r.spin.children) o.position.y = Math.sin(clock * 2.2 + i) * 0.12;
-        slips[i].scale.set(2.3 * on, 1 * on, 1); slips[i].visible = on > 0.02;
+        aisles.set(i, r.pop, track.delta(seenFrom, def.goods[i].u * L), eye);
         r.spin.scale.setScalar(on * 2.1); const c = r.root.position;
         beams.setMatrixAt(i, M.makeScale(on, on, on).setPosition(c.x, c.y + 0.08, c.z));
         hoops.setMatrixAt(i, M.makeScale(on, on, on).setPosition(c.x, c.y + base + 0.5 + Math.sin(clock * 1.8 + i) * 0.55, c.z));
       });
-      beams.instanceMatrix.needsUpdate = hoops.instanceMatrix.needsUpdate = true;
+      aisles.commit(); beams.instanceMatrix.needsUpdate = hoops.instanceMatrix.needsUpdate = true;
     },
     setBoxes(a) { for (let i = 0; i < count; i++) { const on = a[i] ?? true; if (alive[i] && !on) parcels.burst(i); alive[i] = on; } },
     setGoods(goods) {

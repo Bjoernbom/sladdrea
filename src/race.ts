@@ -7,6 +7,7 @@ import { Kart, T, clamp } from './sim/kart';
 import { Bot } from './sim/bot';
 import { Entity, GIFT, drawItem, rng, type Spawn } from './sim/items';
 import { Track, angDiff } from './sim/track';
+import { nextAisle } from './sim/aisles';
 import { buildWorld, type WorldView } from './render/world';
 import { createEntityView, createKartView, type KartView } from './render/karts';
 import { Fx } from './render/fx';
@@ -592,14 +593,20 @@ export class Race {
     if (Math.abs(fov - this.camera.fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * e(8); this.camera.updateProjectionMatrix(); }
   }
 
+  /** The shopping list with the aisle of the next place that has each thing. */
+  private slip(r: Runner): HudState['list'] {
+    const L = this.track.length, list = this.listFor(r.round).map((good, i) => ({ good, got: r.got.has(good), at: r.got.has(good) || r.fin !== null ? null : nextAisle(this.def, L, i, r.kart!.dist, this.def.laps * L, r.spot) }));
+    const first = Math.min(...list.map(q => q.at?.left ?? Infinity));
+    return list.map(({ good, got, at }) => ({ good, got, aisle: at?.aisle ?? null, next: !!at && at.left === first }));
+  }
   hud(): HudState {
-    const k = this.me.kart!, r = this.me, list = this.listFor(r.round), lv = [0, ...T.charge, T.charge[2]];
+    const k = this.me.kart!, r = this.me, lv = [0, ...T.charge, T.charge[2]];
     this.wrongT = k.wrongWay ? this.wrongT + 1 / 60 : 0;
     return {
       place: this.place(r), count: this.runners.filter(q => !q.gone).length, lap: Math.min(this.def.laps, k.lap + 1), laps: this.def.laps,
       timeMs: Math.max(0, r.fin ?? this.time * 1000), item: k.item, itemCount: k.itemCount, rolling: k.roulette > 0,
       driftLevel: k.level, driftCharge: k.drift ? (k.level === 3 ? 1 : clamp((k.charge - lv[k.level]) / (lv[k.level + 1] - lv[k.level]), 0, 1)) : 0,
-      list: list.map(good => ({ good, got: r.got.has(good) })), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
+      list: this.slip(r), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
       charged: k.charged && r.fin === null ? r.char : null, notice: clamp(k.noticeT / 0.4, 0, 1),
       event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time) && (q.h.kind !== 'dorr' || (!q.used.has(r.id) && this.reach(q.h)))).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
       map: this.runners.filter(q => !q.gone).map(q => ({ id: q.id, u: q.s / this.track.length, x: q.vis.x, z: q.vis.z, char: q.char, me: q === r })),
