@@ -448,7 +448,7 @@ export class Ui {
   banner(text: string, tone: 'good' | 'bad' | 'info' = 'info') {
     this.h.banner.replaceChildren(el('div', `banner ${tone}`, text));
     clearTimeout(this.bannerTimer);
-    this.bannerTimer = window.setTimeout(() => this.h.banner.replaceChildren(), 1800);
+    this.bannerTimer = window.setTimeout(() => this.h.banner.replaceChildren(), tone === 'info' ? 1000 : 1800);
   }
 
   feed(text: string) {

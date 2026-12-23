@@ -59,6 +59,7 @@ export class Race {
     this.boxes = def.boxes.flatMap(() => [0, 0, 0, 0]);
     grid.forEach((g, i) => {
       const own = g.id === meId || (g.bot && host), view = createKartView(g.char), k = new Kart(g.id, g.char, this.track);
+      k.assist = g.bot ? 0 : 1;
       k.place(-5 - Math.floor(i / 2) * 4.2 - (i % 2) * 2, i % 2 ? 2.6 : -2.6);
       view.setLabel(g.id === meId ? null : g.name); this.scene.add(view.root);
       const vis = this.copy(k);
@@ -326,7 +327,8 @@ export class Race {
     const c = this.camera.position, shown: THREE.Vector3[] = [], v = new THREE.Vector3();
     const near = this.runners.filter(r => r !== this.me && !r.gone).map(r => ({ r, q: Math.hypot(r.vis.x - c.x, r.vis.z - c.z) })).sort((a, b) => +a.r.bot - +b.r.bot || a.q - b.q);
     for (const { r, q } of near) {
-      r.view.root.visible = q > 2.7;                       // would fill the whole camera
+      // Nobody between the camera and our own cart. A little slack so that carts do not flicker in and out.
+      r.view.root.visible = q > (this.camera.aspect < 1 ? 6 : 5) + (r.view.root.visible ? 0 : 0.6);
       const l = r.view.root.children.find(o => (o as THREE.Sprite).isSprite); if (!l) continue;
       const base = (l.userData.base ??= l.scale.clone()) as THREE.Vector3;
       l.scale.copy(base).multiplyScalar(clamp(q / 13, 0.3, 1.2));
@@ -353,7 +355,9 @@ export class Race {
   private updateCamera(dt: number, snap = false) {
     const v = this.me.vis, k = this.me.kart!, C = this.cam, e = (r: number) => (snap ? 1 : 1 - Math.exp(-r * dt));
     const port = this.camera.aspect < 1, done = this.me.fin !== null;
-    const goal = v.h + (done ? this.time * 0.5 : k.drift * 0.14);
+    // Look where the cart is going and a little into the coming bend: a phone held upright shows very little to the sides.
+    const go = v.h + angDiff(k.travel, k.h), peek = clamp(angDiff(this.track.at(k.s + 6 + Math.abs(k.speed) * 0.45).h, go), -0.5, 0.5) * (k.wrongWay || k.spin > 0 || k.speed < 4 ? 0 : port ? 0.8 : 0.35);
+    const goal = done ? v.h + this.time * 0.5 : go + peek;
     C.h += angDiff(goal, C.h) * e(done ? 2 : k.spin > 0 ? 2 : 7);
     C.y += (v.y - C.y) * e(9); C.kick = Math.max(0, C.kick - dt * 1.6); C.shake = Math.max(0, C.shake - dt * 1.8);
     const back = (port ? 7.2 : 6.2) + C.kick * 0.9, up = port ? 4.7 : 3.5, sx = Math.sin(C.h), cz = Math.cos(C.h);

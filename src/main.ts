@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './ui/style.css';
-import type { CharId, LobbyState, NetRoom, PlayerInfo, ResultRow } from './shared/types';
+import type { CharId, Controls, LobbyState, NetRoom, PlayerInfo, ResultRow } from './shared/types';
 import { NetError } from './shared/types';
 import { TRACKS, trackById } from './tracks';
 import { Track } from './sim/track';
@@ -192,7 +192,7 @@ function frame(now: number) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000, dt = Math.min(0.1, raw); last = now;
   if (!race || paused) return;
-  race.frame(goAt === Infinity ? -9 : (performance.now() - goAt) / 1000, dt, input.read());
+  race.frame(goAt === Infinity ? -9 : (performance.now() - goAt) / 1000, dt, (lastInput = input.read()));
   if (!showing) { const h = race.hud(); if (hadLevel && !h.driftLevel) input.gotIt(); hadLevel = h.driftLevel; ui.updateHud(h); }
   renderer.render(race.scene, race.camera);
   // Step the resolution down on phones that cannot keep up.
@@ -203,9 +203,11 @@ function frame(now: number) {
   resize(); const code = new URLSearchParams(location.search).get('rum'); ui.menu(code ? { code: normalizeCode(code) } : undefined); audio.music('menu');
   requestAnimationFrame(frame);
 }
+let lastInput: Controls = { steer: 0, drift: false, brake: false, item: false };
 /** Read-only peek for the end-to-end test, plus an autopilot so it can finish a race. */
 (window as any).__sladd = {
   get state() { return { lobby, racing: !!race, showing, time: race?.time, quality, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me, hud: race?.hud(), pos: race?.runners.map(r => ({ id: r.id, x: r.vis.x, z: r.vis.z, dist: r.dist, fin: r.fin })) }; },
+  controls: () => lastInput,
   laps(n: number) { testLaps = n; },
   solo(track: string) { solo = { track, bots: true }; me = 'me'; startSolo(); },
   auto(on: boolean) { if (race) race.autopilot = on; },

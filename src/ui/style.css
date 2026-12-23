@@ -395,3 +395,11 @@
   .sladdrea .arc b { font-size: 15px; margin-top: -30px; }
   .sladdrea .teach-box { right: calc(var(--r) + 146px); bottom: calc(var(--b) + 92px); }
 }
+/* Keep the cart, its sparks and the road ahead free. */
+.sladdrea .banner.info { font-size: 20px; padding: 6px 14px 7px; animation-duration: 1s; }
+.sladdrea .controls:has(.item-hint.on) .teach-box { visibility: hidden; }
+@media (orientation: portrait) {
+  .sladdrea .teach-box { max-width: 120px; }
+  .sladdrea .item-hint { right: -22px; max-width: 118px; }
+  .sladdrea .banner-slot:has(.info) { top: 24%; }
+}

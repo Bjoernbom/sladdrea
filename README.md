@@ -18,7 +18,7 @@ Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**
 | Bromsa | dra nedåt | ↓ eller S |
 
 Vagnen gasar själv. Tryck SLADD och styr: vagnen hoppar och låser sladden. Håll kvar för att ladda (Gnissel, Sladd, Superrea) och släpp för boost.
-Styr inåt för att svänga tvärare och ladda snabbare. Sladd i luften efter en ramp ger ett trick, och håll SLADD precis före KÖR för en rivstart.
+I sladden följer vagnen kurvan när tummen är i mitten. Styr inåt för att svänga tvärare och ladda snabbare, utåt för en vidare sväng. Sladden laddar bara i kurvor. Sladd i luften efter en ramp ger ett trick, och håll SLADD precis före KÖR för en rivstart.
 Plocka de tre varorna på inköpslistan för en kort Rearusch.
 
 ## Köra lokalt

@@ -4,8 +4,13 @@ import { Track, angDiff, wrap } from './track';
 /** All driving feel lives here. Metres, seconds, radians. */
 export const T = {
   vmax: 24, accel: 1.15, brake: 26, reverse: -5,
-  steerRate: 9, turn: 1.55,
-  hopV: 4.4, gravity: 27,
+  steerRate: 14, turn: 1.55,
+  hopV: 3.7, gravity: 27,
+  // Help for people (bots drive without it): how fast the cart straightens up along the road, how hard the edge pushes back.
+  // Keep these low: tests/feel.test.ts checks that a resting thumb does not win races.
+  align: 0.8, edge: 0.4,
+  // Drift for people: neutral thumb = this share of the bend you are in plus a bit; inwards and outwards is added to that.
+  driftFollow: 0.8, driftBase: 0.12, driftIn: 0.85, driftOut: 0.8,
   driftMin: 0.3, driftSpan: 1.5, driftSlide: 3.4, driftSpeed: 0.97,
   charge: [0.55, 1.2, 2.0] as const, boostTime: [0.65, 1.15, 1.9] as const,
   boostMul: 1.36, rushMul: 1.3, slowMul: 0.55,
@@ -31,6 +36,8 @@ export class Kart implements KartVisual {
   private kx = 0; private kz = 0;         // knock-back velocity
   private slide = 0; private stuck = 0; private draftT = 0; private padCd = 0; private bumpCd = 0;
   topSpeed = 1;                           // rubber band for bots
+  assist = 0;                             // 1 for people
+  private driftT = 0;
 
   constructor(public id: string, public char: CharId, public track: Track) {}
 
@@ -40,6 +47,8 @@ export class Kart implements KartVisual {
     const q = this.track.project(p.x, p.z);
     this.idx = q.i; this.s = q.s; this.d = q.d; this.dist = this.track.delta(0, q.s);
   }
+  /** Where the cart is really going: the nose points into the bend while drifting. */
+  get travel() { return this.h - Math.atan2(this.slide, Math.max(8, this.speed)); }
   get lap() { return Math.max(0, Math.floor(this.dist / this.track.length)); }
   get wrongWay() { return Math.abs(angDiff(this.h, this.track.at(this.s).h)) > 2 && this.speed > 4; }
 
@@ -86,6 +95,7 @@ export class Kart implements KartVisual {
     }
 
     // --- steering and drift ---
+    const see = tr.at(this.s + Math.max(0, this.speed) * 0.12), bend = see.k * this.speed;   // bend > 0 = the road turns right, rad/s at this speed
     const want = this.spin > 0 ? 0 : clamp(inp.steer, -1, 1);
     this.steer += (want - this.steer) * (1 - Math.exp(-T.steerRate * dt));
     const press = inp.drift && !this.held;
@@ -97,24 +107,39 @@ export class Kart implements KartVisual {
     if (!inp.drift) { if (this.drift) this.endDrift(true); this.armed = 0; }
     if (!this.air && this.armed > 0 && !this.drift && this.spin <= 0) {
       // The hop decides the direction. A short grace period after landing makes it forgiving on touch.
-      if (Math.abs(this.steer) > 0.22 && this.speed > T.vmax * 0.45) { this.drift = this.steer > 0 ? 1 : -1; this.charge = 0; this.level = 0; this.armed = 0; }
-      else this.armed = Math.max(0, this.armed - dt);
+      if (Math.abs(this.steer) > 0.22 && this.speed > T.vmax * 0.45) { this.drift = this.steer > 0 ? 1 : -1; this.charge = 0; this.level = 0; this.armed = 0; this.driftT = 0; }
+      else if (!this.assist) this.armed = Math.max(0, this.armed - dt);   // people may hold SLADD early and steer when the bend comes
     }
+    // Slipped the wrong way at the very start: follow the thumb instead of punishing it. In a bend that suits the drift it is only a correction.
+    if (this.drift && this.assist && (this.driftT += dt) < 0.3 && want * this.drift < -0.5 && bend * this.drift < 0.15) { this.drift = this.drift > 0 ? -1 : 1; this.charge = 0; }
     if (this.drift && this.speed < T.vmax * 0.35) this.endDrift(false);
 
+    // Road help. rel > 0 = going left of the road; it only counts when driving roughly along the road.
+    const rel = angDiff(this.travel, see.h), along = this.assist * clamp((1.1 - Math.abs(rel)) / 0.4, 0, 1) * clamp(this.speed / 9, 0, 1);
+    const out = clamp((Math.abs(this.d) - road.w * 0.55) / (road.w * 0.45), 0, 1), side = Math.sign(this.d);
+    const edge = along * T.edge * out * clamp(0.5 - rel * side * 3, 0, 1) * -side;      // only while heading outwards
     let yaw: number;
     if (this.drift) {
       const into = (this.steer * this.drift + 1) / 2;                       // 0 = countersteer, 1 = full lock
-      yaw = this.drift * (T.driftMin + T.driftSpan * into);
-      if (!this.air) this.charge += dt * (0.55 + 0.75 * into);
+      if (along > 0) {
+        const st = this.steer * this.drift, own = Math.max(0, bend * this.drift);
+        const free = T.driftMin + T.driftSpan * into, mid = T.driftBase + T.driftFollow * own + clamp(rel * this.drift, -0.3, 0.3) * 0.9;
+        yaw = this.drift * (free + (clamp(mid + st * (st > 0 ? T.driftIn : T.driftOut), -0.25, 2.1) - free) * along) + edge;
+      } else yaw = this.drift * (T.driftMin + T.driftSpan * into);
+      // People charge in bends only: otherwise drifting down a straight would be free speed.
+      if (!this.air) this.charge += dt * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, 0, 1) : 1);
       const lv = this.charge >= T.charge[2] ? 3 : this.charge >= T.charge[1] ? 2 : this.charge >= T.charge[0] ? 1 : 0;
       if (lv > this.level) { this.level = lv; this.events.push(`charge${lv}` as KartEvent); }
     } else yaw = this.steer * T.turn * clamp(Math.abs(this.speed) / 9, 0, 1) * Math.sign(this.speed || 1) * (this.air && !this.hopping ? 0.45 : 1);
+    if (!this.drift && along > 0 && !(this.air && !this.hopping)) yaw += along * rel * T.align * (1 - 0.7 * Math.abs(this.steer)) + edge;
     if (slip && !this.drift) yaw *= 0.5;
     this.h -= yaw * dt;
     // The cart keeps sliding outwards while the nose points in: that is the drift feeling.
     const slideT = this.drift ? -this.drift * T.driftSlide * (slip ? 1.7 : 1) : slip ? -this.steer * 4.5 : 0;
+    const before = this.travel;
     this.slide += (slideT - this.slide) * (1 - Math.exp(-(slip ? 2 : 6) * dt));
+    // The nose swings, the path does not: neither starting nor letting go of a drift throws the cart sideways.
+    if (this.assist && !slip) this.h += before - this.travel;
 
     // --- move ---
     const sh = Math.sin(this.h), ch = Math.cos(this.h);

@@ -21,7 +21,8 @@ export class ControlsInput {
   private on = false;
   private pointers = new Map<number, Role>();
   private keys = new Set<string>();
-  private bx = 0; private by = 0;
+  private bx = 0; private by = 0; private lx = 0;
+  private old: { id: number; bx: number; by: number } | null = null;   // steering thumb that another finger pushed aside
   private touchSteer = 0; private touchBrake = false;
   private keySteer = 0; private last = 0;
   private itemQueued = false; private padItem = false;
@@ -113,19 +114,24 @@ export class ControlsInput {
     const role = this.zone(e.clientX, e.clientY);
     if (!role) return;
     // A role has one owner. A new finger takes over: the old one is resting, or its release was lost.
-    for (const [id, r] of this.pointers) if (r === role) this.pointers.delete(id);
+    for (const [id, r] of this.pointers) if (r === role) { this.pointers.delete(id); if (role === 'steer') this.old = { id, bx: this.bx, by: this.by }; }
     this.pointers.set(e.pointerId, role);
     try { this.layer.setPointerCapture(e.pointerId); } catch { /* already gone */ }
-    if (role === 'steer') { this.bx = e.clientX; this.by = e.clientY; this.steerTo(e.clientX, e.clientY); }
+    if (role === 'steer') { this.bx = this.lx = e.clientX; this.by = e.clientY; this.steerTo(e.clientX, e.clientY); }
     if (role === 'item') { this.itemQueued = true; navigator.vibrate?.(12); }
     this.paint();
   };
 
   private move = (e: PointerEvent) => {
+    // A palm brushed the glass and left again: the thumb that is still down goes on steering.
+    if (this.old?.id === e.pointerId && ![...this.pointers.values()].includes('steer')) {
+      this.pointers.set(e.pointerId, 'steer'); this.bx = this.old.bx; this.by = this.old.by; this.lx = e.clientX; this.old = null; this.paint();
+    }
     if (this.pointers.get(e.pointerId) === 'steer') this.steerTo(e.clientX, e.clientY);
   };
 
   private up = (e: PointerEvent) => {
+    if (this.old?.id === e.pointerId) this.old = null;
     const role = this.pointers.get(e.pointerId);
     if (!role) return;
     this.pointers.delete(e.pointerId);
@@ -136,10 +142,12 @@ export class ControlsInput {
   private steerTo(x: number, y: number) {
     // The base trails a finger that goes past full lock, so turning back always answers at once.
     this.bx = Math.max(x - LOCK, Math.min(x + LOCK, this.bx));
+    // A thumb swings in an arc. Sinking while it moves sideways is not a pull on the brake, so the base sinks along.
+    if (Math.abs(x - this.lx) > 3) { if (!this.touchBrake && y > this.by) this.by = Math.min(y, this.by + 0.7 * Math.abs(x - this.lx)); this.lx = x; }
     this.by = Math.min(y + 24, this.by);
     const dx = x - this.bx, dy = y - this.by, m = Math.max(0, Math.abs(dx) - DEAD) / (LOCK - DEAD);
     this.touchSteer = Math.sign(dx) * m ** 1.25;
-    this.touchBrake = dy > (this.touchBrake ? BRAKE_OFF : BRAKE_ON);
+    this.touchBrake = dy > (this.touchBrake ? BRAKE_OFF : BRAKE_ON + 0.5 * Math.abs(dx));
     this.stick.style.transform = `translate(${this.bx}px,${this.by}px)`;
     this.knob.style.transform = `translate(${dx}px,${Math.max(-24, Math.min(BRAKE_ON, dy))}px)`;
     this.stick.classList.toggle('braking', this.touchBrake);
@@ -158,7 +166,7 @@ export class ControlsInput {
   };
 
   private release = () => {
-    this.pointers.clear(); this.keys.clear();
+    this.pointers.clear(); this.keys.clear(); this.old = null;
     this.touchSteer = this.keySteer = 0; this.touchBrake = this.itemQueued = false;
     this.paint();
   };
