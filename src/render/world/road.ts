@@ -372,8 +372,8 @@ export function buildRoad(k: Kit, th: Theme) {
       b.sign(0, y0 + 0.57, 0.58, w * 0.72, w * 0.72 / kassa.a * 0.75, kassa);
       for (let i = 0; i < 12; i++) b.ball((i - 5.5) * hw * 2 / 12, y0 + 2.98, 0.1, 0.24, i % 2 ? C.mustard : C.cream, { glow: true, seg: 6 });
       for (const q of [-0.5, 0.5]) { // lit till numbers on poles
-        const x = q * hw * 1.7, n = a.board(q < 0 ? '1' : '2', C.mint, C.plum, 96, 96);
-        b.cyl(x, y0 + 2.8, 0, 0.1, 0.1, 0.6, C.plum, 6); b.box(x, y0 + 3.3, 0, 1.3, 1.3, 0.5, C.mint, { glow: true, b: 0.1 }); b.sign(x, y0 + 3.95, 0.27, 1.1, 1.1, n);
+        const x = q * hw * 1.7, n = a.board(q < 0 ? '1' : '2', C.mustard, C.plum, 96, 96);
+        b.cyl(x, y0 + 2.8, 0, 0.1, 0.1, 0.6, C.plum, 6); b.box(x, y0 + 3.3, 0, 1.3, 1.3, 0.5, C.mustard, { glow: true, b: 0.1 }); b.sign(x, y0 + 3.95, 0.27, 1.1, 1.1, n);
       }
     });
   }

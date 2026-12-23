@@ -564,3 +564,5 @@
   .sladdrea .note:not(.open) .later { font-size: 0; } .sladdrea .note:not(.open) .later::after { content: '–'; font-size: 21px; padding-left: 9px; }
   .sladdrea:has(.note.open) .banner-slot:not(:has(.info)) { top: max(30%, calc(var(--t) + 264px)); }
 }
+/* a phone on its side is low: the slip must not reach the steering thumb */
+@media (orientation: landscape) and (max-height: 380px) { .sladdrea .slip { --rowh: 32px; } .sladdrea .note { padding-top: 7px; } .sladdrea .note::before, .sladdrea .note::after { display: none; } }
