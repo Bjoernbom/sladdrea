@@ -1,7 +1,7 @@
 import './style.css';
 import qrcode from 'qrcode-generator';
 import type { CharId, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
-import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, GOOD_ICON, GOOD_NAME } from '../render/icons';
+import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME } from '../render/icons';
 import { TRACKS } from '../tracks/index';
 import { ARC, CART, ICON, LOGO } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
@@ -38,6 +38,10 @@ export class Ui {
     let p: { name?: unknown; char?: unknown } = {};
     try { p = JSON.parse(store.get('profil') ?? '{}') ?? {}; } catch { /* start fresh */ }
     this.profile = { name: cleanName(p.name), char: isChar(p.char) ? p.char : CHARS[Math.floor(Math.random() * CHARS.length)] };
+    if (p.char && !isChar(p.char)) { // saved before the family moved in: drop a name borrowed from a driver who is gone
+      if (/^(Farmor Gull|Lager-Lasse|Algot|Kock-Kajsa|Soff-Sigge|Inredar-Iris|Korv|Bebis-Bosse)$/.test(this.profile.name)) this.profile.name = '';
+      this.saveProfile(false);
+    }
     root.classList.add('sladdrea');
     root.append(this.h.dark, this.hudEl, this.over, this.screen);
     window.addEventListener('keydown', e => {
@@ -123,7 +127,7 @@ export class Ui {
     const invite = o.code ? cleanCode(o.code) : '';
     /** Nobody is stopped by an empty name: they borrow the driver's. */
     const go = (f: () => void) => () => {
-      this.profile.name = cleanName(name.value).trim() || cleanName(CHAR_NAME[this.profile.char]);
+      this.profile.name = cleanName(name.value).trim() || CHAR_SHORT[this.profile.char];
       this.saveProfile(); (document.activeElement as HTMLElement | null)?.blur?.(); f();
     };
 
@@ -141,7 +145,7 @@ export class Ui {
 
     const big = el('div', 'card-face'), who = el('b', 'who'), blurb = el('span', 'blurb');
     const picks = CHARS.map(c => {
-      const b = button('pick', () => { this.profile.char = c; paint(); this.saveProfile(); }, this.portrait(c));
+      const b = button('pick', () => { if (this.profile.name === CHAR_SHORT[this.profile.char]) this.profile.name = name.value = ''; this.profile.char = c; paint(); this.saveProfile(); }, this.portrait(c));
       b.setAttribute('role', 'radio'); b.setAttribute('aria-label', CHAR_NAME[c]);
       return b;
     });
@@ -175,9 +179,8 @@ export class Ui {
       code.addEventListener('input', () => { code.value = cleanCode(code.value); join.disabled = code.value.length < 4; });
       code.addEventListener('keydown', e => { if (e.key === 'Enter' && !join.disabled) join.click(); });
       acts = el('div', 'acts', error,
-        button('tag-btn', go(() => this.a.create()), el('span', '', 'SKAPA RUM')),
-        el('div', 'join', code, join),
-        button('flat-btn', go(() => this.solo()), 'SPELA SOLO'));
+        button('tag-btn', go(() => this.solo()), el('span', '', 'SPELA SJÄLV')),
+        el('div', 'online', button('craft-btn', go(() => this.a.create()), 'SKAPA RUM MED VÄNNER'), el('div', 'join', code, join)));
     }
     this.show(invite ? 'menu invite' : 'menu', el('div', 'logo-box', art('logo', LOGO), el('p', 'motto', 'Allt ska ut. Genom kurvan.')), card, acts, this.muteButton());
   }
@@ -186,7 +189,7 @@ export class Ui {
 
   private solo() {
     this.inRoom = false;
-    const bots = toggle('Med stamkunder', this.lastSolo.bots, v => { this.lastSolo.bots = v; });
+    const bots = toggle('Med familjen', this.lastSolo.bots, v => { this.lastSolo.bots = v; });
     const go = (id: string) => { this.lastSolo.track = id; this.a.solo(id, this.lastSolo.bots); };
     this.show('solo',
       el('div', 'bar', this.back('Meny', () => { this.a.leave(); this.menu(); }), bots.root),
@@ -240,7 +243,7 @@ export class Ui {
       button('tag-btn small', () => this.share(link), art('', ICON.share), el('span', '', 'DELA'))), qrBtn);
 
     const count = el('span'), players = el('ul', 'players'), notice = el('p', 'notice', 'Ett lopp pågår just nu. Du är med i nästa.');
-    const bots = toggle('Fyll på med stamkunder', true, v => this.a.fillBots(v));
+    const bots = toggle('Fyll på med familjen', true, v => this.a.fillBots(v));
     const start = button('tag-btn go', () => this.a.start(), el('span', '', 'KÖR'));
     const wait = el('p', 'wait');
     let mine: string | null = null;
@@ -283,7 +286,7 @@ export class Ui {
   private playerRow(p: PlayerInfo, me: string) {
     const li = el('li', `${p.bot ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, this.portrait(p.char),
       el('b', '', cleanName(p.name)),
-      el('small', '', p.bot ? 'Stamkund' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
+      el('small', '', p.bot ? 'Datorn kör' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
     return li;
   }
 

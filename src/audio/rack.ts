@@ -18,7 +18,7 @@ const SHAPE: Record<Wave, [number, number, number]> = {
 };
 
 /** Measured so that all tunes sit at the same loudness. */
-export const TRIM: Record<TuneId, number> = { menu: 0.33, showroom: 0.42, warehouse: 0.41, restaurant: 0.44, parking: 0.44, playland: 0.41, results: 0.38 };
+export const TRIM: Record<TuneId, number> = { menu: 0.33, showroom: 0.42, warehouse: 0.41, restaurant: 0.44, parking: 0.44, playland: 0.41, garden: 0.42, market: 0.43, night: 0.42, results: 0.38 };
 
 const SFX_VOL: Record<SfxName, number> = {
   hop: 0.38, land: 0.42, charge1: 0.2, charge2: 0.2, charge3: 0.32, boost: 0.5, box: 0.45, roulette: 0.4, gotitem: 0.42, use: 0.5, hit: 0.62, shieldpop: 0.5, bump: 0.45,

@@ -27,7 +27,7 @@ try {
       const [A, B] = await pair(); await go(A, B);
       await A.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => window.__hid, configurable: true }); window.__hid = true; const r = window.requestAnimationFrame; window.requestAnimationFrame = f => { window.__f = f; return 0; }; window.__back = () => { window.__hid = false; window.requestAnimationFrame = r; r(window.__f); document.dispatchEvent(new Event('visibilitychange')); }; document.dispatchEvent(new Event('visibilitychange')); });
       const s0 = await st(B); await B.waitForTimeout(4000); const s1 = await st(B), bots = s1.pos.filter(k => k.id.startsWith('bot')).map(k => k.dist - s0.pos.find(q => q.id === k.id).dist);
-      must(Math.min(...bots) > 25, `stamkunderna kör vidare när värden byter app (minst ${Math.min(...bots).toFixed(0)} m på 4 s)`);
+      must(Math.min(...bots) > 25, `datorförarna kör vidare när värden byter app (minst ${Math.min(...bots).toFixed(0)} m på 4 s)`);
       await A.evaluate(() => window.__back()); await A.waitForTimeout(500); must(fine(await st(A)), 'värden kommer tillbaka utan fel');
     })(),
     (async () => {

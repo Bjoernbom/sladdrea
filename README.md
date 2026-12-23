@@ -6,7 +6,7 @@ Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**
 
 1. En trycker **SKAPA RUM** och delar länken, QR-koden eller den fyra bokstäver långa koden.
 2. Alla röstar på bana. Varje röst är en lott.
-3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda stamkunder.
+3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda familjemedlemmar.
 
 ## Styrning
 

@@ -6,7 +6,7 @@
  * Track coordinates: s = metres along the centre line, d = metres right of it.
  */
 
-export type ThemeId = 'showroom' | 'warehouse' | 'restaurant' | 'parking' | 'playland';
+export type ThemeId = 'showroom' | 'warehouse' | 'restaurant' | 'parking' | 'playland' | 'garden' | 'market' | 'night';
 
 export interface TrackPoint {
   x: number; z: number;
@@ -59,7 +59,7 @@ export type ItemId =
   | 'lamp'     // SLOCKAN: turns the lights out for everybody else
   | 'rush';    // REARUSCH: invincible and fast
 
-export type CharId = 'gull' | 'lasse' | 'algot' | 'kajsa' | 'sigge' | 'iris' | 'korv' | 'bosse';
+export type CharId = 'ella' | 'johan' | 'sandra' | 'willy' | 'julia' | 'kikki' | 'ulla' | 'janne' | 'freddy' | 'lena';
 
 /** Everything the renderer needs to draw one kart in one frame. */
 export interface KartVisual {

@@ -1,5 +1,8 @@
 import type { ThemeId } from '../shared/types';
 import type { Drum, Tone } from './samples';
+import { garden } from './tunes/garden';
+import { market } from './tunes/market';
+import { night } from './tunes/night';
 
 /**
  * All tunes are written for this game. A bar is 16 steps (sixteenths).
@@ -143,7 +146,7 @@ const results: Tune = {
 };
 
 export type TuneId = ThemeId | 'menu' | 'results';
-export const TUNES: Record<TuneId, Tune> = { menu, showroom, warehouse, restaurant, parking, playland, results };
+export const TUNES: Record<TuneId, Tune> = { menu, showroom, warehouse, restaurant, parking, playland, garden, market, night, results };
 
 // ------------------------------------------------------------------ compiler
 

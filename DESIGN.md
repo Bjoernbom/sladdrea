@@ -8,7 +8,7 @@ All text i spelet är på svenska, kort och torrt rolig.
 ## Spelet på 20 sekunder
 Öppna länken → skriv namn, välj förare → värden trycker KÖR. Vagnen gasar själv. Vänster tumme styr, höger tumme
 håller SLADD (hopp, sladd, laddning, boost när man släpper) och trycker på varan man håller i. 3 varv, upp till 8 vagnar,
-tomma platser fylls av "stamkunder" (datorstyrda). Poäng räknas ihop över hela kvällen.
+tomma platser fylls av familjen (datorstyrda). Poäng räknas ihop över hela kvällen.
 
 **Eget grepp: inköpslistan.** Alla har samma lista på tre varor som står på podier längs banan. Kör igenom dem så hamnar
 de i vagnen. Full lista = KLIPP! en kort REARUSCH, och en ny lista.
@@ -20,15 +20,10 @@ plommon #3B1B4A (mörk bas/text) · tomat #FF5A36 (huvudfärg) · grädde #FFF4E
 violett #9B6BFF · senap #F2B632 (sparsamt) · kraftpapper #C89B6A. Tjocka rundade former, prislappar, kvitton, kartong,
 pilar på golvet. Inte generisk "AI-gradient". Typsnitt: systemstack, tung rundad (ui-rounded, "Arial Rounded MT Bold", …). Inga nätresurser.
 
-## Förare (CharId, namn, idé, vagnsfärg)
-gull Farmor Gull – silverknut, sjal, stickning · #9B6BFF
-lasse Lager-Lasse – varselväst, mustasch, keps · #FF8A1F
-algot Algot – älg i halsduk, enorma horn · #2F9E6E
-kajsa Kock-Kajsa – kockmössa, slev · #FF5A36
-sigge Soff-Sigge – en potatis i morgonrock · #C89B6A
-iris Inredar-Iris – polokrage, runda glasögon, svart page · #3B1B4A
-korv Korv – lång tax med hängande öron · #E0567A
-bosse Bebis-Bosse – jättebebis med napp, i barnsitsen · #3ED6A8
+## Förare (CharId, namn, vagnsfärg)
+ella Lilla Ella #FF9EC4 · johan Morfar Johan (tomte) #D62839 · sandra Mamma Sandra #3ED6A8 · willy Pappa Willy #3F8EE8 ·
+julia Moster Julia #9B6BFF · kikki Mormor Kikki #E0567A · ulla Gammelmormor Ulla #C89B6A · janne Gammelmorfar Janne #2F9E6E ·
+freddy Farfar Freddy #FF8A1F · lena Farmor Lena #3B1B4A. Datorstyrda motståndare är de i familjen som ingen har valt.
 
 ## Varor på inköpslistan (GoodId → namn)
 lamp LYSOLINE · plant KRUKBERT · chair SITTULF · pillow KUDDELINA · mug SLURKAN · candle STEARINA · clock TICKBERT · shelf HYLLDA

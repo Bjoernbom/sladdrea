@@ -12,7 +12,7 @@ export const PEOPLE: Person[] = [
 ];
 const DT = 1 / 60;
 export function drive(tr: Track, p: Person, seed: number, laps = 2) {
-  const k = new Kart('h', 'gull', tr), r = rng(seed); k.place(-5, 0); (k as any).assist = 1;
+  const k = new Kart('h', 'ella', tr), r = rng(seed); k.place(-5, 0); (k as any).assist = 1;
   const seen: { s: number; d: number; x: number; z: number; h: number }[] = [];
   let thumb = 0, wob = 0, hold = false, wait = 0, t = 0, bumps = 0, posts = 0, off = 0, started = 0, good = 0, lvl = 0, clean = true, was = 0, dir = 0, turns = 0, sumD = 0, n = 0, top = 0, inDrift = 0, rescues = 0, lastDist = 0;
   for (; t < 200 && k.dist < tr.length * laps; t += DT) {

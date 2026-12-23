@@ -1,6 +1,6 @@
 // Screenshots and frame statistics from every track, all tracks in parallel. Needs a build.
 import { chromium } from 'playwright'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs';
-const PORT = 5391, ids = process.argv[2]?.split(',') ?? ['visningsrundan', 'sjalvplocket', 'kottbullekroken', 'parkeringskaos', 'bollhavet'];
+const PORT = Number(process.env.PORT ?? 5391), ids = process.argv[2]?.split(',') ?? ['visningsrundan', 'sjalvplocket', 'kottbullekroken', 'parkeringskaos', 'bollhavet', 'vaxthuset', 'julmarknaden', 'nattoppet'];
 mkdirSync('shots/tracks', { recursive: true });
 const srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
 const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });

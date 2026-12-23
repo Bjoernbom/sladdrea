@@ -170,20 +170,27 @@ export const GOOD_NAME: Record<GoodId, string> = {
 };
 
 export const CHAR_NAME: Record<CharId, string> = {
-  gull: 'Farmor Gull', lasse: 'Lager-Lasse', algot: 'Algot', kajsa: 'Kock-Kajsa', sigge: 'Soff-Sigge', iris: 'Inredar-Iris', korv: 'Korv', bosse: 'Bebis-Bosse',
+  ella: 'Lilla Ella', johan: 'Morfar Johan', sandra: 'Mamma Sandra', willy: 'Pappa Willy', julia: 'Moster Julia', kikki: 'Mormor Kikki',
+  ulla: 'Gammelmormor Ulla', janne: 'Gammelmorfar Janne', freddy: 'Farfar Freddy', lena: 'Farmor Lena',
+};
+/** Fits on a name tag: used for the computer drivers and for a player who leaves the name empty. */
+export const CHAR_SHORT: Record<CharId, string> = {
+  ella: 'Ella', johan: 'Johan', sandra: 'Sandra', willy: 'Willy', julia: 'Julia', kikki: 'Kikki', ulla: 'Ulla', janne: 'Janne', freddy: 'Freddy', lena: 'Lena',
 };
 
 export const CHAR_BLURB: Record<CharId, string> = {
-  gull: 'Skulle bara ha servetter. Det var i tisdags.',
-  lasse: 'Vet var allt står. Säger det inte.',
-  algot: 'Fastnade i entrén. Blev stamkund.',
-  kajsa: 'Provsmakar allt, även stearinljus.',
-  sigge: 'Provsitter soffor. Heltid.',
-  iris: 'Tycker att målgången är för beige.',
-  korv: 'Fram är han redan. Bak kommer strax.',
-  bosse: 'Har inte körkort. Har inte tänder.',
+  ella: 'Minst i vagnen. Bestämmer mest.',
+  johan: 'Tomte året om. Kör släde i december.',
+  sandra: 'Har en lista. Följer den nästan.',
+  willy: 'Behöver ingen manual. Behöver ingen broms.',
+  julia: 'Skulle bara titta. Vagnen är full.',
+  kikki: 'Bjuder på bulle. Och på omkörning.',
+  ulla: 'Har kört vagn längst av alla.',
+  janne: 'Kan en genväg. Den är längre.',
+  freddy: 'Klädd för stranden. Kör som en våg.',
+  lena: 'Värmer upp före starten. Och efter.',
 };
 
 export const CHAR_COLOR: Record<CharId, string> = {
-  gull: '#9B6BFF', lasse: '#FF8A1F', algot: '#2F9E6E', kajsa: '#FF5A36', sigge: '#C89B6A', iris: '#3B1B4A', korv: '#E0567A', bosse: '#3ED6A8',
+  ella: '#FF9EC4', johan: '#D62839', sandra: '#3ED6A8', willy: '#3F8EE8', julia: '#9B6BFF', kikki: '#E0567A', ulla: '#C89B6A', janne: '#2F9E6E', freddy: '#FF8A1F', lena: '#3B1B4A',
 };

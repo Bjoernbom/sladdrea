@@ -11,6 +11,9 @@ import { warehouse } from './world/warehouse';
 import { restaurant } from './world/restaurant';
 import { parking } from './world/parking';
 import { playland } from './world/playland';
+import { garden } from './world/garden';
+import { market } from './world/market';
+import { night } from './world/night';
 
 export { goodMesh };
 
@@ -24,7 +27,7 @@ export interface WorldView {
   dispose(): void;
 }
 
-const THEMES: Record<ThemeId, Theme> = { showroom, warehouse, restaurant, parking, playland };
+const THEMES: Record<ThemeId, Theme> = { showroom, warehouse, restaurant, parking, playland, garden, market, night };
 const COLS = [-0.6, -0.2, 0.2, 0.6];
 
 export function buildWorld(track: Track): WorldView {

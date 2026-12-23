@@ -17,7 +17,7 @@ const FAST_BACKLOG = 16 * 1024;
 const RATE = 300, BURST = 600;
 const HOST_ID = 'p0';
 
-const peerId = (code: string) => `sladdrea-${code}-v1`;
+const peerId = (code: string) => `sladdrea-${code}-v2`;
 const random = (n: number, from: string) =>
   Array.from(crypto.getRandomValues(new Uint32Array(n)), (v) => from[v % from.length]).join('');
 

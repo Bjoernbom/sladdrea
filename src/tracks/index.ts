@@ -78,6 +78,48 @@ export const TRACKS: TrackDef[] = [
     boxes: [0.095, 0.33, 0.56, 0.81],
     goods: [{ u: 0.145, d: 0.7 }, { u: 0.245, d: -0.7 }, { u: 0.413, d: 0 }, { u: 0.53, d: -0.6 }, { u: 0.75, d: -0.4 }, { u: 0.955, d: 0.65 }],
   },
+  {
+    id: 'vaxthuset', name: 'Växthuset', tagline: 'Rakt fram vid tomaterna. Vattna inte föraren.',
+    theme: 'garden', difficulty: 1, laps: 3, halfW: 8, shoulder: 2.5,
+    points: [p(0, 0), p(0, 55), p(12, 100), p(50, 122), p(92, 112), p(114, 78), p(112, 40), p(130, 8), p(166, -8), p(188, -40), p(172, -76), p(134, -88), p(98, -74), p(68, -58), p(38, -66), p(10, -52)],
+    features: [
+      { kind: 'boost', u: 0.06, d: 0 }, { kind: 'boost', u: 0.38, d: 0.4 }, { kind: 'boost', u: 0.75, d: -0.4 },
+      { kind: 'slip', u: 0.27, len: 10, d: -0.6, width: 5 }, { kind: 'slow', u: 0.55, len: 12, d: -0.65, width: 5 },
+      { kind: 'post', u: 0.16, d: 0.5, r: 0.9, look: 'plant' }, { kind: 'post', u: 0.66, d: 0.4, r: 0.9, look: 'plant' },
+      { kind: 'mover', u: 0.80, amp: 0.6, period: 7.5, phase: 0.2, r: 1.2, look: 'trolley' },
+      { kind: 'ramp', u: 0.95, d: 0.35, width: 6, len: 7, h: 1.5 },
+    ],
+    boxes: [0.10, 0.33, 0.60, 0.86],
+    goods: [{ u: 0.13, d: 0.7 }, { u: 0.24, d: 0.6 }, { u: 0.41, d: -0.6 }, { u: 0.58, d: 0.7 }, { u: 0.73, d: 0.65 }, { u: 0.965, d: 0.35 }],
+  },
+  {
+    id: 'julmarknaden', name: 'Julmarknaden', tagline: 'Morfar Johan bjuder på glögg. Och is.',
+    theme: 'market', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 2.5,
+    points: [p(0, 0), p(0, 60), p(-14, 104), p(-52, 122), p(-88, 100), p(-92, 60), p(-74, 24), p(-86, -10), p(-116, -22), p(-152, -14), p(-182, -42), p(-172, -84), p(-132, -100), p(-96, -84), p(-62, -72), p(-30, -76), p(-6, -54)],
+    features: [
+      { kind: 'boost', u: 0.05, d: -0.4 }, { kind: 'boost', u: 0.33, d: 0.4 }, { kind: 'boost', u: 0.765, d: 0 },
+      { kind: 'slip', u: 0.115, len: 14, d: 0.4, width: 6 }, { kind: 'slip', u: 0.50, len: 14, d: 0, width: 8 }, { kind: 'slip', u: 0.68, len: 13, d: -0.4, width: 6 },
+      { kind: 'mover', u: 0.30, amp: 0.7, period: 6, phase: 0, r: 1.2, look: 'trolley' }, { kind: 'mover', u: 0.80, amp: 0.7, period: 7, phase: 0.5, r: 1.9, look: 'plow' },
+      { kind: 'post', u: 0.20, d: -0.45, r: 1, look: 'tree' }, { kind: 'post', u: 0.405, d: 0.45, r: 1, look: 'snowman' }, { kind: 'post', u: 0.63, d: -0.5, r: 1, look: 'tree' }, { kind: 'post', u: 0.90, d: -0.4, r: 1, look: 'snowman' },
+      { kind: 'ramp', u: 0.965, d: -0.35, width: 6, len: 7, h: 1.6 },
+    ],
+    boxes: [0.09, 0.35, 0.56, 0.78],
+    goods: [{ u: 0.15, d: 0.7 }, { u: 0.27, d: -0.7 }, { u: 0.43, d: -0.6 }, { u: 0.60, d: -0.65 }, { u: 0.74, d: 0.7 }, { u: 0.978, d: -0.35 }],
+  },
+  {
+    id: 'nattoppet', name: 'Nattöppet', tagline: 'Butiken är stängd. Vem tände alla lampor?',
+    theme: 'night', difficulty: 3, laps: 3, halfW: 7.2, shoulder: 1.8,
+    points: [p(0, 0), p(0, 50), p(18, 92), p(60, 104), p(94, 80), p(96, 36), p(82, -4, 3), p(48, -28, 7), p(0, -34, 8), p(-46, -30, 7), p(-84, -10, 3), p(-124, -16), p(-146, -50), p(-128, -90), p(-88, -104), p(-44, -110), p(-10, -98), p(0, -62)],
+    features: [
+      { kind: 'boost', u: 0.05, d: 0.4 }, { kind: 'boost', u: 0.275, d: -0.4 }, { kind: 'boost', u: 0.44, d: 0 }, { kind: 'boost', u: 0.79, d: 0.4 },
+      { kind: 'ramp', u: 0.475, d: 0, width: 8, len: 7, h: 1.4 }, { kind: 'ramp', u: 0.80, d: -0.4, width: 6, len: 7, h: 1.7 },
+      { kind: 'mover', u: 0.16, amp: 0.75, period: 4.8, phase: 0, r: 0.9, look: 'vacuum' }, { kind: 'mover', u: 0.58, amp: 0.75, period: 4.4, phase: 0.4, r: 0.9, look: 'vacuum' }, { kind: 'mover', u: 0.72, amp: 0.7, period: 6, phase: 0.2, r: 1.5, look: 'forklift' },
+      { kind: 'post', u: 0.225, d: 0.35, r: 0.8, look: 'lamp' }, { kind: 'post', u: 0.65, d: -0.4, r: 0.8, look: 'lamp' }, { kind: 'post', u: 0.94, d: -0.3, r: 0.8, look: 'lamp' },
+      { kind: 'slip', u: 0.255, len: 12, d: 0.4, width: 5 }, { kind: 'slow', u: 0.62, len: 12, d: 0.62, width: 5 },
+    ],
+    boxes: [0.085, 0.30, 0.54, 0.77],
+    goods: [{ u: 0.12, d: -0.65 }, { u: 0.25, d: -0.7 }, { u: 0.40, d: 0.65 }, { u: 0.60, d: -0.7 }, { u: 0.813, d: -0.4 }, { u: 0.96, d: -0.65 }],
+  },
 ];
 
 export const trackById = (id: string) => TRACKS.find(t => t.id === id) ?? TRACKS[0];

@@ -85,7 +85,7 @@
 .sladdrea .name:focus { outline: 0; border-bottom: 3px solid var(--tomato); }
 .sladdrea .who { font-size: 17px; margin: 7px 4px 1px; }
 .sladdrea .blurb { font-size: 14px; line-height: 1.2; margin: 0 4px; min-height: 2.4em; color: #5B3D68; }
-.sladdrea .picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px 12px 14px; }
+.sladdrea .picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 6px 12px 14px; }
 .sladdrea .pick { position: relative; padding: 0; background: none; border-radius: 10px; }
 .sladdrea .pick .portrait { width: 100%; aspect-ratio: 1.22; }
 .sladdrea .pick[aria-checked=true] { box-shadow: 0 0 0 4px var(--cream), 0 0 0 8px var(--tomato); }
@@ -99,7 +99,7 @@
 .sladdrea .tracks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .sladdrea .track { --a: var(--mint); position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 0 0 8px; background: var(--cream); border-radius: 4px 4px 14px 4px; box-shadow: 0 5px 0 #0005; overflow: hidden; }
 .sladdrea .track.warehouse { --a: #FF9A4D; } .sladdrea .track.restaurant { --a: var(--coral); } .sladdrea .track.parking { --a: #B99BFF; }
-.sladdrea .track.playland { --a: #F27E9A; } .sladdrea .track.random { --a: var(--kraft); }
+.sladdrea .track.playland { --a: #F27E9A; } .sladdrea .track.garden { --a: #8FD66B; } .sladdrea .track.market { --a: #F0A3A3; } .sladdrea .track.night { --a: #8C7BE8; } .sladdrea .track.random { --a: var(--kraft); }
 .sladdrea .track .map { display: grid; place-items: center; height: 88px; padding: 8px; background: var(--a); }
 .sladdrea .track .map svg, .sladdrea .track .map img { object-fit: contain; min-height: 0; }
 .sladdrea .track.random .map svg { height: 56px; }
@@ -403,3 +403,7 @@
   .sladdrea .item-hint { right: -22px; max-width: 118px; }
   .sladdrea .banner-slot:has(.info) { top: 24%; }
 }
+.sladdrea .online { display: flex; flex-direction: column; gap: 14px; }
+@media (max-height: 720px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .sladdrea .online { gap: 11px; } .sladdrea .online .craft-btn { min-height: 48px; } }
+.sladdrea .tag-btn span { white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) { .sladdrea .lobby-page .track .map { height: 42px; padding: 4px; } .sladdrea .lobby-page .track.random .map svg { height: 34px; } .sladdrea .lobby-page .track-text { padding: 3px 4px 5px; } }

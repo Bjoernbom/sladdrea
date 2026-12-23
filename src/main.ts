@@ -6,14 +6,13 @@ import { TRACKS, trackById } from './tracks';
 import { Track } from './sim/track';
 import { Race, type GridEntry } from './race';
 import { charPortrait } from './render/karts';
-import { CHAR_NAME } from './render/icons';
+import { CHAR_NAME, CHAR_SHORT } from './render/icons';
 import { audio } from './audio/audio';
 import { createRoom, joinRoom, normalizeCode } from './net/room';
 import { Ui } from './ui/ui';
 import { ControlsInput } from './ui/controls';
 
 const CHARS = Object.keys(CHAR_NAME) as CharId[], MAX = 8, POINTS = [12, 9, 7, 5, 4, 3, 2, 1];
-const REGULARS = ['Stamkund 1', 'Birgitta', 'Göran', 'Kassa-Lena', 'Kent', 'Mormor', 'Bonus-Bo', 'Ulla-Britt'];
 const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2.5, powerPreference: 'high-performance' });
 let quality = Math.min(devicePixelRatio, 2);
@@ -37,7 +36,7 @@ const ui = new Ui(root, {
 });
 input = new ControlsInput(root);
 const clean = (s: unknown) => ((typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12) || 'Kund');
-const cleanChar = (c: unknown): CharId => (CHARS.includes(c as CharId) ? (c as CharId) : 'gull');
+const cleanChar = (c: unknown): CharId => (CHARS.includes(c as CharId) ? (c as CharId) : 'ella');
 
 // -------------------------------------------------------------------- rooms
 async function enter(open: () => Promise<NetRoom>, code?: string) {
@@ -106,8 +105,9 @@ function onMessage(from: string, m: any) {
 
 // -------------------------------------------------------------------- flow
 function fill(grid: GridEntry[], n: number) {
-  const free = CHARS.filter(c => !grid.some(g => g.char === c)).sort(() => Math.random() - 0.5), names = [...REGULARS].sort(() => Math.random() - 0.5);
-  for (let i = 0; grid.length < n; i++) grid.push({ id: `bot${i}`, name: names[i], char: free[i % free.length] ?? CHARS[i % 8], bot: true });
+  const same = (c: CharId) => grid.some(g => g.name.trim().toLowerCase() === CHAR_SHORT[c].toLowerCase());   // a namesake drives only if nobody else is left
+  const free = CHARS.filter(c => !grid.some(g => g.char === c)).sort(() => Math.random() - 0.5).sort((a, b) => Number(same(a)) - Number(same(b)));
+  for (let i = 0; grid.length < n; i++) { const char = free[i % free.length]; grid.push({ id: `bot${i}`, name: CHAR_SHORT[char], char, bot: true }); }
   return grid;
 }
 function hostStart() {
@@ -180,7 +180,7 @@ function unwake() { lock?.release?.(); lock = null; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { audio.suspend(); if (solo && race && !race.over && !paused) ui.pause(true); else if (race && !solo) ticker?.postMessage(1); } else { ticker?.postMessage(0); if (!paused) audio.resume(); if (race || room) wake(); } });
 addEventListener('pointerdown', () => { audio.unlock(); }, { capture: true });
 
-// Page timers stop in a hidden tab, worker timers mostly do not: the host keeps the regulars moving while checking a message.
+// Page timers stop in a hidden tab, worker timers mostly do not: the host keeps the computer drivers moving while checking a message.
 let ticker: Worker | null = null;
 try {
   ticker = new Worker(URL.createObjectURL(new Blob(['let t;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(0),100)}'], { type: 'text/javascript' })));
