@@ -219,6 +219,14 @@ export class Ui {
     this.show('busy', art('cart', CART), p, button('flat-btn', () => { this.a.leave(); this.menu(); }, 'Avbryt'));
   }
 
+  /** Stays on top of everything until it is cleared: somebody lost the connection. */
+  private pill: HTMLElement | null = null;
+  status(text: string | null) {
+    if (!text) { this.pill?.remove(); this.pill = null; return; }
+    if (!this.pill) { this.pill = el('p', 'link-status'); this.pill.setAttribute('role', 'status'); this.root.append(this.pill); }
+    this.pill.textContent = text;
+  }
+
   // ---------- lobby ----------
 
   lobby(s: LobbyState, me: string) {
@@ -289,9 +297,9 @@ export class Ui {
   }
 
   private playerRow(p: PlayerInfo, me: string) {
-    const li = el('li', `${p.bot ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, this.portrait(p.char),
+    const li = el('li', `${p.bot || p.away ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, this.portrait(p.char),
       el('b', '', cleanName(p.name)),
-      el('small', '', p.bot ? 'Datorn kör' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
+      el('small', '', p.bot ? 'Datorn kör' : p.away ? 'Snart tillbaka' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
     return li;
   }
 

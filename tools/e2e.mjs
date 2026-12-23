@@ -44,7 +44,8 @@ try {
   const pts = await Promise.all([st(A), st(B)]).then(s => s.map(q => JSON.stringify(q.lobby.players.map(p => [p.id, p.points]))));
   must(pts[0] === pts[1] && /[1-9]/.test(pts[0].replace(/"[^"]*"/g, '')), 'samma poäng hos båda efter målgång');
   await A.getByRole('button', { name: /till lobbyn/i }).click(); await until(B, () => !window.__sladd.state.racing, 5000); must(true, 'båda är tillbaka i lobbyn');
-  await A.close(); await B.waitForTimeout(net === 'p2p' ? 12000 : 2500); must(!(await st(B)).lobby, 'gästen får veta att värden gick');
+  if (net === 'p2p') await A.close(); else await A.getByRole('button', { name: 'Lämna' }).click(); // a closed page may come back, see tools/pause.mjs
+  await B.waitForTimeout(net === 'p2p' ? 12000 : 2500); must(!(await st(B)).lobby, 'gästen får veta att värden gick');
   must(!errors.length, `inga fel i konsolen ${errors.slice(0, 4).join(' | ')}`);
 } catch (e) { console.error('FEL ', e.message, errors.slice(0, 6)); process.exitCode = 1; }
 finally { await browser?.close(); srv?.kill(); }

@@ -1,6 +1,6 @@
 /** Picks a transport: our own relay server when it answers, otherwise browser to browser. */
 import { NetError, type NetRoom } from '../shared/types';
-import { ALPHABET, openWs } from './ws';
+import { ALPHABET, openWs, resumeWs, savedSeat } from './ws';
 
 const HEALTH_TIMEOUT = 2500;
 /** Room server on another address, for a page that only serves files (GitHub Pages). See cloud/. */
@@ -61,4 +61,11 @@ export async function joinRoom(code: string): Promise<NetRoom> {
   const clean = normalizeCode(code);
   if (clean.length !== 4) throw new NetError('not-found');
   return open(clean);
+}
+
+/** The page was loaded again in a tab that has a seat in this room. */
+export const hasSeat = (code: string) => savedSeat(code) !== null;
+export async function resumeRoom(code: string): Promise<NetRoom | null> {
+  const seat = savedSeat(code);
+  return seat && resumeWs(seat);
 }

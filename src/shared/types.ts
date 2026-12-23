@@ -102,7 +102,10 @@ export interface NetRoom {
   onMessage: (from: NetId, msg: any) => void;
   onJoin: (id: NetId) => void;      // host only: a guest's channel is open
   onLeave: (id: NetId) => void;     // host only: a guest is gone
-  onClosed: (reason: 'host-left' | 'network') => void; // guest: room is over. host: lost signalling for good
+  onClosed: (reason: 'host-left' | 'network' | 'moved') => void; // guest: room is over. host: lost for good. moved: open in another tab
+  onAway: (id: NetId, away: boolean) => void;          // somebody left the browser for a while, or came back. host: a guest. guest: the host
+  onLink: (up: boolean, peers?: NetId[], away?: NetId[]) => void; // our own connection. up: back in the same seat, missed messages follow
+  readonly resumed: { peers: NetId[]; away: NetId[] } | null;     // set if the page was loaded again and took its old seat
   close(): void;
 }
 
@@ -116,6 +119,7 @@ export interface PlayerInfo {
   char: CharId;
   bot: boolean;
   host: boolean;
+  away?: boolean;    // in another app, the seat is kept
   points: number;      // total for the evening
   vote: string | null; // track id
 }

@@ -120,7 +120,8 @@ export class Race {
   }
   private plausible(r: Runner, ms: number) {
     const last = r.snaps[r.snaps.length - 1];
-    return ms > 0 && Math.abs(ms - this.time * 1000) < 4000 && !!last && last.dist > this.def.laps * this.track.length - 90;
+    // Our own connection may have been away: then the news is old, and the last position older still.
+    return ms > 0 && ms < this.time * 1000 + 4000 && !!last && ms > last.t * 1000 - 4000 && last.dist + Math.max(0, ms / 1000 - last.t) * 45 > this.def.laps * this.track.length - 90;
   }
   private report(v: Runner, o: Runner | undefined, what: unknown) {
     if (!ITEMS.includes(what as ItemId)) return;
@@ -252,8 +253,10 @@ export class Race {
     const p = this.place(r); r.kart!.dark = 0; audio.sfx('finish'); audio.tempo(1); this.fx.burst('confetti', r.kart!.x, r.kart!.y + 2, r.kart!.z);
     this.hooks.banner(p === 1 ? 'FÖRST I KASSAN!' : `${p}:A I KASSAN`, p <= 3 ? 'good' : 'info');
   }
+  /** Without a connection the host cannot know who has finished. */
+  holdUntil = 0;
   private checkOver() {
-    if (this.over || !this.host) return;
+    if (this.over || !this.host || performance.now() < this.holdUntil) return;
     const hum = this.runners.filter(r => !r.bot && !r.gone);
     const done = hum.every(r => r.fin !== null), since = this.firstFin === null ? 0 : this.time - this.firstFin;
     if (!(done && since > 3.5) && since < 35 && this.time < 420) return;
@@ -287,6 +290,7 @@ export class Race {
   private held = 0;
   /** Phone was locked or in another app: run the missed time without drawing. Our own cart waits politely. */
   catchUp(time: number) {
+    if (this.host && this.time > 0 && time - this.time > 2) this.holdUntil = Math.max(this.holdUntil, performance.now() + 4000); // somebody may have finished meanwhile
     const from = Math.max(0, this.time, time - 60); let n = Math.floor((time - from) / DT);
     for (let t = from; n-- > 0; ) { t += DT; this.time = t; this.step({ steer: 0, drift: false, brake: this.me.kart!.speed > 0.5, item: false }); }
     this.time = Math.max(this.time, time); this.acc = 0; this.checkOver();

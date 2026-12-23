@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzip as gzipCb } from 'node:zlib';
 import { WebSocketServer } from 'ws';
+import { ALPHABET, connection, MAX_PEERS, read, refuse, Room } from './relay.mjs';
 
 const gzip = promisify(gzipCb);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,31 +19,18 @@ const DIST = path.resolve(process.env.DIST_DIR || path.join(ROOT, 'dist'));
 const PORT = Number(process.env.PORT || 5173);
 const DEV = process.argv.includes('--dev');
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const MAX_PEERS = 8;
 const MAX_ROOMS = Number(process.env.MAX_ROOMS || 500);
 const MAX_CONNECTIONS = MAX_ROOMS * MAX_PEERS + 100;
-const MAX_MESSAGE = 16 * 1024;     // larger messages are dropped
 const MAX_FRAME = 64 * 1024;       // larger frames close the connection
-const RATE = 300, BURST = 600;     // messages per second and connection (a host may address 7 guests at 30 Hz)
-const MAX_STRIKES = 2000;          // dropped messages before a flooding connection is closed
 const FAST_BACKLOG = 64 * 1024;    // skip droppable messages to a receiver this far behind
 const MAX_BACKLOG = 2 * 1024 * 1024;
 const BEAT_MS = 3000, DEAD_MS = 25000, IDLE_MS = 10000;
 
-// ---------------------------------------------------------------- relay
+// ---------------------------------------------------------------- rooms, see relay.mjs
 
-/** @type {Map<string, { code: string, host: any, peers: Map<string, any>, next: number }>} */
+/** @type {Map<string, Room>} */
 const rooms = new Map();
-const connections = new Set();
-
-function put(c, text, fast) {
-  if (c.ws.readyState !== 1) return;
-  if (fast && c.ws.bufferedAmount > FAST_BACKLOG) return;
-  if (c.ws.bufferedAmount > MAX_BACKLOG) return c.ws.terminate();
-  c.ws.send(text);
-}
-const tell = (c, msg) => put(c, JSON.stringify(msg), false);
+const connections = new Map(); // connection -> socket
 
 function newCode() {
   for (;;) {
@@ -51,102 +39,44 @@ function newCode() {
     if (!rooms.has(code)) return code;
   }
 }
-
-function refuse(c, code) {
-  tell(c, { t: 'error', code });
-  c.ws.close(1000);
-}
-
-function enter(c, room) {
-  c.room = room;
-  c.id = 'p' + room.next++;
-  room.peers.set(c.id, c);
-  tell(c, { t: 'joined', code: room.code, id: c.id, host: room.host.id });
-}
-
-function leave(c) {
-  const room = c.room;
-  if (!room) return;
-  c.room = null;
-  room.peers.delete(c.id);
-  if (room.host !== c) return tell(room.host, { t: 'leave', id: c.id });
-  rooms.delete(room.code);
-  for (const p of room.peers.values()) {
-    p.room = null;
-    tell(p, { t: 'closed' });
-    p.ws.close(1000);
-  }
-}
-
 function receive(c, data, binary) {
-  const now = Date.now();
-  c.seen = now;
-  c.tokens = Math.min(BURST, c.tokens + ((now - c.filled) / 1000) * RATE);
-  c.filled = now;
-  if (c.tokens < 1) {
-    if (++c.strikes > MAX_STRIKES) c.ws.close(1008);
-    return;
-  }
-  c.tokens--;
-  if (binary || data.length > MAX_MESSAGE) return;
-  let m;
-  try { m = JSON.parse(data.toString()); } catch { return; }
-  if (!m || typeof m !== 'object') return;
-
-  const room = c.room;
-  if (!room) {
-    if (m.t === 'create') {
-      if (rooms.size >= MAX_ROOMS) return refuse(c, 'busy');
-      const made = { code: newCode(), host: c, peers: new Map(), next: 0 };
-      rooms.set(made.code, made);
-      c.id = 'p0'; // set first, enter() announces the host id
-      enter(c, made);
-    } else if (m.t === 'join') {
-      const found = typeof m.code === 'string' ? rooms.get(m.code) : undefined;
-      if (!found) return refuse(c, 'not-found');
-      if (found.peers.size >= MAX_PEERS) return refuse(c, 'full');
-      enter(c, found);
-      tell(found.host, { t: 'join', id: c.id });
-    }
-    return;
-  }
-  if (m.t === 'leave') {
-    leave(c);
-    c.ws.close(1000);
-  } else if (m.t === 'msg') {
-    if (!m.d || typeof m.d !== 'object') return;
-    // The sender id is always ours, whatever the client claims.
-    const text = JSON.stringify({ t: 'msg', from: c.id, d: m.d });
-    const fast = m.f === 1;
-    if (m.to === undefined) {
-      for (const p of room.peers.values()) if (p !== c) put(p, text, fast);
-    } else if (typeof m.to === 'string' && m.to !== c.id) {
-      const p = room.peers.get(m.to);
-      if (p) put(p, text, fast);
-    }
+  const m = read(c, binary ? null : data.toString());
+  if (!m) return;
+  if (c.room) return c.room.receive(c, m);
+  if (m.t === 'create') {
+    if (rooms.size >= MAX_ROOMS) return refuse(c, 'busy');
+    const code = newCode(), room = new Room(code, { onEnd: () => rooms.delete(code) });
+    rooms.set(code, room);
+    room.enter(c, m);
+  } else if (m.t === 'join' || m.t === 'back') {
+    const room = typeof m.code === 'string' ? rooms.get(m.code) : undefined;
+    if (!room) return refuse(c, 'not-found');
+    if (m.t === 'join') room.enter(c, m); else room.back(c, m);
   }
 }
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME, perMessageDeflate: false, clientTracking: false });
 
 wss.on('connection', (ws) => {
-  const now = Date.now();
-  const c = { ws, id: '', room: null, seen: now, born: now, tokens: BURST, filled: now, strikes: 0 };
-  connections.add(c);
+  const c = connection((text, fast) => {
+    if (ws.readyState !== 1 || (fast && ws.bufferedAmount > FAST_BACKLOG)) return;
+    if (ws.bufferedAmount > MAX_BACKLOG) return ws.terminate();
+    ws.send(text);
+  }, (code) => ws.close(code));
+  connections.set(c, ws);
   ws.on('message', (data, binary) => receive(c, data, binary));
   ws.on('pong', () => { c.seen = Date.now(); });
   ws.on('error', () => {});
-  ws.on('close', () => { connections.delete(c); leave(c); });
+  ws.on('close', () => { connections.delete(c); c.room?.lost(c); });
 });
 
 const beat = setInterval(() => {
   const now = Date.now();
-  for (const c of connections) {
-    if (now - c.seen > DEAD_MS || (!c.room && now - c.born > IDLE_MS)) { c.ws.terminate(); continue; }
-    if (c.ws.readyState !== 1) continue;
-    c.ws.ping();                 // tells us the client is alive
-    put(c, '{"t":"hb"}', true);  // tells the client we are alive
+  for (const [c, ws] of connections) {
+    if (now - c.seen > DEAD_MS || (!c.room && now - c.born > IDLE_MS)) ws.terminate();
+    else if (ws.readyState === 1) ws.ping();
   }
+  for (const r of [...rooms.values()]) r.beat(DEAD_MS);
 }, BEAT_MS);
 
 // ---------------------------------------------------------------- static files
@@ -258,7 +188,7 @@ function stop() {
   if (stopping) return;
   stopping = true;
   clearInterval(beat);
-  for (const c of connections) c.ws.close(1001);
+  for (const ws of connections.values()) ws.close(1001);
   server.close();
   setTimeout(() => process.exit(0), 300);
 }
