@@ -40,6 +40,7 @@ export class Kart implements KartVisual {
   private kx = 0; private kz = 0;         // knock-back velocity
   private slide = 0; private stuck = 0; private draftT = 0; private padCd = 0; private bumpCd = 0;
   topSpeed = 1;                           // rubber band for bots
+  sale = 1; polish = 0;                   // what the store is up to: extra speed, and 0..1 how newly polished the floor is
   assist = 0;                             // 1 for people
   get trip() { return this.steps > 0; }
   private driftT = 0;
@@ -109,10 +110,11 @@ export class Kart implements KartVisual {
       else if (f.kind === 'slow') slow = true;
       else belt = f.push;
     }
+    if (this.polish && !this.own.grip && !this.air && !this.rush) slip = Math.max(slip, this.drift ? this.polish : this.polish * 0.45);   // steering must still get you round
     this.slowed = slow && !this.air && !this.boost && !this.rush && !this.ghostT;
 
     // --- speed ---
-    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss * this.own.rough : 1) * (this.drift ? T.driftSpeed : 1)
+    const target = T.vmax * this.own.speed * this.topSpeed * this.sale * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss * this.own.rough : 1) * (this.drift ? T.driftSpeed : 1)
       * (this.tangleT > 0 && !this.rush ? 0.62 : 1) * (this.wobbleT > 0 && !this.rush ? 0.88 : 1) * (this.noticeT > 0 && !this.assist ? 0.85 : 1);   // a computer has no screen to cover: it slows down instead
     if (this.spin > 0) this.speed *= Math.exp(-1.6 * dt);
     else if (inp.brake) this.speed = Math.max(T.reverse, this.speed - T.brake * dt);
@@ -156,17 +158,17 @@ export class Kart implements KartVisual {
         yaw = this.drift * (free + (clamp(mid + st * (st > 0 ? T.driftIn : T.driftOut), -0.25, 2.1) - free) * along) + edge;
       } else yaw = this.drift * (T.driftMin + T.driftSpan * into);
       // People charge in bends only: otherwise drifting down a straight would be free speed.
-      if (!this.air) this.charge += dt * this.own.charge * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, this.own.straight, 1) : 1);
+      if (!this.air) this.charge += dt * this.own.charge * (1 + 0.6 * this.polish) * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, this.own.straight, 1) : 1);
       const lv = this.charge >= T.charge[2] ? 3 : this.charge >= T.charge[1] ? 2 : this.charge >= T.charge[0] ? 1 : 0;
       if (lv > this.level) { this.level = lv; this.events.push(`charge${lv}` as KartEvent); }
     } else yaw = this.steer * T.turn * clamp(Math.abs(this.speed) / 9, 0, 1) * Math.sign(this.speed || 1) * (this.air && !this.hopping ? 0.45 : 1);
     if (!this.drift && along > 0 && !(this.air && !this.hopping)) yaw += along * rel * T.align * (1 - 0.7 * Math.abs(this.steer)) + edge;
-    if (slip && !this.drift) yaw *= 0.5;
+    if (slip && !this.drift) yaw *= 1 - 0.5 * slip;
     this.h -= yaw * dt;
     // The cart keeps sliding outwards while the nose points in: that is the drift feeling.
-    const slideT = this.drift ? -this.drift * T.driftSlide * (slip ? 1.7 : 1) : slip ? -this.steer * 4.5 : 0;
+    const slideT = this.drift ? -this.drift * T.driftSlide * (1 + 0.7 * slip) : -this.steer * 4.5 * slip;
     const before = this.travel;
-    this.slide += (slideT - this.slide) * (1 - Math.exp(-(slip ? 2 : 6) * dt));
+    this.slide += (slideT - this.slide) * (1 - Math.exp(-(6 - 4 * slip) * dt));
     // The nose swings, the path does not: neither starting nor letting go of a drift throws the cart sideways.
     if (this.assist && !slip) this.h += before - this.travel;
 
@@ -217,6 +219,14 @@ export class Kart implements KartVisual {
     this.kx = this.kz = this.slide = this.steps = 0; this.endDrift(false); this.locate();
   }
 
+  /** In through one door and out through another, on along the road. */
+  warp(s: number, d: number) {
+    const p = this.track.pos(s, d); this.endDrift(false);
+    Object.assign(this, { x: p.x, y: p.y, z: p.z, h: p.h, air: false }); this.hopping = this.rampAir = this.trick = false;
+    this.vy = this.kx = this.kz = this.slide = this.steps = 0; this.spin = 0; this.immune = Math.max(this.immune, 1);
+    this.idx = Math.floor(wrap(s, this.track.length) / this.track.step) % this.track.n; this.locate();   // the hint keeps us on the right storey
+    this.speed = Math.max(this.speed, T.vmax); this.addBoost(1.2);
+  }
   locate() {
     const q = this.track.project(this.x, this.z, this.idx), before = this.lap;
     this.dist += this.track.delta(this.s, q.s);

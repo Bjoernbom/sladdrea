@@ -3,10 +3,11 @@ import { angDiff } from './track';
 
 /** Drives like a customer who knows the store: looks ahead, drifts long bends, avoids furniture. */
 export class Bot {
-  private lane = 0; private laneT = 0; private drifting = false; private driftT = 0; itemT = 2;
-  constructor(public k: Kart, private skill: number, private rnd: () => number) { this.lane = rnd() * 1.2 - 0.6; }
+  private side = 0; private lane = 0; private laneT = 0; private drifting = false; private driftT = 0; itemT = 2;
+  readonly keen: boolean;   // goes for a staff door when there is one
+  constructor(public k: Kart, private skill: number, private rnd: () => number) { this.lane = rnd() * 1.2 - 0.6; this.keen = rnd() < 0.55; }
 
-  think(dt: number, time: number, danger: { x: number; z: number; s: number; d: number }[]): Input {
+  think(dt: number, time: number, danger: { x: number; z: number; s: number; d: number }[], goal?: { s: number; d: number }, ball?: { s: number; r: number; speed: number; dAt(sec: number): number }): Input {
     const k = this.k, tr = k.track;
     this.laneT -= dt;
     if (this.laneT < 0) { this.laneT = 1.5 + this.rnd() * 3; this.lane = (this.rnd() * 2 - 1) * 0.65; }
@@ -27,7 +28,11 @@ export class Bot {
       else if (f.kind === 'mover') avoid(s, tr.mover(f, time + g / Math.max(8, k.speed)).d, f.r);
       else if (f.kind === 'slow' && g + f.len > 0) avoid(s + Math.min(f.len / 2, Math.max(0, -g + 6)), f.d * w, f.width / 2 - 1);
     }
+    if (goal && this.keen) { const g = tr.delta(k.s, goal.s); if (g > 0 && g < 45) d = goal.d; }
     for (const e of danger) avoid(e.s, e.d, 1);
+    // The giant meatball comes towards us: aim for the side where it will not be when we meet.
+    const gap = ball ? tr.delta(k.s, ball.s) : -1;
+    if (ball && gap > -4 && gap < 60 + 40 * this.skill) { const at = ball.dAt(Math.max(0, gap) / (Math.max(8, k.speed) + ball.speed)); if (!this.side || at * this.side > 1) this.side = at > 0 ? -1 : 1; d = at + this.side * (ball.r + 3.1); } else this.side = 0;
     d = clamp(d, -c.w + 1.2, c.w - 1.2);
     const tx = c.x + c.rx * d, tz = c.z + c.rz * d;
     const err = -angDiff(Math.atan2(tx - k.x, tz - k.z), k.h);       // + = need to go right

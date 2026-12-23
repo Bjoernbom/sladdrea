@@ -33,6 +33,13 @@ lamp LYSOLINE · plant KRUKBERT · chair SITTULF · pillow KUDDELINA · mug SLUR
 coffee KAFFELINE · coffee3 KAFFELINE ×3 · meatball BULLBERT · pillow KUDDOLF · vacuum SUGRID · rug HALKAN ·
 flatpack PLATTAN · bubble BUBBLAN · lamp SLOCKAN · rush REARUSCH
 
+## Händelser i loppet (HappeningKind)
+Två olika per lopp, när ledaren har kört 27 % och 60 %. Värden bestämmer sort, tid och plats och skickar ett enda meddelande 2,5 s i förväg;
+alla telefoner räknar ut resten av det (`src/sim/happenings.ts`, utseendet i `src/render/happenings/`).
+rea BLIXTREA (alla +5 till +30 % fart, sist får mest) · boll JÄTTEKÖTTBULLEN (rullar mot trafiken, nära ögat ger boost) ·
+dorr PERSONALDÖRREN (75 m längre fram, aldrig framför ledaren eller över mållinjen) · paket ETT PAKET VAR · bona HALT GOLV (sladden laddar snabbare).
+Efter loppet säger `src/nearmiss.ts` hur nära det var. Raden måste vara sann och visas bara när det verkligen var nära.
+
 ## Teknik
 TypeScript + Vite + three.js, inga externa bilder/ljud/typsnitt: all grafik är procedurell geometri och canvas-texturer,
 allt ljud WebAudio-syntes. Mål: 60 fps på en vanlig telefon. Budget per bana: < 120 draw calls, < 150k trianglar.

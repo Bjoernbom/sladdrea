@@ -1,6 +1,6 @@
 import './style.css';
 import qrcode from 'qrcode-generator';
-import type { Award, CharId, CupInfo, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
+import type { Award, CharId, CupInfo, GoodId, HappeningKind, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
 import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME, ITEM_ICON, SUPER_ICON } from '../render/icons';
 import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
@@ -8,6 +8,10 @@ import { ARC, CART, ICON, LOGO } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
 import { updateFaces, updateTrick } from './faces';
 import { sharePodium } from './share';
+import { nearMiss } from '../nearmiss';
+
+/** What to do about it, in two words. */
+const EVENT: Record<HappeningKind, string> = { rea: 'Extra fart', boll: 'Akta köttbullen', dorr: 'Genväg: genom dörren', paket: '', bona: 'Halt golv: sladda' };
 
 export interface UiActions {
   create(): void; join(code: string): void; solo(trackId: string | null, bots: boolean): void; next(): void; tournament(on: boolean): void; // no track = a tournament
@@ -412,16 +416,17 @@ export class Ui {
     const pause = button('icon-btn', () => { pause.blur(); this.pause(true); }, art('', ICON.pause));
     pause.setAttribute('aria-label', 'Pausa');
     const arcArt = art('', ARC), arcText = el('b'), arc = el('div', 'arc', arcArt, arcText);
+    const event = el('div', 'event', el('b'), el('i')); event.hidden = true;
     const wrong = el('div', 'wrong', art('', ICON.turn), el('b', '', 'FEL HÅLL'), el('span', '', 'Kassan ligger åt andra hållet.'));
     const notice = el('div', 'phone-note', el('small', '', 'Familjechatten · nu'), el('b'), el('span', '', '47 olästa meddelanden')), pa = el('div', 'pa');
     notice.hidden = true;
     const dark = el('div', 'dark'), intro = el('div', 'intro-slot'), count = el('div', 'count-slot'), banner = el('div', 'banner-slot');
     this.hudEl.append(el('div', 'hud-left', el('div', 'hud-top', place, stats), list),
-      el('div', 'hud-right', el('div', 'hud-btns', this.muteButton(), pause), mini), feed, arc);
+      el('div', 'hud-right', el('div', 'hud-btns', this.muteButton(), pause), mini), feed, arc, event);
     this.over.append(notice, pa, wrong, intro, count, banner);
     wrong.hidden = true;
     return { num, ord, of, place, lap, time, list, feed, mini, arc, arcText, fills: [...arcArt.querySelectorAll<SVGPathElement>('.fill')],
-      wrong, notice, pa, dark, intro, count, banner, dots: new Map<string, { e: SVGCircleElement; x: number; z: number }>(), r: 5, dotLayer: null as SVGGElement | null,
+      wrong, event, notice, pa, dark, intro, count, banner, dots: new Map<string, { e: SVGCircleElement; x: number; z: number }>(), r: 5, dotLayer: null as SVGGElement | null,
       was: {} as Record<string, unknown> };
   }
 
@@ -431,7 +436,7 @@ export class Ui {
     const h = this.h;
     if (on) { this.typed?.(); this.closeModal(); }   // nothing may cover the race
     this.hudEl.classList.toggle('on', on);
-    h.was = {}; h.wrong.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
+    this.heldUntil = 0; h.was = {}; h.wrong.hidden = h.event.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
     if (!on) {
       clearTimeout(this.bannerTimer); clearTimeout(this.introTimer);
       h.intro.replaceChildren(); h.count.replaceChildren(); h.banner.replaceChildren(); h.feed.replaceChildren();
@@ -467,6 +472,8 @@ export class Ui {
     for (const x of s.list) key += x.good + (x.got ? '1' : '0');
     if (ch('list', key)) this.paintList(s.list);
     if (ch('wrong', s.wrongWay)) h.wrong.hidden = !s.wrongWay;
+    if (ch('event', s.event?.kind)) { h.event.hidden = !s.event; if (s.event) { h.event.dataset.kind = s.event.kind; h.event.children[0].textContent = EVENT[s.event.kind]; } }
+    if (s.event && ch('eventLeft', Math.round(s.event.left * 40))) (h.event.children[1] as HTMLElement).style.transform = `scaleX(${Math.round(s.event.left * 40) / 40})`;
     if (ch('dark', Math.round(s.dark * 50))) h.dark.style.opacity = String(Math.round(s.dark * 50) / 50);
     const drifting = s.driftLevel > 0 || s.driftCharge > 0.01;
     if (ch('arc', drifting)) h.arc.classList.toggle('on', drifting);
@@ -510,7 +517,10 @@ export class Ui {
     if (h.dots.size > map.length) for (const [id, d] of h.dots) if (!map.some(m => m.id === id)) { d.e.remove(); h.dots.delete(id); }
   }
 
-  banner(text: string, tone: 'good' | 'bad' | 'info' = 'info') {
+  private heldUntil = 0;
+  banner(text: string, tone: 'good' | 'bad' | 'info' = 'info', hold = false) {
+    if (!hold && performance.now() < this.heldUntil) return;
+    if (hold) this.heldUntil = performance.now() + 1400;
     this.h.banner.replaceChildren(el('div', `banner ${tone}`, text));
     clearTimeout(this.bannerTimer);
     this.bannerTimer = window.setTimeout(() => this.h.banner.replaceChildren(), tone === 'info' ? 1000 : 1800);
@@ -539,7 +549,7 @@ export class Ui {
 
   // ---------- results ----------
 
-  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean; cup?: CupInfo | null; awards?: Award[] }) {
+  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean; before?: number | null; cup?: CupInfo | null; awards?: Award[] }) {
     const cup = o.cup, final = !!cup && cup.no >= cup.races, next = cup && !final ? `Lopp ${cup.no + 1} av ${cup.races}` : '';
     const again = !!this.screen.querySelector('.results');
     const mine = rows.find(r => r.id === me), sorted = [...rows].sort((a, b) => (final ? b.points - a.points : 0) || a.place - b.place), rank = (r: ResultRow) => (final ? sorted.indexOf(r) + 1 : r.place);
@@ -559,6 +569,7 @@ export class Ui {
       (o.awards ?? []).flatMap(w => { const r = rows.find(q => q.id === w.id); return r ? [{ title: w.title, name: cleanName(r.name), why: w.why }] : []; })).then(t => t && this.toast(t)), 'DELA BILDEN');
     const head = podium || mine && el('div', 'my-place', el('b', '', `${mine.place}${ordinal(mine.place)}`),
       o.best ? el('div', 'stamp', 'NYTT REKORD') : el('span', '', mine.time === null ? 'Kassan hann stänga.' : ['Snabbast i kassan!', 'Nästan först i kön.', 'Pallplats, helt okej.'][mine.place - 1] ?? 'Du hittade ut till slut.'));
+    const close = nearMiss(rows.map(r => ({ ...r, name: cleanName(r.name) })), me, { best: o.before, cup: !!cup, final, next: !!next }), nearly = close.length ? el('div', 'nearly', el('b', '', close[0]), close[1] ? el('span', '', close[1]) : null) : null;
     const leave = () => { this.a.leave(); this.menu(); };
     const acts = o.solo
       ? el('div', 'acts', next ? button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)) : button('tag-btn', () => this.a.solo(this.lastSolo.track, this.lastSolo.bots), el('span', '', final ? 'REVANSCH' : 'KÖR IGEN')), 
@@ -571,7 +582,7 @@ export class Ui {
     const top = this.screen.querySelector('.receipt-scroll')?.scrollTop ?? 0;
     this.hudOff();
     const scroll = el('div', 'receipt-scroll', prizes, receipt);
-    this.show('results', head ?? null, scroll, acts);
+    this.show('results', nearly ? el('div', 'res-head', head ?? null, nearly) : head ?? null, scroll, acts);
     if (again) scroll.scrollTop = top;
     else if (!prizes) { // make sure my own line is on the visible part of the receipt
       const m = scroll.querySelector<HTMLElement>('li.me');

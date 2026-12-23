@@ -68,6 +68,9 @@ export type CharId = 'rymling' | 'tonaring' | 'projekt' | 'genvag' | 'inredare' 
 /** What a super trick is doing to a cart right now, for drawing it. */
 export type Spell = 'tangle' | 'wobble' | 'receipt' | 'ghost' | 'notice';
 
+/** Something the store thinks up in the middle of a race: sale, giant meatball, staff door, a parcel each, polished floor. */
+export type HappeningKind = 'rea' | 'boll' | 'dorr' | 'paket' | 'bona';
+
 /** Everything the renderer needs to draw one kart in one frame. */
 export interface KartVisual {
   id: string;
@@ -173,6 +176,7 @@ export interface HudState {
   speed: number;      // 0..1.4 of normal top speed
   charged: CharId | null; // whose super trick is ready to use
   notice: number;     // 0..1 a message covers the screen
+  event: { kind: HappeningKind; left: number } | null; // what is going on in the store, left = 1..0 of its time
   map: { id: string; u: number; x: number; z: number; char: CharId; me: boolean }[];
 }
 

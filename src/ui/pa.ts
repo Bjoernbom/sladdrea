@@ -1,9 +1,11 @@
+import type { HappeningKind } from '../shared/types';
+
 /**
  * The store loudspeaker. Lines are at most 90 characters, dry, and never about how anybody looks, where they come from,
  * what they believe or how they are feeling. {namn} is replaced by a player's name; without a name those lines are skipped.
  */
 
-export type Moment = 'start' | 'midrace' | 'lastlap' | 'crash' | 'list' | 'finish' | 'idle';
+export type Moment = 'start' | 'midrace' | 'lastlap' | 'crash' | 'list' | 'finish' | 'idle' | HappeningKind;
 
 /** The name of the store as the loudspeaker says it. */
 const STORE = 'Stora Lagom';
@@ -72,6 +74,31 @@ export const PA: Record<Moment, readonly string[]> = {
     'Alla är i mål. Vagnarna ställs tillbaka på sin plats. Ja, alla. Ja, ni också.',
     'Bra kört, alla. Vi ses på söndag, som alla andra.',
   ],
+  rea: [
+    'Blixtrea! Alla får extra fart. Den som ligger sist får mest rabatt.',
+    'Tio sekunders rea. Störst rabatt till den som är längst från kassan.',
+    'Priserna faller och farten stiger. Sist i kön får bäst pris.',
+  ],
+  boll: [
+    'En köttbulle har rymt från köket. Den är stor. Den kommer mot er.',
+    'Varning: jätteköttbulle på väg mot trafiken. Håll undan. Ta ingen sås.',
+    'Köket beklagar. Portionen blev lite väl stor och rullar nu åt ert håll.',
+  ],
+  dorr: [
+    'Personaldörren står öppen. Kör igenom, så kommer ni längre fram.',
+    'Någon glömde låsa personaldörren. Kör igenom den, det är en genväg.',
+    'Genväg genom personaldörren, en kort stund. Endast personal. Eller ni.',
+  ],
+  paket: [
+    'Ett paket till varje kund. Har du redan ett får du fart i stället.',
+    'Vi delar ut paket. Den som redan har fullt får en knuff framåt.',
+    'Lagret ska tömmas. Paket till tomma händer, fart till fulla.',
+  ],
+  bona: [
+    'Golvet är nybonat. Det blänker. Sladda hellre än att svänga.',
+    'Nybonat golv! Det är svårt att svänga. Sladda, så får du fart snabbare.',
+    'Vi har just bonat golvet. Det är jättehalt. Sladda er fram.',
+  ],
   idle: [
     'Det är lugnt i varuhuset. Misstänkt lugnt.',
     'En gungstol står ledig vid entrén. Den som väntar på någon kan gunga lite.',
@@ -102,7 +129,7 @@ function pick(moment: Moment, name: string): string {
 
 /** Picks a line for the moment, hands the text to say(). Text only, nothing is read aloud. Call it as often as you like. Play the 'pa' sound from say(). */
 export function announce(moment: Moment, o: { say(text: string): void; name?: string }): void {
-  const now = Date.now(), always = moment === 'start' || moment === 'finish';
+  const now = Date.now(), always = !['midrace', 'lastlap', 'crash', 'list', 'idle'].includes(moment);
   if (!always && now - last < GAP) return;
   last = now;
   const text = pick(moment, clean(o.name));
