@@ -1,5 +1,5 @@
 // Two separate phones: create a room, join through the invite link, race one lap, compare results.
-// Usage: node tools/e2e.mjs [ws|p2p] [trackId] [address]   (with an address: tests that published site instead of a local server)
+// Usage: node tools/e2e.mjs [ws|p2p|auto] [trackId] [address]   (with an address: tests that published site instead of a local server)
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ const srv = site ? null : spawn(process.execPath, ['server/index.mjs'], { env: {
 let browser; const errors = [];
 const must = (ok, msg) => { if (!ok) throw new Error(msg); console.log('ok  ', msg); };
 try {
-  const url = `${site ?? `http://localhost:${port}/`}?net=${net}`;
+  const url = `${site ?? `http://localhost:${port}/`}?${net === 'auto' ? 'a=1' : `net=${net}`}`; // auto = as players get it
   for (let i = 0; !site; i++) { try { if ((await fetch(`http://localhost:${port}/health`)).ok) break; } catch { if (i > 50) throw new Error('servern startar inte'); } await new Promise(r => setTimeout(r, 100)); }
   browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const phone = async (name, w, h) => {
