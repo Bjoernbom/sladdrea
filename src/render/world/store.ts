@@ -6,6 +6,8 @@ import { board, inJump, lineRoad } from './common';
 import { potPlant } from './props';
 import { BUMPER, CARPET, CHECK, CONCRETE, DOORMAT, FAB, HAZARD, LOWCEIL, PATH, PLANKS, STEELRAIL, TERRAZZO, WALLS, edges, squares, storeKit } from './storekit';
 import type { Kit, Tex, Theme, Zone } from './road';
+import { floor, room } from './floors';
+import { rooms } from './rooms';
 
 /** Metres. The upper floor covers the back of the building; the front is one tall hall. */
 const H = 8, ROOF = 19, UP = 17.4, X0 = -36, X1 = 180, Z0 = -88, ZS = 56, Z1 = 168;
@@ -15,9 +17,9 @@ const cell = (x: number, z: number) => x > X0 && x < X1 && z > ZS && z < Z1 && !
 /** Along the lap: where each part of the store begins. */
 const U = { ramp: 0.045, show: 0.108, food: 0.345, balcony: 0.418, market: 0.522, racks: 0.708, tills: 0.9, entry: 0.962 };
 
-const show: Omit<Zone, 'u'> = { road: PATH, shoulder: CARPET, edge: C.cream, arrow: 0xffffff, curb: [C.tomato, C.cream], wall: BUMPER, spot: 0xfff0d0 };
 const entry: Omit<Zone, 'u'> = { road: TERRAZZO, shoulder: DOORMAT, edge: C.tomato, arrow: C.tomato, curb: [C.tomato, C.cream], wall: BUMPER };
 const SPLITS: Theme['wall'] = { profile: [[0, 0], [-0.02, 0.6], [-0.06, 0.78], [0.3, 0.78], [0.26, 0]], colors: [0x2f7f72, 0x2f7f72, C.cream], seg: 2 };
+const MARKET: Omit<Zone, 'u'> = { road: TERRAZZO, shoulder: { size: 2.4, draw: (c, w, h) => { c.fillStyle = '#2f7f72'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a8f81'; for (let i = 0; i < 8; i += 2) c.fillRect(i * w / 8, 0, w / 8, h); } }, edge: 0x2f7f72, arrow: 0x2f7f72, curb: [C.coral, C.cream], wall: SPLITS };
 
 export const store: Theme = {
   sky: 0xb692a4, near: 55, far: 135, cell: 44,
@@ -27,11 +29,13 @@ export const store: Theme = {
   ceiling: { y: ROOF, tex: { size: 14, draw: (c, w, h) => { c.fillStyle = '#55516f'; c.fillRect(0, 0, w, h); c.fillStyle = '#4c4865'; for (let i = 0; i < 16; i += 2) c.fillRect(0, i * h / 16, w, h / 16); c.fillStyle = '#6a6686'; c.fillRect(0, 0, 26, h); c.fillRect(0, 0, w, 20); c.fillStyle = '#fbf7ff'; c.fillRect(w * .47, h * .18, w * .1, h * .64); } } },
   zones: [
     { u: U.ramp, ...entry, shoulder: HAZARD, arrow: C.plum, wall: { ...BUMPER, colors: [C.mint, C.cream] } },
-    { u: U.show, ...show },
+    { u: U.show, ...entry, shoulder: CARPET, edge: C.cream, arrow: C.plum },
+    room(0.149, 'oak', C.tomato), room(0.205, 'soft', C.violet), room(0.252, 'kitchen', 0x2f7f72), room(0.281, 'play', C.mustard),
     { u: U.food, road: CHECK, shoulder: { size: 2.4, draw: (c, w, h) => { c.fillStyle = '#7e2f3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#92404c'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.beginPath(); c.arc((i + .5) * w / 4, (j + .5) * h / 4, w / 14, 0, 7); c.fill(); } } }, edge: C.plum, arrow: C.plum, curb: [C.plum, C.cream], wall: { ...BUMPER, colors: [0x1f6d66, C.cream] } },
-    { u: U.balcony, ...show },
-    { u: U.market, road: TERRAZZO, shoulder: { size: 2.4, draw: (c, w, h) => { c.fillStyle = '#2f7f72'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a8f81'; for (let i = 0; i < 8; i += 2) c.fillRect(i * w / 8, 0, w / 8, h); } }, edge: 0x2f7f72, arrow: 0x2f7f72, curb: [C.coral, C.cream], wall: SPLITS },
-    { u: U.racks, road: CONCRETE, shoulder: HAZARD, edge: C.white, arrow: 0xffffff, curb: [C.tomato, C.white], wall: STEELRAIL },
+    room(U.balcony, 'bath', 0x2f7f72), room(0.463, 'oak', C.tomato),
+    { ...MARKET, u: U.market },
+    room(0.604, 'dusk', C.mustard, { wall: SPLITS }), { ...MARKET, u: 0.641 },
+    { u: U.racks, road: floor('bays'), shoulder: HAZARD, edge: C.white, arrow: 0xffffff, curb: [C.tomato, C.white], wall: STEELRAIL },
     { u: U.tills, ...entry, arrow: C.plum },
     { u: U.entry, ...entry },
   ],
@@ -55,6 +59,20 @@ function build(k: Kit) {
   const { b, a, rnd, track, place } = k, L = track.length, kit = storeKit(k);
   kit.rackFace();   // the biggest picture first, while there is room for it
   place.allow = (x, z, y) => x > X0 + 0.6 && x < X1 - 0.6 && z > (x < 60 ? GLASS : Z0) + 0.6 && z < Z1 - 0.6 && (y > 4 ? cell(x, z) : track.clearance(x, z, 2.9) > 0.2);   // nothing under the ramps
+
+  // ---- the rooms one drives through; they take their floor before everything else does ----
+  rooms(k, kit, {
+    zones: store.zones!,
+    doors: [
+      { u: 0.149, name: 'VARDAGSRUM', tag: 'HELA RUMMET', price: '9 995:-', bg: C.tomato, fg: C.cream, paper: 0x1f8f80, behind: 0xf0d9a8 },
+      { u: 0.205, name: 'SOVRUM', tag: 'SÖMN INGÅR EJ', price: '4 995:-', bg: C.violet, fg: C.cream, paper: 0xf6b9b0, behind: 0x1f8f80 },
+      { u: 0.252, name: 'KÖK', tag: 'DISK INGÅR', price: '7 995:-', bg: 0x2f7f72, fg: C.cream, paper: 0xf0d9a8, behind: 0xf6b9b0 },
+      { u: 0.281, name: 'BARNRUM', tag: 'BARN INGÅR EJ', price: '2 995:-', bg: C.mustard, fg: C.plum, paper: 0xb9a3e6, behind: 0xf0d9a8, bunk: true },
+      { u: U.balcony, name: 'BADRUM', tag: 'BARA ANKAN', price: '49:-', bg: 0x2f7f72, fg: C.cream, paper: 0x8fc9b4, behind: 0x503a8e },
+    ],
+    prints: [[0.164, 'bows'], [0.185, 'zigzag'], [0.226, 'bedside'], [0.262, 'towel'], [0.316, 'town'], [0.339, 'crayon'], [0.372, 'table'], [0.4325, 'duck'], [0.725, 'a17'], [0.808, 'a18'], [0.83, 'a17b'], [0.921, 'stand'], [0.931, 'stand2']],
+    beds: [0.2195], sofas: [[0.162, 0.198, 1]], claims: [[0.176, 'LJUS'], [0.27, 'UTGÅNG'], [0.36, 'MER MAT'], [0.448, 'TOALETT']], belt: [0.916, 0.955], stickers: [...store.stickers.map(q => q[0]), U.tills + 0.0115, 0.943],
+  });
 
   // ---- floors and ceilings ----
   const area = { x0: X0, x1: X1, z0: Z0, z1: Z1 }, sheet = (tex: Tex, y: number, up: boolean, glow: boolean, inside: (x: number, z: number) => boolean) => squares(k, area, tex, y, up, glow, inside);
@@ -98,13 +116,13 @@ function build(k: Kit) {
   dept(0.062, 'UTSTÄLLNING', C.plum, C.cream, { top: 18 });
   gate(U.show + 0.012, 'UTSTÄLLNINGEN', 'VÅNING 2 · FÖLJ PILARNA, ALLIHOP', C.plum);
   // showroom
-  dept(0.158, 'SOFFOR', C.tomato, C.cream); dept(0.188, 'GENVÄG (LÄNGRE)', C.mint, C.plum, { x: -5.2, w: 5, arrow: -1 }); dept(0.215, 'SÄNGAR', C.violet, C.cream); dept(0.252, 'KÖK', 0x2f7f72, C.cream); dept(0.285, 'BARN', C.mustard, C.plum); dept(0.316, 'MATPLATS', C.coral, C.plum);
+  dept(0.161, 'GENVÄG (LÄNGRE)', C.mint, C.plum, { x: -5.2, w: 5, arrow: -1 });
   // restaurant
   gate(U.food + 0.004, 'RESTAURANG', 'KÖTTBULLAR SÅ LÅNGT ÖGAT NÅR', 0x1f6d66);
   dept(0.385, 'KÖTTBULLAR 49:-', C.tomato, C.cream);
   for (const u of [0.366, 0.384, 0.402]) put(u, 1, kit.counter, 0.5, 1.2, 3); put(0.354, 1, kit.giantPlate, 0.4, 1.3); put(0.412, 1, kit.giantPlate, 0.4, 1.3); put(0.395, -1, kit.giantPlate, 0.4, 1.1);
   // balcony
-  dept(0.43, 'VARUHALL & KASSOR', C.plum, C.cream, { w: 7.6 }); dept(0.485, 'NED TILL VARUHALLEN', C.plum, C.cream, { w: 7.6, top: 10.5 });
+  dept(0.456, 'VARUHALL & KASSOR', C.plum, C.cream, { w: 7.6 }); dept(0.485, 'NED TILL VARUHALLEN', C.plum, C.cream, { w: 7.6, top: 10.5 });
   // two floors at once: rooms and people at the railing straight ahead, the name of each floor on its edge, escalators beside the ramp
   for (const z of [62, 73.6]) if (place.take(31.6, z, Math.PI / 2, 11.2, 7, 0.3, H)) b.at(31.6, H, z, Math.PI / 2, () => kit.room().draw({} as Spot), 1.4);
   for (const x of [48, 60, 86, 98]) if (place.take(x, 88.4, Math.PI, 11.2, 7, 0.3, H)) b.at(x, H, 88.4, Math.PI, () => kit.room().draw({} as Spot), 1.4);
@@ -138,7 +156,7 @@ function build(k: Kit) {
   }
 
   // the same names on the floor, where a phone always shows them
-  for (const [u, t, bg, fg] of [[0.17, 'SOFFOR', C.tomato, C.cream], [0.225, 'SÄNGAR', C.violet, C.cream], [0.268, 'KÖK', 0x2f7f72, C.cream], [0.295, 'BARN', C.mustard, C.plum], [0.375, 'KÖTTBULLAR', C.tomato, C.cream], [0.595, 'TEXTIL', C.violet, C.cream], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum], [0.8, 'GÅNG 17', C.tomato, C.cream]] as const) mat(u, t, bg, fg);
+  for (const [u, t, bg, fg] of [[0.595, 'TEXTIL', C.violet, C.cream], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum]] as const) mat(u, t, bg, fg);
 
   // ---- both sides of the road, by department ----
   let n = 0;

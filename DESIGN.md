@@ -40,6 +40,12 @@ rea BLIXTREA (alla +5 till +30 % fart, sist får mest) · boll JÄTTEKÖTTBULLEN
 dorr PERSONALDÖRREN (75 m längre fram, aldrig framför ledaren eller över mållinjen) · paket ETT PAKET VAR · bona HALT GOLV (sladden laddar snabbare).
 Efter loppet säger `src/nearmiss.ts` hur nära det var. Raden måste vara sann och visas bara när det verkligen var nära.
 
+## Rummen på varuhusbanorna
+Hela varuhuset och Visningsrundan körs rum för rum. `src/render/world/floors.ts` har golven (en gemensam bild, en kolumn per golv), `rooms.ts` dörröppningarna,
+prislapparna, det som är tryckt på golvet, jättesängen, våningssängen och soffraden. Regler: tryckta mattor är platta och går tvärs över hela vägen, den tjocka mattan som bromsar
+är lila med fransar. Inget hänger lägre än 6 m över vägen eller står innanför kanten. Klistermärken med pilar ligger på den långsamma kanten och pekar åt sidan, aldrig bakåt.
+Bilderna ligger i en egen textur, inte i skyltkartan.
+
 ## Teknik
 TypeScript + Vite + three.js, inga externa bilder/ljud/typsnitt: all grafik är procedurell geometri och canvas-texturer,
 allt ljud WebAudio-syntes. Mål: 60 fps på en vanlig telefon. Budget per bana: < 120 draw calls, < 150k trianglar.
