@@ -2,7 +2,8 @@ import type { ThemeId } from '../shared/types';
 import { Engine, Player, Rack, type EngineState } from './rack';
 
 export type Sfx = 'hop' | 'land' | 'charge1' | 'charge2' | 'charge3' | 'boost' | 'box' | 'roulette' | 'gotitem' | 'use' | 'hit' | 'shieldpop' | 'bump' | 'good' | 'list' | 'count' | 'go'
-  | 'lap' | 'finallap' | 'finish' | 'click' | 'warn' | 'dark' | 'throw' | 'break' | 'trick';
+  | 'lap' | 'finallap' | 'finish' | 'click' | 'warn' | 'dark' | 'throw' | 'break' | 'trick'
+  | 'super' | 'ready' | 'pa' | 'notice' | 'yarn' | 'song' | 'gift' | 'receipt' | 'award';
 export type Music = ThemeId | 'menu' | 'results' | null;
 
 const KEY = 'sladdrea.muted';

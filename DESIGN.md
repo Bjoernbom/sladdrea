@@ -21,9 +21,10 @@ violett #9B6BFF · senap #F2B632 (sparsamt) · kraftpapper #C89B6A. Tjocka runda
 pilar på golvet. Inte generisk "AI-gradient". Typsnitt: systemstack, tung rundad (ui-rounded, "Arial Rounded MT Bold", …). Inga nätresurser.
 
 ## Förare (CharId, namn, vagnsfärg)
-albin Albin #F2B632 · ella Lilla Ella #FF9EC4 · johan Morfar Johan (tomte) #D62839 · sandra Mamma Sandra #3ED6A8 · willy Pappa Willy #3F8EE8 ·
-julia Moster Julia #9B6BFF · kikki Mormor Kikki #E0567A · ulla Gammelmormor Ulla #C89B6A · janne Gammelmorfar Janne #2F9E6E ·
-freddy Farfar Freddy #FF8A1F · lena Farmor Lena #3B1B4A. Datorstyrda motståndare är de i familjen som ingen har valt.
+rymling Rymlingen #FF9EC4 · tonaring Tonåringen #A9CF2B · projekt Projektledaren #3ED6A8 · genvag Genvägaren #3F8EE8 · inredare Inredaren #9B6BFF ·
+skruv Skruvmästaren #F2B632 · bulle Bulldrottningen #E0567A · garn Garnligan #C89B6A · kvitto Kvittogubben #2F9E6E · semester Semesterfarbrorn #FF8A1F ·
+motion Motionären #3B1B4A · tomte Tomten (ledig) #D62839. Alla har 12 poäng, en egen egenskap och ett eget supertrick (`src/sim/stats.ts`, `SUPER_NAME`). Datorn kör dem som ingen har valt.
+Butiken, namnen och färgerna är våra egna. `tests/names.test.ts` stoppar riktiga varumärken.
 
 ## Varor på inköpslistan (GoodId → namn)
 lamp LYSOLINE · plant KRUKBERT · chair SITTULF · pillow KUDDELINA · mug SLURKAN · candle STEARINA · clock TICKBERT · shelf HYLLDA

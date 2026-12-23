@@ -60,7 +60,13 @@ export type ItemId =
   | 'lamp'     // SLOCKAN: turns the lights out for everybody else
   | 'rush';    // REARUSCH: invincible and fast
 
-export type CharId = 'ella' | 'johan' | 'sandra' | 'willy' | 'julia' | 'kikki' | 'ulla' | 'janne' | 'freddy' | 'lena' | 'albin';
+/** Shoppers everybody has met. rymling = the escaped child, tonaring = the teenager, projekt = the project manager, genvag = the shortcut taker,
+ * inredare = the decorator, skruv = the self-taught assembler, bulle = the bun queen, garn = the yarn league, kvitto = the receipt keeper,
+ * semester = the holiday uncle, motion = the exerciser, tomte = Santa on his day off. */
+export type CharId = 'rymling' | 'tonaring' | 'projekt' | 'genvag' | 'inredare' | 'skruv' | 'bulle' | 'garn' | 'kvitto' | 'semester' | 'motion' | 'tomte';
+
+/** What a super trick is doing to a cart right now, for drawing it. */
+export type Spell = 'tangle' | 'wobble' | 'receipt' | 'ghost' | 'notice';
 
 /** Everything the renderer needs to draw one kart in one frame. */
 export interface KartVisual {
@@ -82,12 +88,14 @@ export interface KartVisual {
   trip: boolean;             // stumbling right now
   goods: GoodId[];           // goods in the cart, max 3, in pickup order
   item: ItemId | null;       // held item (for showing it in hand)
+  charged: boolean;          // the super trick is ready
+  spell: Spell | null;       // tangle: wrapped in yarn, wobble: swaying to the song, receipt: next hit goes back, ghost: drives through things, notice: staring at a phone
 }
 
 /** Items lying or moving in the world. */
 export interface EntityVisual {
   id: string;
-  type: 'meatball' | 'pillow' | 'vacuum' | 'rug' | 'flatpack';
+  type: 'meatball' | 'pillow' | 'vacuum' | 'rug' | 'flatpack' | 'ball' | 'gift' | 'ramp'; // ball: from the ball pit, gift: falls from the ceiling, ramp: home-made
   x: number; y: number; z: number; h: number;
   age: number;
 }
@@ -137,7 +145,10 @@ export interface LobbyState {
 }
 
 /** Several races in a row. Points by player id, computer drivers included. */
-export interface Cup { tracks: string[]; no: number; bots: { id: string; name: string; char: CharId; bot: boolean }[]; points: Record<string, number> }
+export interface Cup { tracks: string[]; no: number; bots: { id: string; name: string; char: CharId; bot: boolean }[]; points: Record<string, number>; tally: Record<string, Tally> }
+/** What somebody has been up to, for the prizes at the end. */
+export interface Tally { spin: number; hits: number; drift: number; lists: number; wrong: number; slow: number; climb: number; air: number }
+export interface Award { id: string; title: string; why: string }
 /** Sent with the results: races driven and races in all. */
 export interface CupInfo { no: number; races: number }
 
@@ -160,7 +171,9 @@ export interface HudState {
   wrongWay: boolean;
   dark: number;       // 0..1 lights-out amount
   speed: number;      // 0..1.4 of normal top speed
+  charged: CharId | null; // whose super trick is ready to use
+  notice: number;     // 0..1 a message covers the screen
   map: { id: string; u: number; x: number; z: number; char: CharId; me: boolean }[];
 }
 
-export interface Controls { steer: number; drift: boolean; brake: boolean; item: boolean }
+export interface Controls { steer: number; drift: boolean; brake: boolean; item: boolean; trick: boolean }  // trick = the super trick

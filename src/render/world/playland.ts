@@ -75,7 +75,7 @@ export const playland: Theme = {
       if (i % 3 === 0) { b.ball(x, h, 0, 1, C.white, { seg: 9, sy: 0.75 }); b.ball(x + 1, h - 0.1, 0, 0.7, C.white, { seg: 8, sy: 0.8 }); b.ball(x - 1, h - 0.1, 0.1, 0.75, C.white, { seg: 8, sy: 0.8 }); }
       else if (i % 3 === 1) b.prism(x, h, 0, star, 0.3, [C.mustard, C.coral, C.mint][i % 5 % 3], { rz: 0.2 }); else b.ball(x, h, 0, 0.9, [0xffe6a8, 0xffc6b0, 0xc9f7e4][i % 4 % 3], { glow: true, seg: 12 });
     });
-    const T: [string, number, number][] = [['BOLLHAVET', C.tomato, C.cream], ['INGA SKOR', C.mint, C.plum], ['KALLE?', C.mustard, C.plum], ['TYST LEK ↓', C.violet, C.cream]];
+    const T: [string, number, number][] = [['BOLLHAVET', C.tomato, C.cream], ['INGA SKOR', C.mint, C.plum], ['VEMS PAPPA?', C.mustard, C.plum], ['TYST LEK ↓', C.violet, C.cream]];
     along(k, 66, 60, (i, s, hw) => { if (!openAbove(k, s)) return; const [t, bg, fg] = T[i % 4]; board(k, (i % 2 ? 1 : -1) * hw * 0.35, 7.2, 0, 7.4, 1.9, a.board(t, bg, fg, 448, 115, fg), { frame: C.cream, two: true, hang: 5 }); });
     outerWalls(k, 34, 25, 0x7a52d8, 0xe9d9ff, C.mustard);
   },

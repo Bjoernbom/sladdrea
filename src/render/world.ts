@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import type { GoodId, ThemeId, TrackDef } from '../shared/types';
 import type { Track } from '../sim/track';
 import { goodMesh } from './world/goods';
-import { Atlas, Builder, C, Geo, Placer, SIZES, col, seeded, texture } from './world/kit';
+import { Atlas, Builder, C, Geo, Placer, SIZES, col, seeded, texture, css } from './world/kit';
 import { glowDisc, mover, post, rollingBall } from './world/props';
 import { furnitureBoxes } from './world/furniture';
 import { staff } from './world/staff';
+import { gags } from './world/gags';
 import { buildRoad, type Ball, type Kit, type Theme } from './world/road';
 import { showroom } from './world/showroom';
 import { warehouse } from './world/warehouse';
@@ -85,7 +86,8 @@ export function buildWorld(track: Track): WorldView {
     if (th.lod) { mesh.frustumCulled = false; patched.push({ mesh, list }); }
     return mesh;
   };
-  const kit: Kit = { patches, sift, track, b, a: atlas, rnd, place, balls, group, tick: [], top: 0, surface, crew: () => staff(kit) };
+  const eye = new THREE.Vector3(0, NaN, 0), light = new THREE.Color(0xffffff);
+  const kit: Kit = { patches, sift, track, b, a: atlas, rnd, place, balls, group, tick: [], top: 0, eye, light, mats: [], surface, crew: () => { gags(kit); staff(kit); } };
   b.part = th.part; b.lod = !!th.lod;
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, order = 0) => { const m = new THREE.Mesh(own(geo), mat); m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
 
@@ -94,7 +96,7 @@ export function buildWorld(track: Track): WorldView {
   const glow = own(new THREE.MeshBasicMaterial({ vertexColors: true }));
   const disc = own(glowDisc()), signTex = own(new THREE.CanvasTexture(atlas.el));
   signTex.colorSpace = THREE.SRGBColorSpace; signTex.anisotropy = 8;
-  const signs = own(new THREE.MeshBasicMaterial({ map: signTex, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }));
+  const signs = own(new THREE.MeshBasicMaterial({ map: signTex, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 })); signs.color = light;
   const shadowMat = own(new THREE.MeshBasicMaterial({ map: disc, color: 0x000000, transparent: true, opacity: th.shadow, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   const lightMat = own(new THREE.MeshBasicMaterial({ map: disc, vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -14 }));
 
@@ -105,7 +107,7 @@ export function buildWorld(track: Track): WorldView {
     g.rotateX(up ? -Math.PI / 2 : Math.PI / 2); g.translate((q.minX + q.maxX) / 2, y, (q.minZ + q.maxZ) / 2); return add(g, mat);
   };
   // The floor is drawn in every frame, so it knows where the camera was: things lost in the fog or behind a floor are left out.
-  const eye = new THREE.Vector3(0, NaN, 0), ground = plane(floorTex, th.floor.size, -0.06, true, own(new THREE.MeshLambertMaterial({ map: floorTex })));
+  const ground = plane(floorTex, th.floor.size, -0.06, true, own(new THREE.MeshLambertMaterial({ map: floorTex })));
   ground.frustumCulled = false; ground.onBeforeRender = (_r, _s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); };
   let ceilMat: THREE.MeshBasicMaterial | null = null;
   if (th.ceiling) { const t = own(texture(512, 512, th.ceiling.tex.draw)); ceilMat = own(new THREE.MeshBasicMaterial({ map: t })); plane(t, th.ceiling.tex.size, th.ceiling.y, false, ceilMat); }
@@ -116,7 +118,7 @@ export function buildWorld(track: Track): WorldView {
     b.at(c.x + c.rx * d, c.y, c.z + c.rz * d, c.h, () => post(b, atlas, f.look, f.r));
   }
   const road = buildRoad(kit, th); trash.push(...road.disposables);
-  if (!th.storeys) staff(kit);   // storeyed themes call kit.crew() once they know where the floors are
+  if (!th.storeys) kit.crew();   // storeyed themes call kit.crew() once they know where the floors are
   th.decorate(kit);
   for (const l of road.layers) if (l.geo.idx.length) add(l.geo.build(l.uv !== false), l.mat, l.order ?? 0);
   for (const f of surfaces) if (f.geo.idx.length) add(f.geo.build(true), f.mat);
@@ -222,12 +224,20 @@ export function buildWorld(track: Track): WorldView {
     return { root, spin, tilt, id: null as GoodId | null, cache: new Map<GoodId, THREE.Object3D>(), pop: 0 };
   });
   const pb = new Builder(atlas);
-  for (const r of rings) pb.at(r.root.position.x, r.root.position.y, r.root.position.z, 0, () => { pb.cyl(0, 0.01, 0, 1.75, 1.65, 0.07, C.plum, 24, r.tilt); pb.lathe(0, 0.085, 0, [[1.6, 0], [1.28, 0]], 24, C.mustard, r.tilt); pb.lathe(0, 0.085, 0, [[1.05, 0], [0, 0]], 20, C.cream, r.tilt); });
+  for (const r of rings) pb.at(r.root.position.x, r.root.position.y, r.root.position.z, 0, () => { pb.cyl(0, 0.01, 0, 1.75, 1.65, 0.07, C.plum, 24, r.tilt); pb.lathe(0, 0.085, 0, [[1.6, 0], [1.28, 0]], 24, C.mint, r.tilt); pb.lathe(0, 0.085, 0, [[1.05, 0], [0, 0]], 20, C.cream, r.tilt); });
   flush(pb, group);
   const beamTex = own(texture(4, 64, (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.85)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }, false));
-  const beams = own(new THREE.InstancedMesh(own(new THREE.CylinderGeometry(1.5, 1.35, 2.2, 20, 1, true).translate(0, 1.1, 0)), own(new THREE.MeshBasicMaterial({ map: beamTex, color: C.mustard, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })), Math.max(1, rings.length)));
-  const hoops = own(new THREE.InstancedMesh(own(new THREE.TorusGeometry(1.32, 0.07, 5, 24).rotateX(Math.PI / 2)), own(new THREE.MeshBasicMaterial({ color: 0xffe08a })), Math.max(1, rings.length)));
+  const beams = own(new THREE.InstancedMesh(own(new THREE.CylinderGeometry(1.5, 1.35, 2.2, 20, 1, true).translate(0, 1.1, 0)), own(new THREE.MeshBasicMaterial({ map: beamTex, color: C.mint, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false })), Math.max(1, rings.length)));
+  const hoops = own(new THREE.InstancedMesh(own(new THREE.TorusGeometry(1.32, 0.07, 5, 24).rotateX(Math.PI / 2)), own(new THREE.MeshBasicMaterial({ color: 0x3ed6a8 })), Math.max(1, rings.length)));
   beams.frustumCulled = hoops.frustumCulled = false; beams.renderOrder = 7; group.add(beams, hoops); if (rings.length) { sift(hoops, 1.5); sift(beams, 3); }
+
+  // a slip from the shopping list over each of them: the parcels never have one
+  const slipTex = own(texture(256, 112, (c, w, h) => {
+    c.fillStyle = css(C.plum); c.fillRect(0, 0, w, h); c.fillStyle = css(C.cream); c.fillRect(7, 7, w - 14, h - 14); c.fillStyle = css(C.mint); c.fillRect(7, 7, 74, h - 14);
+    c.strokeStyle = css(C.plum); c.lineWidth = 13; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(24, 58); c.lineTo(39, 74); c.lineTo(65, 38); c.stroke();
+    c.fillStyle = css(C.plum); c.textAlign = 'center'; c.font = '900 34px system-ui, sans-serif'; c.fillText('PÅ', 162, 50); c.fillText('LISTAN', 162, 85, 146);
+  }, false)), slipMat = own(new THREE.SpriteMaterial({ map: slipTex, depthWrite: false }));
+  const slips = rings.map(r => { const o = new THREE.Sprite(slipMat); o.position.set(r.root.position.x, r.root.position.y + r.spin.position.y + 2.75, r.root.position.z); group.add(o); return o; });
 
   // light
   const hemi = new THREE.HemisphereLight(th.hemi[0], th.hemi[1], th.hemi[2]), sun = new THREE.DirectionalLight(th.sun[0], th.sun[1]);
@@ -273,6 +283,7 @@ export function buildWorld(track: Track): WorldView {
       rings.forEach((r, i) => {
         r.pop += ((r.id ? 1 : 0) - r.pop) * Math.min(1, dt * 9); r.spin.rotation.y = clock * 1.4 + i; const base = r.spin.position.y, on = Math.max(1e-4, r.pop);
         for (const o of r.spin.children) o.position.y = Math.sin(clock * 2.2 + i) * 0.12;
+        slips[i].scale.set(2.3 * on, 1 * on, 1); slips[i].visible = on > 0.02;
         r.spin.scale.setScalar(on * 2.1); const c = r.root.position;
         beams.setMatrixAt(i, M.makeScale(on, on, on).setPosition(c.x, c.y + 0.08, c.z));
         hoops.setMatrixAt(i, M.makeScale(on, on, on).setPosition(c.x, c.y + base + 0.5 + Math.sin(clock * 1.8 + i) * 0.55, c.z));

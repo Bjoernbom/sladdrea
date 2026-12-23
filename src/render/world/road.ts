@@ -31,6 +31,7 @@ export interface Theme {
 export interface Zone { u: number; road: Tex; shoulder: Tex; edge: number; arrow: number; curb: [number, number]; wall: Theme['wall']; spot?: number }
 export interface Ball { x: number; y: number; z: number; r: number; c: number }
 export interface Kit { track: Track; b: Builder; a: Atlas; rnd: Rnd; place: Placer; balls: Ball[]; group: THREE.Group; tick: ((time: number, dt: number) => void)[]; top: number;
+  /** Where the player's camera was in the last picture; y is NaN before the first one. */ eye: THREE.Vector3; /** Colour of everything that shines by itself, darker when somebody turns the lights out. */ light: THREE.Color; /** Distances where something is printed on the floor. */ mats: number[];
   /** Lets the cleaners and customers in: call it when the floors and the landmarks have their places. */ crew(): void;
   /** Static things of a theme's own in one mesh, cut into squares of floor so that those outside the picture are left out. Only with `lod`. */ patches(squares: Geo[], mat: THREE.Material): THREE.Mesh;
   /** Leaves out instances outside the picture; radius is that of the biggest one, `to` how far away they are drawn. Only with `lod`. */ sift(im: THREE.InstancedMesh, radius: number, to?: number): void;

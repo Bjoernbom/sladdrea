@@ -17,7 +17,7 @@ const SKID_LIFE = 5;
 const SKID_FAR = 80; // the shader has faded them out here
 const TAU = Math.PI * 2;
 
-const enum Shape { Dot, Spark, Star, Card, Puff, Ring, Flame, Twinkle }
+const enum Shape { Dot, Spark, Star, Card, Puff, Ring, Flame, Twinkle, Ball, Loop, Note }
 
 interface P {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
@@ -30,13 +30,15 @@ interface P {
   bx: number; bz: number;      // carrier velocity: streaks are drawn relative to it, so they fan out from the cart
   r: number; gr: number; b: number; a: number;
   add: number; shape: Shape; tumble: number;
+  cx: number; cz: number;      // carried along at this speed, on top of its own
+  high: number;                // height in parts of the width
 }
 
 interface KartState {
   yaw: number; level: number; boost: number; air: boolean; spin: number; seen: number;
   spark: number; dust: number; twinkle: number;
   skid: [number, number, number][] | null; // last left/right contact edges
-  dist: number; px: number; pz: number;
+  dist: number; x: number; y: number; z: number; vx: number; vz: number; // where it is and where it is going
 }
 
 const lin = (hex: string) => new THREE.Color(hex);
@@ -44,6 +46,7 @@ const C = {
   plum: lin('#3B1B4A'), tomato: lin('#FF5A36'), cream: lin('#FFF4E0'), mint: lin('#3ED6A8'), coral: lin('#FF8A6B'),
   violet: lin('#9B6BFF'), mustard: lin('#F2B632'), kraft: lin('#C89B6A'), kraftDark: lin('#9A7048'), white: lin('#FFFFFF'),
   hotCoral: lin('#FF6440'), dust: lin('#D9CDC4'), deepMint: lin('#16C08E'), lilac: lin('#D9C6FF'), gold: lin('#FFE3A0'),
+  storeA: lin('#9B6BFF'), storeB: lin('#F2B632'),
 };
 /** Per level: main colour, second colour, sparks per second, size, reach. */
 const LEVELS = [
@@ -102,6 +105,16 @@ void main() {
     float e = 1.0 - abs(p.x) / max(w, 0.001);
     a = smoothstep(0.0, 0.22, e) * smoothstep(0.0, 0.12, y);
     c = mix(c, vec3(1.0, 0.93, 0.78), smoothstep(0.3, 0.75, e * (0.35 + y)));
+  } else if (vShape > 9.5) { // a quaver: head, stem and flag
+    float head = length((p - vec2(-0.25, -0.62)) * vec2(0.85, 1.15)) - 0.3;
+    float stem = max(abs(p.x - 0.05) - 0.075, abs(p.y - 0.12) - 0.76);
+    float flag = max(abs(p.y - 0.78 + (p.x - 0.05) * 0.75) - 0.15, abs(p.x - 0.34) - 0.32);
+    float d = min(head, min(stem, flag)); a = 1.0 - smoothstep(0.02, 0.08, d); c = mix(vec3(0.05, 0.01, 0.07), c, 1.0 - smoothstep(-0.07, -0.01, d));
+  } else if (vShape > 8.5) { // three strands of yarn, not quite round
+    float an = atan(p.y, p.x), q = r + 0.05 * sin(an * 3.0) + 0.03 * sin(an * 5.0 + 1.0), w = (q - 0.74) / 0.055;
+    a = 1.0 - smoothstep(2.0, 2.8, abs(w)); c *= 0.72 + 0.28 * abs(cos(w * 1.6 + an * 9.0));
+  } else if (vShape > 7.5) {
+    a = 1.0 - smoothstep(0.86, 0.98, r); c *= 0.74 + 0.3 * smoothstep(-0.8, 0.6, p.y - p.x * 0.4); c = mix(c, vec3(1.0), 0.8 * (1.0 - smoothstep(0.1, 0.24, length(p - vec2(-0.32, 0.38)))));
   } else {
     vec2 q = abs(p); float d = pow(q.x, 0.55) + pow(q.y, 0.55);
     a = 1.0 - smoothstep(0.86, 1.0, d);
@@ -191,7 +204,7 @@ export class Fx {
     const p = this.free.pop() ?? {} as P;
     p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0;
     p.life = p.max = 0.5; p.s0 = p.s1 = 0.2; p.len = 0; p.rot = 0; p.vr = 0; p.g = 0; p.drag = 0; p.floor = -1e9; p.bx = p.bz = 0;
-    p.r = c.r; p.gr = c.g; p.b = c.b; p.a = 1; p.add = 0; p.shape = shape; p.tumble = 0;
+    p.r = c.r; p.gr = c.g; p.b = c.b; p.a = 1; p.add = 0; p.shape = shape; p.tumble = 0; p.high = 1; p.cx = p.cz = 0;
     (now ? this.now : this.live).push(p);
     return p;
   }
@@ -219,11 +232,12 @@ export class Fx {
   kart(v: KartVisual, dtIn: number): void {
     const dt = Math.min(dtIn, 0.1);
     let k = this.karts.get(v.id);
-    if (!k) this.karts.set(v.id, k = { yaw: 0, level: 0, boost: 0, air: v.air, spin: 0, seen: 0, spark: 0, dust: 0, twinkle: 0, skid: null, dist: 0, px: v.x, pz: v.z });
+    if (!k) this.karts.set(v.id, k = { yaw: 0, level: 0, boost: 0, air: v.air, spin: 0, seen: 0, spark: 0, dust: 0, twinkle: 0, skid: null, dist: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0 });
     k.seen = this.clock;
     k.yaw += (-v.drift * DRIFT_YAW - k.yaw) * (1 - Math.exp(-DRIFT_YAW_RATE * dt));
     const h = v.h + k.yaw, sh = Math.sin(h), ch = Math.cos(h);
     const fx = Math.sin(v.h) * v.speed, fz = Math.cos(v.h) * v.speed;      // travel velocity
+    k.x = v.x; k.y = v.y; k.z = v.z; k.vx = fx; k.vz = fz;
     const rx = -Math.cos(v.h), rz = Math.sin(v.h);                         // right of travel
     // local (x = left, z = forward) to world; left of forward = (cos h, -sin h)
     const wx = (lx: number, lz: number) => v.x + ch * lx + sh * lz, wz = (lx: number, lz: number) => v.z - sh * lx + ch * lz;
@@ -345,8 +359,10 @@ export class Fx {
     }
   }
 
-  /** One-off effects. y is taken as the height of the event; pieces fall about a metre below it at most. */
-  burst(kind: 'hit' | 'pickup' | 'box' | 'boost' | 'confetti' | 'break' | 'land', x: number, y: number, z: number): void {
+  /** One-off effects. y is taken as the height of the event; pieces fall about a metre below it at most. Give the big ones the floor plus one metre.
+   *  `color` is for 'super' and 'yarn': the driver's own. */
+  burst(kind: 'hit' | 'pickup' | 'box' | 'boost' | 'confetti' | 'break' | 'land' | 'super' | 'balls' | 'yarn' | 'notes' | 'gift', x: number, y: number, z: number, color?: THREE.ColorRepresentation): void {
+    const first = this.live.length;
     const ring = (c: THREE.Color, size: number, life: number) => { const p = this.make(Shape.Ring, c, x, y + 0.5, z); p.s0 = 0.4; p.s1 = size; p.life = p.max = life; };
     if (kind === 'hit') {
       ring(C.cream, 3.4, 0.3);
@@ -379,7 +395,60 @@ export class Fx {
         const p = this.bit(pick([C.tomato, C.mint, C.violet, C.mustard, C.coral, C.cream]), x, y + 0.6, z, 0.17, 5, 11, y);
         p.g = 7; p.drag = 1.9; p.life = p.max = rnd(2.3, 1.3);
       }
+    } else if (kind === 'super') {
+      // the big one: a pillar of light, two rings and a crown of stars in the driver's colour
+      const own = color === undefined ? C.tomato : new THREE.Color(color), pale = own.clone().lerp(C.white, 0.55), cols = [own, own, pale, C.gold];
+      ring(own, 7.5, 0.5); ring(C.white, 4.6, 0.32); ring(pale, 10, 0.75);
+      const glow = this.make(Shape.Dot, own, x, y + 0.8, z); glow.s0 = 6.5; glow.s1 = 2; glow.life = glow.max = 0.35; glow.a = 0.7; glow.add = 0.5;
+      const flash = this.make(Shape.Twinkle, C.white, x, y + 1.2, z); flash.s0 = 5.5; flash.s1 = 0.5; flash.life = flash.max = 0.3; flash.vr = 3; flash.add = 0.3;
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * TAU, v = rnd(11, 7), p = this.make(Shape.Spark, pick(cols), x, y + 0.5, z);
+        p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = rnd(7, 1.5); p.g = 9; p.drag = 1.8; p.s0 = 0.2; p.s1 = 0.03; p.len = 0.085; p.life = p.max = rnd(0.7, 0.45);
+      }
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * TAU + rnd(0.3), p = this.make(Shape.Star, pick(cols), x, y + 0.9, z);
+        p.vx = Math.cos(a) * rnd(6, 3.5); p.vz = Math.sin(a) * rnd(6, 3.5); p.vy = rnd(9, 5); p.g = 11; p.drag = 0.9; p.s0 = rnd(0.85, 0.5); p.s1 = 0.12; p.vr = rnd(8, -8); p.life = p.max = rnd(1.2, 0.8);
+      }
+      for (let i = 0; i < 18; i++) {
+        const a = rnd(TAU), p = this.make(Shape.Twinkle, pick([pale, C.white, C.gold]), x + Math.cos(a) * rnd(1, 0.3), y + rnd(1, 0), z + Math.sin(a) * rnd(1, 0.3));
+        p.vy = rnd(8, 3); p.drag = 1.6; p.s0 = rnd(0.7, 0.3); p.s1 = 0.04; p.vr = rnd(6, -6); p.life = p.max = rnd(0.95, 0.5); p.add = 0.25;
+      }
+    } else if (kind === 'balls') {
+      for (let i = 0; i < 26; i++) {
+        const a = rnd(TAU), v = rnd(6, 1.5), p = this.make(Shape.Ball, pick([C.storeA, C.storeB, C.tomato, C.storeA, C.storeB, C.cream]), x + Math.cos(a) * 0.4, y + rnd(0.8, 0.2), z + Math.sin(a) * 0.4);
+        p.vx = Math.cos(a) * v; p.vz = Math.sin(a) * v; p.vy = rnd(9, 4); p.g = 15; p.drag = 0.5; p.s0 = rnd(0.44, 0.3); p.s1 = p.s0 * 0.7; p.floor = y - 0.85; p.life = p.max = rnd(1.7, 1.1);
+      }
+    } else if (kind === 'yarn') {
+      const own = color === undefined ? C.coral : new THREE.Color(color), cols = [own, own, C.violet, C.cream];
+      for (let i = 0; i < 6; i++) { // loops thrown wide open
+        const a = (i / 6) * TAU + rnd(0.5), p = this.make(Shape.Loop, cols[i % 4], x, y + rnd(1.2, 0.4), z);
+        p.vx = Math.cos(a) * 3.2; p.vz = Math.sin(a) * 3.2; p.vy = rnd(2.5, 0.5); p.drag = 2.2; p.g = 3; p.s0 = 0.5; p.s1 = rnd(2.2, 1.5); p.rot = rnd(TAU); p.vr = rnd(6, -6); p.life = p.max = rnd(0.95, 0.65);
+      }
+      for (let i = 0; i < 22; i++) { // loose ends
+        const p = this.bit(pick(cols), x, y + 0.6, z, 0.4, 6, 7, y - 0.85); p.tumble = 0; p.high = 0.16; p.vr = rnd(16, -16);
+      }
+    } else if (kind === 'notes') {
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU + rnd(0.4), p = this.make(Shape.Note, pick([C.tomato, C.violet, C.deepMint, C.mustard, C.cream]), x + Math.cos(a) * 0.6, y + rnd(1, 0.3), z + Math.sin(a) * 0.6);
+        p.vx = Math.cos(a) * rnd(3.4, 1.6); p.vz = Math.sin(a) * rnd(3.4, 1.6); p.vy = rnd(3.6, 1.8); p.drag = 0.9; p.s0 = rnd(0.95, 0.65); p.s1 = p.s0 * 0.8; p.rot = rnd(0.35, -0.35); p.vr = rnd(1.2, -1.2); p.life = p.max = rnd(1.6, 1);
+      }
+      ring(C.mustard, 5, 0.6);
+    } else if (kind === 'gift') {
+      ring(C.white, 3.6, 0.35);
+      for (let i = 0; i < 22; i++) this.bit(pick([C.storeA, C.storeB, C.tomato, C.cream]), x, y + 0.5, z, 0.24, 5, 8, y - 0.85);
+      for (let i = 0; i < 10; i++) {
+        const a = rnd(TAU), p = this.make(Shape.Twinkle, pick([C.gold, C.white, C.storeB]), x, y + 0.6, z);
+        p.vx = Math.cos(a) * 2.5; p.vz = Math.sin(a) * 2.5; p.vy = rnd(5, 2); p.drag = 1.6; p.s0 = rnd(0.6, 0.3); p.s1 = 0.04; p.vr = rnd(5, -5); p.life = p.max = rnd(0.8, 0.5);
+      }
+      for (let i = 0; i < 5; i++) this.puff(C.dust, x + rnd(0.8, -0.8), y + 0.2, z + rnd(0.8, -0.8), 0.7, 0.45, 0.45);
     } else this.landing(x, y, z, 0, 0, 10);
+    // a trick goes off around a cart at full speed: without this its driver would leave the show behind at once
+    const keep = kind === 'super' ? 0.95 : kind === 'notes' ? 0.85 : kind === 'yarn' || kind === 'gift' ? 0.6 : kind === 'balls' ? 0.45 : 0;
+    if (!keep) return;
+    for (const k of this.karts.values()) if (this.clock - k.seen < 0.2 && Math.hypot(k.x - x, k.z - z) < 1.5 && Math.abs(k.y - y) < 3) {
+      for (let i = first; i < this.live.length; i++) { this.live[i].cx = k.vx * keep; this.live[i].cz = k.vz * keep; }
+      break;
+    }
   }
 
   update(dtIn: number, camera: THREE.Camera): void {
@@ -393,7 +462,7 @@ export class Fx {
       if (p.life <= 0) { A[i] = A[A.length - 1]; A.pop(); this.free.push(p); continue; }
       const q = Math.exp(-p.drag * dt);
       p.vx *= q; p.vz *= q; p.vy = p.vy * q - p.g * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.vr * dt;
+      p.x += (p.vx + p.cx) * dt; p.y += p.vy * dt; p.z += (p.vz + p.cz) * dt; p.rot += p.vr * dt;
       if (p.y < p.floor && p.vy < 0) {
         p.y = p.floor;
         if (p.shape === Shape.Card) { p.vy *= -0.25; p.vx *= 0.5; p.vz *= 0.5; p.vr *= 0.4; p.tumble *= 0.4; } else p.vy *= -0.45;
@@ -437,7 +506,7 @@ export class Fx {
       vel[j + 3] = p.shape === Shape.Flame ? p.len : Math.max(s * 1.6, Math.min(0.8, l * p.len));
     } else vel[j + 3] = 0;
     misc[j] = p.shape; misc[j + 1] = p.rot; misc[j + 2] = p.add;
-    misc[j + 3] = p.tumble ? s * (0.25 + 0.75 * Math.abs(Math.cos(p.life * p.tumble))) * 0.8 : s;
+    misc[j + 3] = p.tumble ? s * (0.25 + 0.75 * Math.abs(Math.cos(p.life * p.tumble))) * 0.8 : s * p.high;
   }
 
   /** Remove everything at once (new race). The object stays usable. */

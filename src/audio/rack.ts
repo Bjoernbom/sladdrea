@@ -23,9 +23,11 @@ export const TRIM: Record<TuneId, number> = { menu: 0.33, showroom: 0.42, wareho
 const SFX_VOL: Record<SfxName, number> = {
   hop: 0.38, land: 0.42, charge1: 0.2, charge2: 0.2, charge3: 0.32, boost: 0.5, box: 0.45, roulette: 0.4, gotitem: 0.42, use: 0.5, hit: 0.62, shieldpop: 0.5, bump: 0.45,
   good: 0.45, list: 0.34, count: 0.5, go: 0.36, lap: 0.45, finallap: 0.34, finish: 0.34, click: 0.42, warn: 0.22, dark: 0.55, throw: 0.52, break: 0.55, trick: 0.4,
+  super: 0.6, ready: 0.4, pa: 0.26, notice: 0.42, yarn: 0.7, song: 0.7, gift: 0.46, receipt: 0.75, award: 0.33,
 };
 /** How deep the music dips and for how long. */
-const DUCK: Partial<Record<SfxName, [number, number]>> = { list: [0.45, 0.9], go: [0.6, 0.5], finallap: [0.4, 0.9], finish: [0.35, 1.7], hit: [0.6, 0.35], dark: [0.45, 0.9], charge3: [0.8, 0.2], lap: [0.7, 0.35] };
+const DUCK: Partial<Record<SfxName, [number, number]>> = { list: [0.45, 0.9], go: [0.6, 0.5], finallap: [0.4, 0.9], finish: [0.35, 1.7], hit: [0.6, 0.35], dark: [0.45, 0.9], charge3: [0.8, 0.2], lap: [0.7, 0.35],
+  super: [0.4, 0.8], ready: [0.75, 0.3], pa: [0.4, 1.3], song: [0.3, 3.7], award: [0.4, 1.5] };
 const MAX_SFX = 12, MAX_NOTES = 44;
 
 /** Everything that lives in one audio context. Also runs in an OfflineAudioContext for the tests. */
@@ -81,7 +83,7 @@ export class Rack {
     const get = SFX[n], vol = o.vol ?? 1;
     if (!get || !(vol > 0.01)) return;
     // same sound twice in a blink is one sound; the printer rattle runs to its end
-    const gap = n === 'roulette' ? 1 : 0.045;
+    const gap = n === 'roulette' ? 1 : n === 'song' ? 3.5 : 0.045;
     if (this.live.some(v => v.n === n && Math.abs(t - v.t) < gap)) return;
     if (n === 'gotitem') this.live.filter(v => v.n === 'roulette').forEach(v => this.cut(v, t));
     while (this.live.length >= MAX_SFX) this.cut(this.live[0], t);
@@ -179,6 +181,7 @@ export class Player {
   }
 
   private play(e: Ev, t: number, sl: number) {
+    if (e.hot && this.tempo < 1.05) return; // the last-lap layer
     const c = this.rack.ctx;
     if ('drum' in e) {
       const lvl = (this.tune.kit?.[e.drum] ?? 0.2) * e.vel;

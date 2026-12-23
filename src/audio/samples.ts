@@ -79,6 +79,23 @@ const squeal = (from: number, to: number, t0: number, len: number, amp = 1): Fn 
   };
 };
 
+/** Somebody singing "la": a buzz through two mouth shapes, the tongue leaving the palate at every note. m = [midi, start, length][] in seconds. */
+const singer = (m: [number, number, number][], tune: number, seed: number, amp = 1): Fn => {
+  const p = phase(seed * 0.17), f1 = svf(), f2 = svf(), f3 = svf(), n = noise(60 + seed); let i = 0, f = hz(m[0][0]);
+  return t0 => {
+    const t = t0 - seed * 0.011; // nobody comes in exactly together
+    while (i < m.length - 1 && t >= m[i + 1][1]) i++;
+    const [k, at, len] = m[i], u = t - at;
+    if (u < 0) return 0;
+    f += (hz(k) * tune - f) * 0.0011; // slides into the note
+    const v = f * (1 + 0.007 * sin(t * (5.1 + seed * 0.3) + seed) * clamp(u * 4)), open = clamp((u - 0.03) / 0.05), e = (0.35 + 0.65 * open) * clamp(u / 0.015) * (u > len ? Math.exp(-(u - len) / 0.035) : 1);
+    const x = softSaw(p(v), v / SR) + n() * 0.04;
+    return (f1(x, 340 + 430 * open, 5).bp + f2(x, 1050 + 170 * open, 7).bp * 0.6 * open + f3(x, 2650, 8).bp * 0.25 * open) * e * amp;
+  };
+};
+/** Small ceiling loudspeaker: no bass, no treble, a little too much of the rest. */
+const tin = (f: Fn): Fn => { const a = svf(), b = svf(); return t => Math.tanh(b(a(f(t), 420, 0.8).hp, 3400, 0.9).lp * 1.8); };
+
 export const SFX = {
   hop: mk(0.26, () => { const p = phase(), g = grid(0.0, 0.16); return t => tri(p(210 + 1500 * t * Math.exp(-t / 0.12) + 24 * sin(t * 31))) * env(t, 0, 0.065, 0.004) + g(t); }),
   land: mk(0.34, () => { const p = phase(), g = grid(0.008, 0.3, 2), n = noise(2), f = svf(); return t => sin(p(52 + 120 * Math.exp(-t / 0.02))) * env(t, 0, 0.07) * 1.3 + f(n(), 500).lp * env(t, 0, 0.03) + g(t); }, 1.4),
@@ -116,6 +133,33 @@ export const SFX = {
     const d = Math.exp(-t / 0.42); return m(t) * 1.1 + n() * env(t, 0, 0.004) + f(saw(a(38 + 190 * d)) + saw(b(38.6 + 285 * d)) * 0.7, 160 + 1500 * d, 1.5).lp * env(t, 0.03, 0.42, 0.03) * 0.8; }; }, 1.2),
   break: mk(0.75, () => { const n = noise(18), f = svf(), k = [0, 0.02, 0.07, 0.12, 0.2, 0.31, 0.4].map((d, i) => metal(240 + ((i * 3) % 5) * 85, [1, 2.31, 3.9], 0.03, d)); return t => { // flat-pack boards giving way
     let v = f(n(), 1300, 0.8).bp * env(t, 0, 0.06) * 2.2; for (let i = 0; i < k.length; i++) v += k[i](t) * (1 - i * 0.09); return v; }; }, 1.4),
+  super: mk(1.5, () => { // everything on the shelf shakes, then the shop's own chord
+    const n = noise(70), f = svf(), a = phase(), b = phase(), k = phase(), m = metal(980, [1, 1.49, 2.3, 3.1], 0.3, 0.3), at = 0.3, l = 0.5;
+    const j = sum(horn(57, at, l, 0.9), horn(64, at, l, 0.7), horn(69, at, l), horn(73, at, l, 0.7), horn(76, at + 0.1, l - 0.1, 0.8), note(93, at, 0.3, 0.6), note(97, at + 0.07, 0.3, 0.55), note(100, at + 0.14, 0.35, 0.55), note(105, at + 0.21, 0.4, 0.5));
+    return t => { const r = clamp(t / at), up = t < at ? r * r : Math.exp(-(t - at) / 0.05), h = 150 + 620 * r * r;
+      return (f(n(), 500 + 5200 * r * r, 1.4).bp * 1.3 + (tri(a(h)) + tri(b(h * 1.5)) * 0.6) * (0.6 + 0.4 * sin(t * 34)) * 0.6) * up + (t > at ? sin(k(50 + 170 * Math.exp(-(t - at) / 0.03))) * env(t, at, 0.16, 0.001) * 1.6 : 0) + m(t) * 0.25 + j(t) * 0.75; }; }, 1.3),
+  ready: mk(0.8, () => { const s = sum(note(76, 0, 0.09), note(83, 0.07, 0.1), note(81, 0.14, 0.1), note(88, 0.21, 0.28), note(95, 0.21, 0.22, 0.4)), n = noise(71), f = svf(); return t => s(t) + f(n(), 7200, 9).bp * env(t, 0.2, 0.16, 0.03) * (0.5 + 0.5 * sin(t * 29)) * 0.9; }),
+  pa: mk(1.75, () => { // click, "dong ding dång", and the caretaker breathing in
+    const s = sum(note(69, 0.1, 0.32), note(74, 0.36, 0.32), note(71, 0.62, 0.32), note(78, 0.88, 0.5), note(62, 0.88, 0.5, 0.4)), n = noise(72), c = metal(700, [1, 2.2], 0.008, 0.01);
+    return tin(t => s(t) + c(t) * 0.8 + n() * (0.035 * clamp(t * 40) + 0.05 * env(t, 1.45, 0.09, 0.05))); }),
+  notice: mk(0.62, () => { const a = phase(), b = phase(), s = sum(note(86, 0.25, 0.06, 0.8), note(79, 0.33, 0.06, 0.8), note(91, 0.41, 0.12, 0.8)); return t => { // buzzing on a table, then the blip
+    const on = (t < 0.09 || (t > 0.12 && t < 0.21)) ? 1 : 0; return (sq(a(148), 0.3) * 0.35 + tri(b(296))) * on * 0.5 * (0.7 + 0.3 * sin(t * 50)) + s(t); }; }),
+  yarn: mk(0.85, () => { const p = phase(), q = phase(), n = noise(73), f = svf(); return t => { // the ball unrolls, the end goes boing
+    const w = clamp(t / 0.34), k = t - 0.34, boing = k > 0 ? tri(p(215 * (1 + 0.45 * Math.exp(-k / 0.12) * sin(k * 17)))) * env(t, 0.34, 0.15, 0.004) : 0;
+    return f(n(), 900 + 2600 * w, 3).bp * (t < 0.34 ? 1 : Math.exp(-k / 0.03)) * clamp(t * 60) * (0.35 + 0.65 * (sin(t * (24 + 40 * w)) > 0 ? 1 : 0.2)) * 1.1 + tri(q(300 + 700 * w)) * (t < 0.34 ? 0.28 : 0.28 * Math.exp(-k / 0.02)) + boing * 1.1; }; }),
+  song: mk(4.1, () => { // the whole aisle joins in: our own tune, two bars and a landing
+    const q = 60 / 148, T: [number, number, number][] = [[67, 0, 1.4], [64, 1.5, 0.4], [69, 2, 0.8], [71, 3, 0.8], [72, 4, 0.4], [71, 4.5, 0.4], [67, 5, 0.8], [62, 6, 0.4], [66, 6.5, 0.4], [69, 7, 0.4], [66, 7.5, 0.4], [67, 8, 1.5]];
+    const low = [59, 60, 60, 62, 64, 62, 59, 57, 57, 60, 57, 59], L = (f: (m: number, i: number) => number) => T.map(([m, a, l], i): [number, number, number] => [f(m, i), a * q, l * q * 0.92]);
+    const s = sum(singer(L(m => m), 1, 1), singer(L(m => m), 1.006, 2, 0.7), singer(L((_, i) => low[i]), 0.997, 3, 0.75), singer(L(m => m - 12), 1.003, 4, 0.8), singer(L(m => m + 12), 1.004, 5, 0.3));
+    const cl = DRUMS.clap(); return t => { let v = s(t); for (const b of [1, 3, 5, 7, 8]) { const i = Math.round((t - b * q) * SR); if (i >= 0 && i < cl.length) v += cl[i] * 0.28; } return v; }; }),
+  gift: mk(1.35, () => { const p = phase(), q = phase(), n = noise(74), f = svf(), s = sum(note(84, 0.98, 0.09, 0.45), note(91, 1.04, 0.16, 0.45)); return t => { // play it when the parcel appears: it lands after 0.9 s
+    const u = clamp(t / 0.88), w = t < 0.9 ? sin(p((1750 - 1050 * u ** 1.6) * (1 + 0.012 * sin(t * 9)))) * clamp(t * 14) * (0.25 + 0.3 * u) : 0;
+    return w + (t > 0.9 ? sin(q(58 + 130 * Math.exp(-(t - 0.9) / 0.02))) * env(t, 0.9, 0.09, 0.001) * 1.5 + f(n(), 1100, 0.8).lp * env(t, 0.9, 0.04, 0.001) : 0) + s(t); }; }, 1.1),
+  receipt: mk(0.95, () => { const n = noise(75), f = svf(), p = phase(), d = metal(1980, [1, 1.51, 2.76], 0.17, 0.5); return t => { // printed, torn off, and paid back
+    const u = t % 0.032, pr = t < 0.32 ? (f(n(), t % 0.064 < 0.032 ? 2900 : 2100, 2.5).bp + sq(p(560 + 500 * t)) * 0.2) * Math.exp(-u / 0.009) : f(n(), 1800 + 9000 * (t - 0.32), 1.1).bp * env(t, 0.34, 0.05, 0.03) * 1.5;
+    return pr + d(t) * 0.8; }; }),
+  award: mk(1.9, () => { const c = DRUMS.crash(); let i = 0; const j = sum(horn(67, 0, 0.08), horn(67, 0.12, 0.06), horn(71, 0.24, 0.1), horn(69, 0.4, 0.1), horn(74, 0.56, 0.62), horn(71, 0.56, 0.62, 0.6), horn(62, 0.56, 0.62, 0.7), horn(55, 0.56, 0.62, 0.7), note(86, 0.56, 0.35, 0.6), note(90, 0.66, 0.35, 0.5), note(95, 0.76, 0.45, 0.5), note(98, 0.86, 0.5, 0.45));
+    return t => j(t) * 0.8 + (t >= 0.56 ? (c[i++] ?? 0) * 0.45 : 0); }, 1.1),
   trick: mk(0.5, () => { const n = [72, 79, 76, 83, 88].map((m, i) => note(m, i * 0.042, 0.075, 0.8)), w = noise(19), f = svf(), s = sum(...n); return t => s(t) + f(w(), 1600 + 5200 * Math.abs(sin(t * 3.4)), 3).bp * env(t, 0, 0.12, 0.05) * 0.5; }),
 };
 

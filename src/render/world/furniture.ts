@@ -1,4 +1,4 @@
-/** Mystery parcels: a low open flat-pack with a question mark, and floating above it the piece of furniture that is already out. */
+/** Mystery parcels: a closed carton with a big question mark on every side. The furniture is only seen when it leaps out, so that nobody takes a parcel for something on the shopping list. */
 import * as THREE from 'three';
 import { Builder, C, css, fitText, mix, rr, seeded, texture, type Atlas } from './kit';
 
@@ -6,12 +6,11 @@ export interface FurnitureBoxes { meshes: THREE.InstancedMesh[]; set(i: number, 
 
 // ---- wrapping: one 1024 texture in four cells ----
 type Cell = [number, number, number, number];
-const SIDE: Cell = [0, 0, 512, 180], WARM: Cell = [512, 312, 256, 256], FLAP: Cell = [768, 312, 256, 128];
+const SIDE: Cell = [0, 0, 512, 512], FLAP: Cell = [768, 312, 256, 128];
 function wrapping() {
   return texture(1024, 640, (c) => {
     const cell = (r: Cell, f: (w: number, h: number) => void) => { c.save(); c.translate(r[0], r[1]); c.beginPath(); c.rect(0, 0, r[2], r[3]); c.clip(); f(r[2], r[3]); c.restore(); };
     const kraft = (w: number, h: number) => { c.fillStyle = '#dfae76'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(120,70,30,.10)'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 6, h); c.strokeStyle = '#a8713a'; c.lineWidth = 14; c.strokeRect(0, 0, w, h); };
-    const strap = (x: number, h: number) => { c.fillStyle = css(C.plum); c.fillRect(x - 21, 0, 42, h); c.fillStyle = css(C.mint); c.fillRect(x - 15, 0, 30, h); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x - 15, 0, 8, h); };
     const mark = (x: number, y: number, s: number, fg: number, rim: number) => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `900 ${s}px ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif`; c.lineWidth = s * 0.17; c.strokeStyle = css(rim); c.strokeText('?', x, y); c.fillStyle = css(fg); c.fillText('?', x, y); };
     const sticker = (x: number, y: number, w: number, h: number, a: number) => {
       c.save(); c.translate(x, y); c.rotate(a); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -19,18 +18,14 @@ function wrapping() {
       c.fillStyle = css(C.cream); fitText(c, 'STORA LAGOM', 0, -h * 0.21, w - 12, h * 0.36); c.fillStyle = css(C.plum); fitText(c, 'MÖBEL. TROLIGEN.', 0, h * 0.29, w - 14, h * 0.24); c.restore();
     };
     cell(SIDE, (w, h) => {
-      kraft(w, h); strap(74, h); strap(w - 74, h);
-      c.fillStyle = css(C.plum); rr(c, 132, 8, w - 264, h - 16, 30); c.fill(); c.fillStyle = css(C.tomato); rr(c, 140, 16, w - 280, h - 32, 24); c.fill();
-      mark(w / 2, h * 0.54, 168, C.cream, C.plum); sticker(w - 76, h - 36, 130, 56, -0.07);
-      c.strokeStyle = c.fillStyle = css(C.plum); c.lineWidth = 9; c.lineCap = 'round'; c.lineJoin = 'round'; // this side up
-      for (const x of [22, 50]) { c.beginPath(); c.moveTo(x, h - 28); c.lineTo(x, h - 78); c.moveTo(x - 10, h - 66); c.lineTo(x, h - 80); c.lineTo(x + 10, h - 66); c.stroke(); }
+      kraft(w, h); c.fillStyle = css(C.plum); rr(c, 34, 34, w - 68, h - 68, 60); c.fill(); c.fillStyle = css(C.tomato); rr(c, 48, 48, w - 96, h - 96, 48); c.fill();
+      mark(w / 2, h * 0.53, 400, C.cream, C.plum); sticker(w - 104, h - 48, 170, 70, -0.07);
     });
-    cell(WARM, (w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#f0a53a'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
     cell(FLAP, (w, h) => { c.fillStyle = '#efc48f'; c.fillRect(0, 0, w, h); c.strokeStyle = '#a8713a'; c.lineWidth = 10; c.strokeRect(0, 0, w, h); });
   }, false);
 }
 
-/** The carton: low and open, all four flaps folded out. Origin = middle of a 1.6 m cube. */
+/** The carton: closed, with a question mark on all sides and the lid. Origin = middle of a 1.6 m cube. */
 function carton() {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3();
   const quad = (p: number[][], r: Cell, back?: Cell) => { // corners: bottom left, bottom right, top right, top left as seen from the front
@@ -40,12 +35,10 @@ function carton() {
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
   };
-  const w = 0.76, d = 0.62, y0 = -0.8, y1 = -0.26;
+  const w = 0.72, d = 0.72, y0 = -0.72, y1 = 0.72;
   quad([[-w, y0, d], [w, y0, d], [w, y1, d], [-w, y1, d]], SIDE); quad([[w, y0, -d], [-w, y0, -d], [-w, y1, -d], [w, y1, -d]], SIDE);
   quad([[w, y0, d], [w, y0, -d], [w, y1, -d], [w, y1, d]], SIDE); quad([[-w, y0, -d], [-w, y0, d], [-w, y1, d], [-w, y1, -d]], SIDE);
-  quad([[-w, y0, -d], [w, y0, -d], [w, y0, d], [-w, y0, d]], FLAP); quad([[-w, y1 - 0.06, d], [w, y1 - 0.06, d], [w, y1 - 0.06, -d], [-w, y1 - 0.06, -d]], WARM);
-  for (const s of [-1, 1]) quad([[s * w, y1, s * d], [-s * w, y1, s * d], [s * (0.05 - w), y1 - 0.1, s * (d + 0.34)], [s * (w - 0.05), y1 - 0.1, s * (d + 0.34)]], FLAP, FLAP);
-  for (const s of [-1, 1]) quad([[s * w, y1, -s * d], [s * w, y1, s * d], [s * (w + 0.32), y1 + 0.12, s * (d - 0.05)], [s * (w + 0.32), y1 + 0.12, -s * (d - 0.05)]], FLAP, FLAP);
+  quad([[-w, y0, -d], [w, y0, -d], [w, y0, d], [-w, y0, d]], FLAP); quad([[-w, y1, d], [w, y1, d], [w, y1, -d], [-w, y1, -d]], SIDE);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return g;
@@ -108,10 +101,9 @@ export function furnitureBoxes(count: number, seed: string): FurnitureBoxes {
       const now = performance.now() / 1000; for (const m of pieces) m.count = 0; for (const m of rims) m.count = 0;
       for (let i = 0; i < count; i++) {
         const far = known ? at.setFromMatrixPosition(last[i]).distanceTo(eye) : 0; if (far > FAR) continue;
-        const t = now - since[i], out = t < LIFE, u = t / LIFE, hop = Math.abs(Math.sin(now * 3.1 + i * 1.7)); // bounces impatiently, or flies off
-        if (out) L.compose(P.set(0, 0.1 + 5.2 * u - 3.4 * u * u, 0), Q.setFromEuler(E.set(u * 5, u * 7, 0)), S.setScalar(1.25 * (1 - u * u * u)));
-        else L.compose(P.set(0, -0.12 + hop * 0.1, 0), Q.setFromEuler(E.set(0, i * 2.4, Math.sin(now * 3.1 + i * 1.7) * 0.06)), S.setScalar(1.62)); // a turn of its own, so that the four never hide at once
-        const m = pieces[kind[i]], r = rims[kind[i]]; W.multiplyMatrices(out ? from[i] : last[i], L); m.setMatrixAt(m.count++, W); if (far < RIM) r.setMatrixAt(r.count++, W);
+        const t = now - since[i], u = t / LIFE; if (t >= LIFE) continue;   // still packed
+        L.compose(P.set(0, 0.1 + 5.2 * u - 3.4 * u * u, 0), Q.setFromEuler(E.set(u * 5, u * 7, 0)), S.setScalar(1.25 * (1 - u * u * u)));
+        const m = pieces[kind[i]], r = rims[kind[i]]; W.multiplyMatrices(from[i], L); m.setMatrixAt(m.count++, W); if (far < RIM) r.setMatrixAt(r.count++, W);
       }
       for (const m of meshes) if (m !== shell) m.visible = m.count > 0;
       for (const m of meshes) m.instanceMatrix.needsUpdate = true;

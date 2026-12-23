@@ -148,6 +148,7 @@ export const GOOD_ICON: Record<GoodId, string> = {
   ]),
 };
 
+/** Our own invented product names. Never real ones. */
 export const ITEM_NAME: Record<ItemId, string> = {
   coffee: 'KAFFELINE', coffee3: 'KAFFELINE ×3', meatball: 'BULLBERT', pillow: 'KUDDOLF', vacuum: 'SUGRID',
   rug: 'HALKAN', flatpack: 'PLATTAN', bubble: 'BUBBLAN', lamp: 'SLOCKAN', rush: 'REARUSCH',
@@ -162,30 +163,108 @@ export const GOOD_NAME: Record<GoodId, string> = {
   lamp: 'LYSOLINE', plant: 'KRUKBERT', chair: 'SITTULF', pillow: 'KUDDELINA', sofa: 'SOFFRID', bed: 'SOVARNE', table: 'BORDIS', shelf: 'HYLLDA',
 };
 
+/** Types of shopper, no persons. The order is the order of the driver picker. */
 export const CHAR_NAME: Record<CharId, string> = {
-  ella: 'Lilla Ella', johan: 'Morfar Johan', sandra: 'Mamma Sandra', willy: 'Pappa Willy', julia: 'Moster Julia', kikki: 'Mormor Kikki',
-  ulla: 'Gammelmormor Ulla', janne: 'Gammelmorfar Janne', freddy: 'Farfar Freddy', lena: 'Farmor Lena', albin: 'Albin',
+  rymling: 'Rymlingen', tonaring: 'Tonåringen', projekt: 'Projektledaren', genvag: 'Genvägaren', inredare: 'Inredaren', skruv: 'Skruvmästaren',
+  bulle: 'Bulldrottningen', garn: 'Garnligan', kvitto: 'Kvittogubben', semester: 'Semesterfarbrorn', motion: 'Motionären', tomte: 'Tomten (ledig)',
 };
 /** Fits on a name tag: used for the computer drivers and for a player who leaves the name empty. */
 export const CHAR_SHORT: Record<CharId, string> = {
-  ella: 'Ella', johan: 'Johan', sandra: 'Sandra', willy: 'Willy', julia: 'Julia', kikki: 'Kikki', ulla: 'Ulla', janne: 'Janne', freddy: 'Freddy', lena: 'Lena', albin: 'Albin',
+  rymling: 'Rymlingen', tonaring: 'Tonåringen', projekt: 'Projektet', genvag: 'Genvägaren', inredare: 'Inredaren', skruv: 'Skruven',
+  bulle: 'Bullan', garn: 'Garnligan', kvitto: 'Kvittot', semester: 'Semestern', motion: 'Motionären', tomte: 'Tomten',
 };
 
 /** One line each, at most 45 characters. Every line hints at what that driver is good at. */
 export const CHAR_BLURB: Record<CharId, string> = {
-  ella: 'Slinker över mattor och kanter. Bestämmer.',
-  johan: 'Öppnar paket fortast. Yrkesskada.',
-  sandra: 'Varje vara på listan ger mer fart.',
-  willy: 'Flygande start. Manualen ligger kvar.',
-  julia: 'Skulle bara titta. Sladdfarten räcker längst.',
-  kikki: 'Snurrar, rättar till luggen, är på väg igen.',
-  ulla: 'Halkar aldrig. Varken på is eller brunsås.',
-  janne: 'Krockar utan att tappa fart. Eller mössan.',
-  freddy: 'Snubblar ibland. Snubblar alltid framåt.',
-  lena: 'Tar rygg snabbast. Tackar för draget.',
-  albin: 'Laddar sladden på raksträckan. Ren teknik.',
+  rymling: 'Efterlyst i högtalaren. Smiter över mattor.',
+  tonaring: 'Tittar inte upp. Är ändå snabbt i fart igen.',
+  projekt: 'Varje avbockad vara ger extra fart.',
+  genvag: 'Flygande start. Kartan är upp och ner.',
+  inredare: 'Skulle bara titta. Sladdfarten räcker längst.',
+  skruv: 'Sladdar rakt fram. Tre skruvar blev över.',
+  bulle: 'Snurrar som en kanelbulle, är strax igång.',
+  garn: 'Halkar aldrig. Har stickat egna däck.',
+  kvitto: 'Krockar utan fartförlust. Har öppet köp.',
+  semester: 'Snubblar ibland, men alltid framåt.',
+  motion: 'Tar rygg snabbast. Räknar stegen högt.',
+  tomte: 'Ledig, men öppnar paket fortast av alla.',
 };
 
 export const CHAR_COLOR: Record<CharId, string> = {
-  ella: '#FF9EC4', johan: '#D62839', sandra: '#3ED6A8', willy: '#3F8EE8', julia: '#9B6BFF', kikki: '#E0567A', ulla: '#C89B6A', janne: '#2F9E6E', freddy: '#FF8A1F', lena: '#3B1B4A', albin: '#F2B632',
+  rymling: '#FF9EC4', tonaring: '#A9CF2B', projekt: '#3ED6A8', genvag: '#3F8EE8', inredare: '#9B6BFF', skruv: '#F2B632',
+  bulle: '#E0567A', garn: '#C89B6A', kvitto: '#2F9E6E', semester: '#FF8A1F', motion: '#3B1B4A', tomte: '#D62839',
+};
+
+// ------------------------------------------------------------------ super tricks: one each, charged by a finished shopping list
+
+/** At most 14 characters. */
+export const SUPER_NAME: Record<CharId, string> = {
+  rymling: 'BOLLHAV', tonaring: 'NOTISBOMB', projekt: 'NÄSTA PUNKT', genvag: 'RAKT IGENOM', inredare: 'TRE HYLLOR', skruv: 'EGEN RAMP',
+  bulle: 'BULLKRAFT', garn: 'GARNHÄRVA', kvitto: 'RETUR!', semester: 'ALLSÅNG', motion: 'STAVGÅNG', tomte: 'JULKLAPPSREGN',
+};
+/** At most 40 characters. */
+export const SUPER_HINT: Record<CharId, string> = {
+  rymling: 'Fyller vägen med bollar', tonaring: 'Täcker ledarens skärm med en notis', projekt: 'Hämtar nästa vara på listan', genvag: 'Kör tvärs igenom allting',
+  inredare: 'Ställer tre bokhyllor bakom dig', skruv: 'Bygger en ramp och flyger', bulle: 'Sköld och fart av en enda bulle', garn: 'Trasslar in alla bakom dig',
+  kvitto: 'Nästa smäll går i retur', semester: 'Alla i närheten vinglar med i sången', motion: 'Spurtar och drar med sig dem bakom', tomte: 'Paket faller från taket',
+};
+
+const note = (x: number, y: number, c: string, k = 1): Part[] => place([line('M8 24V4l12-3v19', PLUM, 3.5), [oval(4.5, 24.5, 5, 3.8, -18), c, 2.5], [oval(16.5, 21, 5, 3.8, -18), c, 2.5]], `translate(${x} ${y}) scale(${k})`);
+const gift = (x: number, y: number, s: number, c: string, bow: string, rot: number): Part[] => place([
+  [path('M12 6Q4-5 1 2t11 4Q20-5 23 2T12 6z'), bow, 2.5], [rect(0, 6, 24, 19, 2), c], [rect(9.5, 6, 5, 19), bow, 0], [rect(0, 6, 24, 19, 2), 'none'],
+], `translate(${x} ${y}) rotate(${rot}) scale(${s})`);
+const bookcase = (x: number, y: number, c: string): Part[] => place([
+  [rect(0, 0, 17, 38, 1.5), c], [rect(3.2, 3.5, 10.6, 8.5), PLUM, 0], [rect(3.2, 14.7, 10.6, 8.5), PLUM, 0], [rect(3.2, 26, 10.6, 8.5), PLUM, 0],
+  [rect(4.2, 5.5, 3, 6.5), TOMATO, 0], [rect(8, 4.5, 2.6, 7.5), MINT, 0], [dot(10, 20.5, 2.7), CORAL, 0], [rect(4.2, 28, 2.6, 6.5), CREAM, 0], [rect(7.6, 29, 5, 5.5), VIOLET, 0],
+], `translate(${x} ${y})`);
+
+export const SUPER_ICON: Record<CharId, string> = {
+  rymling: sticker([ // ball pit
+    [dot(22, 15, 8), MINT], [dot(43, 13, 8), TOMATO], [dot(12, 30, 9), VIOLET], [dot(52, 29, 9), MUSTARD], [dot(32, 28, 10), CORAL],
+    [path('M5 36h54l-5 21q-1 3-4 3H14q-3 0-4-3z'), CREAM], [dot(21, 47, 5), TOMATO, 0], [dot(33, 50, 5), MINT, 0], [dot(45, 46, 5), VIOLET, 0],
+    [oval(19, 12, 2.2, 1.4, -35), CREAM, 0], [oval(40, 10, 2.2, 1.4, -35), CREAM, 0], [oval(29, 24, 2.6, 1.7, -35), CREAM, 0],
+  ]),
+  tonaring: sticker([ // a phone that has something to say
+    [rect(17, 4, 30, 56, 6, -7), PLUM], [rect(20.5, 10, 23, 42, 2, -7), MINT, 0],
+    [path('M6 19q0-4 4-4h42q5 0 5 4v13q0 4-5 4H26l-9 8 1-8h-8q-4 0-4-4z'), CREAM], [dot(20, 25.5, 3), TOMATO, 0], [dot(31.5, 25.5, 3), TOMATO, 0], [dot(43, 25.5, 3), TOMATO, 0],
+    [dot(55, 14, 7), TOMATO, 2.5], line('M55 10.5v4M55 17.6v.1', CREAM, 2.6),
+  ]),
+  projekt: sticker([ // the next line, ticked off
+    [rect(11, 9, 42, 51, 5), KRAFT], [rect(16, 15, 32, 40, 1.5), CREAM, 2.5], [rect(23, 4, 18, 10, 3), VIOLET],
+    line('M32 24h11M32 35h11M32 46h8', PLUM, 3.5), line('M20 23.5l3 3 5-6M20 34.5l3 3 5-6', LEAF, 3.8), [rect(20.5, 43, 6, 6, 1), 'none', 2.5],
+  ]),
+  genvag: sticker([ // an arrow through the wall
+    [rect(23, 4, 19, 56, 2), CORAL], line('M23 18h19M23 46h19M32 4v14M32 46v14', PLUM, 2.5),
+    [path('M20 21l6 4 7-6 6 6 7-1-3 8 4 7-8 1-5 6-7-5-8 2 1-8-4-7z'), PLUM, 2],
+    [path('M3 27h34v-9l23 14-23 14v-9H3z'), MINT],
+  ]),
+  inredare: sticker([...bookcase(3.5, 19, KRAFT), ...bookcase(23.5, 13, MUSTARD), ...bookcase(43.5, 19, KRAFT)]),
+  skruv: sticker([ // ramp with a hex key
+    line('M44 5q12 2 12 15M47 14q-3-7-15-7', TOMATO, 4), [path('M4 56 52 27l8 3v26z'), KRAFT], [path('M4 56 52 27l3 5.5L13 57z'), SAND, 2.5],
+    line('M41 56V41M52 56V35', PLUM, 3), line('M11 31V14q0-4 4-4h14', PLUM, 8.5), line('M11 31V14q0-4 4-4h14', CREAM, 3.6),
+  ]),
+  bulle: sticker([ // cinnamon bun
+    line('M15 12q-4-4 0-8M32 9q-4-4 0-8M49 12q-4-4 0-8', CORAL, 3.5),
+    [path('M6 38Q6 16 32 16t26 22q0 21-26 21T6 38z'), SAND], line('M14 39q0-15 18-15 17 0 17 13 0 13-16 13-13 0-13-11 0-8 12-8 9 0 9 6 0 5-8 5', COFFEE, 5),
+    ...([[20, 25], [44, 26], [27, 34], [53, 41], [40, 52], [17, 50]] as const).map(([x, y]): Part => [rect(x, y, 4, 3.4, 1), '#FFFFFF', 0]),
+  ]),
+  garn: sticker([ // yarn and needles
+    line('M8 6l34 40M56 6 22 46', PLUM, 6), line('M8 6l34 40', MUSTARD, 2.6), line('M56 6 22 46', MINT, 2.6), [dot(8, 6, 4.5), MUSTARD, 2.5], [dot(56, 6, 4.5), MINT, 2.5],
+    line('M43 53q9 8 18-1', PLUM, 6), line('M43 53q9 8 18-1', TOMATO, 2.8), [dot(31, 38, 20), TOMATO],
+    line('M14 32q16-14 34-2M12 40q18-15 38-3M15 48q16-12 34-3', CORAL, 3), line('M25 20q-8 18 4 37M35 19q12 18 4 37', CREAM, 2.4),
+  ]),
+  kvitto: sticker([ // receipt on its way back
+    [path('M17 5l5 3 5-3 5 3 5-3 5 3 5-3v44l-5 3-5-3-5 3-5-3-5 3-5-3z'), '#FFFFFF'], line('M23 16h18M23 23h12M23 30h15', PLUM, 3), line('M23 38h18', TOMATO, 4),
+    line('M8 45q8 15 27 13 16-2 21-15', PLUM, 9), line('M8 45q8 15 27 13 16-2 21-15', MINT, 4.5), [path('M3 50 6 32l15 10z'), MINT],
+  ]),
+  semester: sticker([ // singing along
+    [path('M6 40q0-18 18-18t18 18-18 19S6 58 6 40z'), CORAL], [path('M15 41h20q0 13-10 13t-10-13z'), '#7A1F38', 2.5], [path('M5 25q5-3 11-3 1-8 9-8t9 8q6 0 11 4-20 5-40-1z'), MUSTARD],
+    [oval(17, 33, 5, 3.6), PLUM, 0], [oval(31, 33, 5, 3.6), PLUM, 0], line('M17 32h14', PLUM, 2.5), ...note(39, 3, VIOLET, 0.95), ...note(46, 34, TOMATO, 0.72),
+  ]),
+  motion: sticker([ // striding with poles
+    line('M3 22h10M2 32h8M5 42h9', TOMATO, 4), line('M50 19 60 58M27 27 17 58', PLUM, 3.5),
+    line('M35 38 26 47l-1 11M36 38l9 8 1 12', PLUM, 8.5), line('M35 38 26 47l-1 11M36 38l9 8 1 12', VIOLET, 4), line('M39 23l11-1M34 24l-7 5', PLUM, 8), line('M39 23l11-1M34 24l-7 5', SAND, 4),
+    [path('M31 20q8-4 12 1l-2 18H29z'), '#D6F23A'], line('M30.5 31h11', CREAM, 3), [dot(40, 11, 7.5), SAND], line('M33 9q7-3 14 0', TOMATO, 4),
+  ]),
+  tomte: sticker([...gift(4, 9, 1, TOMATO, CREAM, -10), ...gift(37, 5, 0.85, MINT, VIOLET, 14), ...gift(19, 33, 1.12, VIOLET, MUSTARD, 4), line('M17 2v3M34 3v7M57 38v7M9 42v8', PLUM, 3)]),
 };

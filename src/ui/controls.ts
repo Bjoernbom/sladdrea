@@ -1,14 +1,14 @@
 import type { Controls } from '../shared/types';
 import { el } from './dom';
-import { itemButton, sladdButton } from './faces';
+import { itemButton, sladdButton, trickButton } from './faces';
 
 const LOCK = 55, DEAD = 4, BRAKE_ON = 72, BRAKE_OFF = 52;
-type Role = 'steer' | 'drift' | 'item';
+type Role = 'steer' | 'drift' | 'item' | 'trick';
 
-const KEYS: Record<string, 'left' | 'right' | 'drift' | 'brake' | 'item'> = {
+const KEYS: Record<string, 'left' | 'right' | 'drift' | 'brake' | 'item' | 'trick'> = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Space: 'drift', ShiftLeft: 'drift', ShiftRight: 'drift',
-  ArrowDown: 'brake', KeyS: 'brake', KeyE: 'item', Enter: 'item', ArrowUp: 'item',
+  ArrowDown: 'brake', KeyS: 'brake', KeyE: 'item', Enter: 'item', ArrowUp: 'item', KeyQ: 'trick', KeyR: 'trick',
 };
 
 const learned = () => { try { return localStorage.getItem('sladdrea.kan') === '1'; } catch { return false; } };
@@ -25,7 +25,7 @@ export class ControlsInput {
   private old: { id: number; bx: number; by: number } | null = null;   // steering thumb that another finger pushed aside
   private touchSteer = 0; private touchBrake = false;
   private keySteer = 0; private last = 0;
-  private itemQueued = false; private padItem = false;
+  private itemQueued = false; private trickQueued = false; private padTrick = false; private padItem = false;
   private hintTimer = 0;
   private steered = 0;
   private teachBox = el('div', 'teach-box', 'Håll SLADD i kurvan. Släpp för fart!');
@@ -34,7 +34,7 @@ export class ControlsInput {
   private abort = new AbortController();
 
   constructor(root: HTMLElement) {
-    this.layer.append(this.ghost, this.stick, itemButton, sladdButton, this.teachBox);
+    this.layer.append(this.ghost, this.stick, trickButton, itemButton, sladdButton, this.teachBox);
     root.append(this.layer);
     const o = { signal: this.abort.signal }, hard = { ...o, passive: false };
     const stop = (e: Event) => { if (e.cancelable) e.preventDefault(); };
@@ -66,7 +66,7 @@ export class ControlsInput {
   read(): Controls {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (!this.on) return { steer: 0, drift: false, brake: false, item: false };
+    if (!this.on) return { steer: 0, drift: false, brake: false, item: false, trick: false };
     const target = (this.held('right') ? 1 : 0) - (this.held('left') ? 1 : 0);
     // Keys are eased in over about 0.1 s so that a tap is a nudge, but let go at once.
     if (!target || target * this.keySteer < 0) this.keySteer = 0;
@@ -75,12 +75,13 @@ export class ControlsInput {
     const steer = roles.includes('steer') ? this.touchSteer : this.keySteer || pad.steer;
     if (Math.abs(steer) > 0.2 && (this.steered += dt) > 1.2) this.layer.classList.remove('hints');
     const item = this.itemQueued;
-    this.itemQueued = false;
+    const trick = this.trickQueued;
+    this.itemQueued = this.trickQueued = false;
     return {
       steer: Math.max(-1, Math.min(1, steer)),
       drift: roles.includes('drift') || this.held('drift') || pad.drift,
       brake: this.touchBrake || this.held('brake') || pad.brake,
-      item,
+      item, trick,
     };
   }
 
@@ -90,9 +91,11 @@ export class ControlsInput {
 
   private pad() {
     const p = navigator.getGamepads?.().find(g => g?.connected && g.mapping === 'standard');
-    if (!p) { this.padItem = false; return { steer: 0, drift: false, brake: false }; }
+    if (!p) { this.padItem = this.padTrick = false; return { steer: 0, drift: false, brake: false }; }
     const x = p.axes[0] ?? 0, b = (i: number) => !!p.buttons[i]?.pressed;
-    const item = b(2) || b(3) || b(4);
+    const item = b(2) || b(4), trick = b(3);
+    if (trick && !this.padTrick) this.trickQueued = true;
+    this.padTrick = trick;
     if (item && !this.padItem) this.itemQueued = true;
     this.padItem = item;
     const stick = Math.abs(x) < 0.12 ? 0 : Math.sign(x) * ((Math.abs(x) - 0.12) / 0.88) ** 1.2;
@@ -102,7 +105,12 @@ export class ControlsInput {
   /** The visible buttons have generous invisible borders: thumbs are not looked at while racing. */
   private zone(x: number, y: number): Role | null {
     if (x < innerWidth / 2) return 'steer';
-    const i = itemButton.getBoundingClientRect(), s = sladdButton.getBoundingClientRect();
+    const i = itemButton.getBoundingClientRect();
+    if (trickButton.classList.contains('on')) { // beside the item button or above it; the line between them is halfway
+      const t = trickButton.getBoundingClientRect(), beside = t.right <= i.left;
+      if (x > t.left - 14 && x < (beside ? (t.right + i.left) / 2 : innerWidth) && y > t.top - 14 && y < (beside ? t.bottom + 10 : (t.bottom + i.top) / 2)) return 'trick';
+    }
+    const s = sladdButton.getBoundingClientRect();
     const border = (i.bottom + s.top) / 2;
     if (y > border && x > s.left - 44) return 'drift';
     if (y > i.top - 26 && y <= border && x > i.left - 34) return 'item';
@@ -119,6 +127,7 @@ export class ControlsInput {
     try { this.layer.setPointerCapture(e.pointerId); } catch { /* already gone */ }
     if (role === 'steer') { this.bx = this.lx = e.clientX; this.by = e.clientY; this.steerTo(e.clientX, e.clientY); }
     if (role === 'item') { this.itemQueued = true; navigator.vibrate?.(12); }
+    if (role === 'trick') { this.trickQueued = true; navigator.vibrate?.(12); }
     this.paint();
   };
 
@@ -162,12 +171,13 @@ export class ControlsInput {
     if (e.repeat) return;
     this.keys.add(e.code);
     if (k === 'item') this.itemQueued = true;
+    if (k === 'trick') this.trickQueued = true;
     this.paint();
   };
 
   private release = () => {
     this.pointers.clear(); this.keys.clear(); this.old = null;
-    this.touchSteer = this.keySteer = 0; this.touchBrake = this.itemQueued = false;
+    this.touchSteer = this.keySteer = 0; this.touchBrake = this.itemQueued = this.trickQueued = false;
     this.paint();
   };
 
@@ -175,6 +185,7 @@ export class ControlsInput {
     const r = [...this.pointers.values()];
     this.layer.classList.toggle('steering', r.includes('steer'));
     sladdButton.classList.toggle('down', r.includes('drift') || this.held('drift'));
+    trickButton.classList.toggle('down', r.includes('trick') || this.held('trick'));
     itemButton.classList.toggle('down', r.includes('item') || this.held('item'));
   }
 }

@@ -348,7 +348,7 @@ export function storeKit(k: Kit) {
       const s = i * step, near = (q: number, pad: number) => Math.abs(k.track.delta(q * L, s)) < pad;
       if (near(0, 9) || def.boxes.some(q => near(q, 7)) || def.goods.some(q => near(q.u, 5)) || def.features.some(f => { const e = k.track.delta(f.u * L, s); return e > -5 && e < ('len' in f ? f.len : 2) + 5; })) continue;
       const r = a.rect('mat' + text, 400, 170, (c, w, h) => { c.fillStyle = css(bg); c.fillRect(-2, -2, w + 4, h + 4); c.strokeStyle = css(fg); c.lineWidth = 7; c.setLineDash([22, 12]); rr(c, 12, 12, w - 24, h - 24, 16); c.stroke(); c.fillStyle = css(fg); fitText(c, text, w / 2, h * 0.54, w - 56, 104); });
-      floorSign(s, 5.4, -5.4, 5.4, r); return;
+      floorSign(s, 5.4, -5.4, 5.4, r); k.mats.push(s); return;
     }
   };
   /** Gate across the road into the next part of the store. The text keeps to the middle. */

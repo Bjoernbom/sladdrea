@@ -11,18 +11,18 @@ const go = (c: CharId, sec: number, drift = false) => { const k = new Kart('a', 
 it('alla förare är olika men har lika många poäng', () => {
   expect(new Set(chars.map(c => Object.values(STATS[c]).join())).size).toBe(chars.length);
   for (const c of chars) { const v = Object.values(STATS[c]); expect(v.reduce((a, b) => a + b)).toBe(12); for (const x of v) { expect(x).toBeGreaterThanOrEqual(1); expect(x).toBeLessThanOrEqual(5); } }
-  const t = traits('sandra'); expect([t.speed, t.accel, t.charge, t.mass, t.loss]).toEqual([1, 1, 1, 1, 1]);
+  const t = traits('projekt'); expect([t.speed, t.accel, t.charge, t.mass, t.loss]).toEqual([1, 1, 1, 1, 1]);
   for (const c of chars) expect(Object.keys(PERK[c]).length, c).toBe(1);
 });
-it('egenskaperna märks: Ella drar iväg, Johan knuffas', () => {
-  expect(go('ella', 0.8).speed).toBeGreaterThan(go('ulla', 0.8).speed * 1.3);
-  const j = go('johan', 1), e = go('ella', 1); const at = { x: j.x, y: j.y, z: j.z };
+it('egenskaperna märks: Rymlingen drar iväg, Tomten knuffas', () => {
+  expect(go('rymling', 0.8).speed).toBeGreaterThan(go('garn', 0.8).speed * 1.3);
+  const j = go('tomte', 1), e = go('rymling', 1); const at = { x: j.x, y: j.y, z: j.z };
   e.x = at.x + 1; e.y = at.y; e.z = at.z; const jx = j.x, ex = e.x, other = { ...at, rush: false, speed: 5 };
   j.collide({ x: ex, y: e.y, z: e.z, rush: false, speed: 5 }, e.own.mass); e.collide(other, j.own.mass);
   expect(Math.abs(e.x - ex)).toBeGreaterThan(Math.abs(j.x - jx) * 1.8);
 });
-it('Freddy snubblar, tappar fart och får en knuff framåt', () => {
-  const k = new Kart('a', 'freddy', tr); k.assist = 1; k.place(2, 0); let trips = 0, shoves = 0;
+it('Semesterfarbrorn snubblar, tappar fart och får en knuff framåt', () => {
+  const k = new Kart('a', 'semester', tr); k.assist = 1; k.place(2, 0); let trips = 0, shoves = 0;
   for (let t = 0; t < 45; t += 1 / 60) { const c = tr.at(k.s + 10), a = Math.atan2(c.x - k.x, c.z - k.z) - k.h; k.step({ steer: Math.max(-1, Math.min(1, -Math.atan2(Math.sin(a), Math.cos(a)) * 2.5)), drift: false, brake: false }, 1 / 60, t); if (k.events.includes('stumble')) trips++; if (trips && k.events.includes('boost')) shoves++; k.events = []; }
   expect(trips).toBeGreaterThanOrEqual(2); expect(trips).toBeLessThanOrEqual(5); expect(shoves).toBeGreaterThanOrEqual(1);
 });
@@ -40,8 +40,8 @@ const lap2 = (c: CharId, t: Track, pump: boolean, look: number, gain: number) =>
   }
   return time;
 };
-it('Albin vinner inte på att pumpa sladden på raksträckor', () => {
+it('Skruvmästaren vinner inte på att pumpa sladden på raksträckor', () => {
   const best = (c: CharId, t: Track, p: boolean) => Math.min(...[8, 12, 16].flatMap(l => [1.5, 2.5, 4].map(g => lap2(c, t, p, l, g))));
-  const share = TRACKS.map(d => { const t = new Track(d); return best('albin', t, true) / Math.min(...chars.filter(c => c !== 'albin').flatMap(c => [best(c, t, true), best(c, t, false)])); });
+  const share = TRACKS.map(d => { const t = new Track(d); return best('skruv', t, true) / Math.min(...chars.filter(c => c !== 'skruv').flatMap(c => [best(c, t, true), best(c, t, false)])); });
   expect(share.reduce((a, b) => a + b) / share.length).toBeGreaterThan(0.98);
 }, 60000);

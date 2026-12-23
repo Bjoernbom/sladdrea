@@ -165,7 +165,7 @@ export const night: Theme = {
       for (let r = 0; r < 3; r++) { b.box(0, 0.15 + r * 1.35, 0, 4.7, 0.14, 1.9, 0x8a64ca, { b: 0 }); b.box(0, 1.35 + r * 1.35, -0.78, 4.4, 0.1, 0.06, 0x54f0cf, { glow: true, b: 0 });
         for (let i = 0; i < 2; i++) if ((r + i + n) % 5) { const x = -1.15 + i * 2.3; { const y = 0.82 + r * 1.35, e = { rx: 1.25 }; b.lathe(x, y, 0, [[0.56, -0.16], [0.56, 0.08], [0.48, 0.16], [0, 0.18]], 9, C.cream, e); b.lathe(x, y, 0, [[0.6, -0.06], [0.6, 0.03]], 9, C.tomato, e); b.cyl(x, y + 0.2, 0.12, 0.17, 0.14, 0.12, C.tomato, 7, e); for (const o of [-0.2, 0.2]) b.box(x + o, y - 0.14, 0.2, 0.2, 0.05, 0.05, C.plum, { b: 0, rz: -o }); } // eyes shut
           beads.push({ x: p.x + (x + 0.75) * cs + 0.98 * sn, y: p.y + 0.22 + r * 1.35, z: p.z - (x + 0.75) * sn + 0.98 * cs, r: 0.12, c: 0x7dffb0, s: r * 1.1 + i * 2, go: (o, t) => { o.r = 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.6 + o.s)); } }); } }
-      board(k, 0, 4.4, 0, 3.6, 0.8, a.board(['LADDAR. SCHH.', 'ZZZ 38 %', 'SUGRID VILAR'][n % 3], C.mint, C.plum, 384, 86)); b.pool(0, 1.6, 3.2, 0x54f0cf, 0.6);
+      board(k, 0, 4.4, 0, 3.6, 0.8, a.board(['LADDAR. SCHH.', 'ZZZ 38 %', 'ROBOTEN VILAR'][n % 3], C.mint, C.plum, 384, 86)); b.pool(0, 1.6, 3.2, 0x54f0cf, 0.6);
     } };
     const neonStand = (side: number): Module => ({ w: 5.4, d: 2.4, draw: () => {
       const n = ++turn, c = NEON[n % 5]; b.shadow(0, 0, 5, 1.8);

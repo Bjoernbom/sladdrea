@@ -151,7 +151,7 @@
 .sladdrea .notice { background: var(--mustard); border-radius: 6px; padding: 12px 14px; font-size: 17px; margin: 4px 0; }
 
 /* ---------- modal, toast ---------- */
-.sladdrea .modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #241030D9; }
+.sladdrea .modal { position: absolute; inset: 0; z-index: 50; display: grid; place-items: safe center; padding: 20px; overflow-y: auto; touch-action: pan-y; background: #241030D9; }
 .sladdrea .sheet:focus { outline: 0; }
 .sladdrea .sheet { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 16px; text-align: center; color: var(--cream); font-size: 17px; }
 .sladdrea .paused h1 { font-size: 54px; }
@@ -440,8 +440,8 @@
 @media (prefers-reduced-motion: reduce) { .sladdrea .bits { display: none; } .sladdrea .name.missing { animation: none; } }
 
 /* Shopping list: a heading, and a clear next step */
-.sladdrea .note::before { content: 'INKÖPSLISTA'; display: block; font-size: 11px; font-weight: 900; letter-spacing: .04em; border-bottom: 2px dashed #3B1B4A55; padding-bottom: 3px; margin-bottom: 3px; }
-.sladdrea .note::after { content: 'Alla tre = 1 poäng'; display: block; font-size: 11px; font-weight: 800; color: #5B3D68; padding-top: 2px; }
+.sladdrea .note::before { content: 'HÄMTA DESSA'; display: block; font-size: 11px; font-weight: 900; letter-spacing: .04em; border-bottom: 2px dashed #3B1B4A55; padding-bottom: 3px; margin-bottom: 3px; }
+.sladdrea .note::after { content: 'Alla tre = SUPER'; display: block; font-size: 11px; font-weight: 800; color: #5B3D68; padding-top: 2px; }
 .sladdrea .tag-btn small { white-space: nowrap; } .sladdrea .results .tag-btn { gap: 12px; } .sladdrea .results .tag-btn > span { font-size: clamp(22px, 7vw, 30px); }
 .sladdrea .cup-btn > span { font-size: clamp(22px, 7vw, 30px); } .sladdrea .dock .tag-btn small { font-size: 14px; }
 @media (max-width: 370px) { .sladdrea .tag-btn small { font-size: 13px; } .sladdrea .cup-btn { padding-right: 12px; } }
@@ -452,4 +452,65 @@
   .sladdrea .note { transition: width .25s; overflow: hidden; } .sladdrea .note b { white-space: nowrap; }
   .sladdrea .note:not(.open) { width: 50px; } .sladdrea .note:not(.open) :is(li b), .sladdrea .note:not(.open)::before, .sladdrea .note:not(.open)::after { display: none; }
   .sladdrea .hud-left:has(.note.open) ~ .feed { top: calc(var(--t) + 244px); }
+}
+
+/* the driver's own trick: only on screen when the shopping list is done */
+.sladdrea .trick-btn { position: absolute; right: calc(var(--r) + 40px + var(--i)); bottom: calc(var(--b) + 40px + var(--s)); width: calc(var(--i) * .98); height: calc(var(--i) * .98); display: none; place-items: center; padding: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px var(--plum), 0 7px 0 4px #24103088; }
+.sladdrea .trick-btn.on { display: grid; animation: s-pop .35s ease-out, s-ready 1.1s .4s ease-in-out infinite; }
+.sladdrea .trick-btn.down { transform: scale(.92); }
+.sladdrea .trick-icon { display: block; width: 88%; height: 88%; }
+.sladdrea .trick-label { position: absolute; bottom: -13px; padding: 1px 8px 2px; border-radius: 4px; background: var(--tomato); color: var(--ink); font-size: 13px; font-weight: 900; }
+.sladdrea .trick-btn kbd { position: absolute; left: -8px; top: -6px; }
+@keyframes s-ready { 50% { box-shadow: 0 0 0 4px var(--plum), 0 0 0 10px #3ED6A877, 0 7px 0 4px #24103088; } }
+@media (orientation: portrait) { /* above the item button, clear of the steering half */
+  .sladdrea .trick-btn { right: calc(var(--r) + 20px); bottom: calc(var(--b) + 62px + var(--s) + var(--i)); }
+  .sladdrea .trick-btn .item-hint, .sladdrea .controls:has(.trick-btn.on) .item-hint { right: calc(100% + 16px); top: 50%; bottom: auto; transform: translateY(-50%); max-width: 130px; }
+}
+@media (orientation: landscape) { .sladdrea .controls:has(.trick-btn.on) .item-btn .item-hint { right: calc(100% + 34px + var(--i)); } }
+.sladdrea .controls:has(.trick-btn .item-hint.on) .item-btn .item-hint { opacity: 0; }
+/* a message from the family chat in the middle of the road */
+.sladdrea .phone-note { position: absolute; z-index: 4; left: 50%; top: 33%; width: min(82%, 380px); transform: translateX(-50%) rotate(-1deg); padding: 14px 18px 16px; border-radius: 18px; background: #FFFBF2F2; color: var(--ink); box-shadow: 0 10px 30px #24103077; display: flex; flex-direction: column; gap: 5px; animation: s-pop .3s ease-out; }
+.sladdrea .phone-note[hidden] { display: none; }
+.sladdrea .phone-note small { font-size: 13px; opacity: .75; } .sladdrea .phone-note b { font-size: 23px; line-height: 1.12; } .sladdrea .phone-note span { font-size: 15px; }
+@media (orientation: landscape) { .sladdrea .phone-note { top: 26%; } }
+/* store loudspeaker */
+.sladdrea .pa { position: absolute; left: 0; right: 0; bottom: calc(var(--b) + 6px); display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+.sladdrea .pa p { display: flex; align-items: center; gap: 8px; max-width: 440px; margin: 0; padding: 5px 12px; border-radius: 4px; background: #241030E6; color: var(--cream); font-size: 14px; line-height: 1.2; animation: s-in .2s ease-out; }
+.sladdrea .pa svg { width: 18px; height: 18px; flex: none; color: var(--mustard, #F2B632); }
+@media (orientation: portrait) { .sladdrea .pa { bottom: auto; top: calc(var(--t) + 290px); } }
+@media (orientation: landscape) { .sladdrea .pa p { max-width: min(440px, calc(100vw - 350px)); } }
+/* own name, tap to change */
+.sladdrea .name-btn { display: inline-flex; align-items: center; justify-content: center; gap: 3px; max-width: 100%; min-width: 0; min-height: 28px; padding: 0 2px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.sladdrea .name-btn b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sladdrea .name-btn svg { width: 14px; height: 14px; flex: none; }
+.sladdrea .receipt .name-btn { justify-content: flex-start; font-weight: inherit; } .sladdrea .receipt .name-btn b { font-weight: inherit; }
+.sladdrea .rename .name { width: 100%; text-align: center; }
+/* prizes */
+.sladdrea .prizes { margin-bottom: 14px; color: var(--cream); } .sladdrea .prizes h2 { margin: 0 0 6px; font-size: 18px; text-align: center; }
+.sladdrea .prizes ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sladdrea .prizes li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 10px; border-radius: 6px; background: #241030; }
+.sladdrea .prizes li.me { background: var(--mint); color: var(--ink); }
+.sladdrea .prizes .portrait { width: 42px; } .sladdrea .prizes b { display: block; font-size: 17px; line-height: 1.15; } .sladdrea .prizes span { font-size: 13.500px; line-height: 1.2; }
+.sladdrea .pair .craft-btn { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .sladdrea .trick-btn.on { animation: none; } }
+
+/* what is what: mint = on the shopping list, tomato with a question mark = parcel */
+.sladdrea .note { border-top: 7px solid var(--mint); }
+.sladdrea .note .good { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--mint); background: #3ED6A830; }
+.sladdrea .item-btn:not(.empty):not(.rolling) { box-shadow: 0 0 0 4px var(--plum), 0 0 0 8px var(--tomato), 0 9px 0 6px #24103088; }
+.sladdrea .item-verb { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); padding: 2px 8px 3px; border-radius: 4px; background: var(--tomato); color: var(--ink); font-size: 14px; font-weight: 900; white-space: nowrap; }
+.sladdrea .item-verb:empty { display: none; }
+.sladdrea .explain ul { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.sladdrea .explain li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 14px; align-items: center; } .sladdrea .explain li > :first-child { width: 58px; height: 58px; display: grid; place-items: center; padding: 5px; }
+.sladdrea .explain li b { display: block; font-size: 17px; } .sladdrea .explain li div span { font-size: 15px; line-height: 1.25; }
+.sladdrea .explain svg { width: 100%; height: 100%; display: block; }
+.sladdrea .ex-box { background: var(--tomato); border: 5px solid #DFAE76; font-size: 38px; font-weight: 900; color: var(--cream); }
+.sladdrea .ex-item { background: var(--cream); border-radius: 10px; box-shadow: 0 0 0 3px var(--tomato); } .sladdrea .ex-good { background: var(--cream); border-radius: 50%; box-shadow: 0 0 0 5px var(--mint); } .sladdrea .ex-super { background: var(--mint); border-radius: 50%; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .sladdrea .results-page { overflow-y: auto; }
+  .sladdrea .modal { padding: 10px 20px; }
+  .sladdrea .sheet.explain, .sladdrea .explain .sheet { max-width: 660px; gap: 10px; } .sladdrea .explain h1 { margin: 0; font-size: 26px; }
+  .sladdrea .explain ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; } .sladdrea .explain li { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; } .sladdrea .explain li > :first-child { width: 44px; height: 44px; }
+  .sladdrea .explain li b { font-size: 15px; } .sladdrea .explain li div span { font-size: 13px; }
 }

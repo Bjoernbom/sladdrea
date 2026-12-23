@@ -6,7 +6,7 @@ Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**
 
 1. En trycker **SKAPA RUM** och delar länken, QR-koden eller den fyra bokstäver långa koden.
 2. Alla röstar på bana. Turnering är förvalt: fyra lopp, fyra banor, poängen läggs ihop och prispallen kommer sist. Banor någon röstat på kommer med. Slå av Turnering för ett enda lopp.
-3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda familjemedlemmar.
+3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda kunder.
 
 ## Styrning
 
@@ -15,11 +15,13 @@ Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**
 | Styra | dra med vänster tumme | ← → eller A D |
 | Sladda | håll **SLADD** | mellanslag eller Shift |
 | Använda föremål | tryck på föremålet | E, Enter eller ↑ |
+| Supertrick | tryck på **SUPER** | Q eller R |
 | Bromsa | dra nedåt | ↓ eller S |
 
 Vagnen gasar själv. Tryck SLADD och styr: vagnen hoppar och låser sladden. Håll kvar för att ladda (Gnissel, Sladd, Superrea) och släpp för boost.
 I sladden följer vagnen kurvan när tummen är i mitten. Styr inåt för att svänga tvärare och ladda snabbare, utåt för en vidare sväng. Sladden laddar bara i kurvor. Sladd i luften efter en ramp ger ett trick, och håll SLADD precis före KÖR för en rivstart.
-Plocka de tre varorna på inköpslistan för en kort Rearusch.
+Kör på paketen med frågetecken för ett föremål. Varorna i gröna ringar står på inköpslistan: tre stycken ger 1 poäng och laddar karaktärens supertrick.
+Tolv kunder att välja mellan, var och en med egna egenskaper och ett eget supertrick. Sista loppet i turneringen ger dubbla poäng, och på prispallen får alla ett pris. Tryck på ditt namn i lobbyn eller på kvittot för att byta det.
 
 ## Köra lokalt
 

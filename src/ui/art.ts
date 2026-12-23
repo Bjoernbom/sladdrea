@@ -32,6 +32,7 @@ export const ICON = {
   muted: ic('M4 10v4h3l5 4V6L7 10zM16.500 9.500l5 5M21.500 9.500l-5 5'),
   back: ic('M14 5l-7 7 7 7'),
   share: ic('M12 15V4M7.500 8 12 3.500 16.500 8M5 13v6h14v-6'),
+  pen: ic('M5 19l1-4L16 5l3 3L9 18z'),
   tick: ic('M4 13l5 5L20 6'),
   dice: ic('M5 7l7-4 7 4v10l-7 4-7-4zM5 7l7 4 7-4M12 11v10'),
   turn: ic('M7 20V10a5 5 0 0 1 10 0v7M13 14l4 4 4-4'),

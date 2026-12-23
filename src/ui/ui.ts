@@ -1,21 +1,23 @@
 import './style.css';
 import qrcode from 'qrcode-generator';
-import type { CharId, CupInfo, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
-import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME } from '../render/icons';
+import type { Award, CharId, CupInfo, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
+import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME, ITEM_ICON, SUPER_ICON } from '../render/icons';
 import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
 import { ARC, CART, ICON, LOGO } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
-import { updateFaces } from './faces';
+import { updateFaces, updateTrick } from './faces';
+import { sharePodium } from './share';
 
 export interface UiActions {
   create(): void; join(code: string): void; solo(trackId: string | null, bots: boolean): void; next(): void; tournament(on: boolean): void; // no track = a tournament
   profile(name: string, char: CharId): void;
   vote(trackId: string | null): void; fillBots(on: boolean): void; start(): void; leave(): void; backToLobby(): void;
-  mute(on: boolean): void; pause(on: boolean): void;
+  rematch(): void; mute(on: boolean): void; pause(on: boolean): void;
 }
 
 const CHARS = Object.keys(CHAR_NAME) as CharId[];
+const NOTES = ['Vem tar med gräddsåsen?', 'Var är du?? Vi står vid kassan', 'Köp batterier också', 'Mormor har skickat 14 bilder', 'Såg du mitt förra meddelande?', 'Glöm inte måtten till hyllan!', 'Kan du ringa mig? Inget viktigt'];
 const LEVEL = ['', 'GNISSEL', 'SLADD', 'SUPERREA'];
 const NS = 'http://www.w3.org/2000/svg';
 const isChar = (c: unknown): c is CharId => CHARS.includes(c as CharId);
@@ -40,12 +42,7 @@ export class Ui {
     let p: { name?: unknown; char?: unknown } = {};
     try { p = JSON.parse(store.get('profil') ?? '{}') ?? {}; } catch { /* start fresh */ }
     this.profile = { name: cleanName(p.name), char: isChar(p.char) ? p.char : CHARS[Math.floor(Math.random() * CHARS.length)] };
-    if (p.char && !isChar(p.char)) { // saved before the family moved in: drop a name borrowed from a driver who is gone
-      if (/^(Farmor Gull|Lager-Lasse|Algot|Kock-Kajsa|Soff-Sigge|Inredar-Iris|Korv|Bebis-Bosse)$/.test(this.profile.name)) this.profile.name = '';
-      this.saveProfile(false);
-    }
-    // Before names were required, an empty one was filled in with the driver's. Ask those players once.
-    if (!store.get('namn') && this.profile.name === CHAR_SHORT[this.profile.char]) { this.profile.name = ''; this.saveProfile(false); }
+    if (p.char && !isChar(p.char)) this.saveProfile(false);   // that driver has left the store
     root.classList.add('sladdrea');
     root.append(this.h.dark, this.hudEl, this.over, this.screen);
     window.addEventListener('keydown', e => {
@@ -136,7 +133,8 @@ export class Ui {
         name.value = ''; name.classList.remove('missing'); void name.offsetWidth; name.classList.add('missing'); name.placeholder = 'Skriv ditt namn';
         error.textContent = 'Skriv ditt namn först.'; error.hidden = false; name.focus(); return;
       }
-      store.set('namn', 'ja'); this.saveProfile(); (document.activeElement as HTMLElement | null)?.blur?.(); f();
+      store.set('namn', 'ja'); this.saveProfile(); (document.activeElement as HTMLElement | null)?.blur?.();
+      if (store.get('forklarat') || navigator.webdriver) f(); else this.explain(f);   // once, before the first race
     };
 
     const name = el('input', 'name');
@@ -195,7 +193,18 @@ export class Ui {
         button('tag-btn', go(() => this.solo()), el('span', '', 'SPELA SJÄLV')),
         el('div', 'online', button('craft-btn', go(() => this.a.create()), 'SKAPA RUM MED VÄNNER'), el('div', 'join', code, join)));
     }
-    this.show(invite ? 'menu invite' : 'menu', el('div', 'logo-box', art('logo', LOGO), el('p', 'motto', 'Allt ska ut. Genom kurvan.')), card, acts, this.muteButton());
+    this.show(invite ? 'menu invite' : 'menu', el('div', 'logo-box', art('logo', LOGO), el('p', 'motto', 'Allt ska ut. Genom kurvan.')), card, acts, button('flat-btn help', () => this.explain(), 'Så funkar det'), this.muteButton());
+  }
+
+  /** The three things everybody asks about. */
+  explain(then?: () => void) {
+    const row = (pic: HTMLElement, title: string, text: string) => el('li', '', pic, el('div', '', el('b', '', title), el('span', '', text)));
+    this.openModal('explain', el('h1', '', 'Så funkar det'), el('ul', '',
+      row(el('span', 'ex-box', '?'), 'Paket med frågetecken', 'Kör igenom. Du får en hemlig sak.'),
+      row(art('ex-item', ITEM_ICON.meatball), 'Rutan nere till höger', 'Där ligger saken. Tryck på rutan för att skjuta, släppa eller använda den.'),
+      row(art('ex-good', GOOD_ICON.sofa), 'Grön ring: PÅ LISTAN', 'Hämta de tre sakerna på inköpslistan. Då får du 1 poäng och ditt supertrick.'),
+      row(art('ex-super', SUPER_ICON[this.profile.char]), 'Knappen SUPER', 'Dyker upp när listan är klar. Tryck när det passar.')),
+      button('tag-btn', () => { store.set('forklarat', 'ja'); this.closeModal(); then?.(); }, el('span', '', 'JAG FATTAR')));
   }
 
   // ---------- solo ----------
@@ -311,9 +320,29 @@ export class Ui {
 
   private playerRow(p: PlayerInfo, me: string) {
     const li = el('li', `${p.bot || p.away ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, this.portrait(p.char),
-      el('b', '', cleanName(p.name)),
+      p.id === me ? this.nameButton(cleanName(p.name)) : el('b', '', cleanName(p.name)),
       el('small', '', p.bot ? 'Datorn kör' : p.away ? 'Snart tillbaka' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
     return li;
+  }
+
+  /** Our own name, anywhere it stands: tap to change it. */
+  private nameButton(name: string, done?: (v: string) => void) {
+    const label = el('b', '', name), b = button('name-btn', () => this.rename(v => { label.textContent = v; say(v); done?.(v); }), label, art('', ICON.pen));
+    const say = (v: string) => b.setAttribute('aria-label', `Byt namn, nu ${v}`); say(name); return b;
+  }
+  private rename(done: (v: string) => void) {
+    const input = el('input', 'name'), error = el('p', 'error', 'Skriv ditt namn först.'); error.hidden = true; error.setAttribute('role', 'alert');
+    Object.assign(input, { type: 'text', value: this.profile.name, placeholder: 'Ditt namn', autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
+    input.setAttribute('aria-label', 'Ditt namn, högst 12 tecken');
+    const save = () => {
+      const v = cleanName(input.value).trim(); if (!v) { error.hidden = false; input.focus(); return; }
+      this.profile.name = v; store.set('namn', 'ja'); this.saveProfile(); this.closeModal(); done(v);
+    };
+    input.addEventListener('input', e => { if ((e as InputEvent).isComposing) return; const v = cleanName(input.value); if (v !== input.value) input.value = v; error.hidden = true; });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) save(); });
+    this.typed = () => { if (cleanName(input.value).trim()) save(); };
+    this.openModal('rename', el('h1', '', 'Byt namn'), input, error, button('tag-btn', save, el('span', '', 'SPARA')), button('flat-btn', () => this.closeModal(), 'Avbryt'));
+    input.focus(); input.select();
   }
 
   private async share(url: string) {
@@ -344,7 +373,8 @@ export class Ui {
     return this.modal;
   }
 
-  private closeModal() { this.modal?.remove(); this.modal = null; }
+  private typed: (() => void) | null = null;   // saves a half finished name when the race starts under it
+  private closeModal() { this.modal?.remove(); this.modal = null; this.typed = null; }
 
   pause(on: boolean) {
     if (!on) { this.closeModal(); this.a.pause(false); return; }
@@ -359,7 +389,7 @@ export class Ui {
 
   intro(t: TrackDef, cup: CupInfo | null = null) {
     this.screen.replaceChildren(); this.live = {};
-    const e = el('div', 'intro', this.map(t.id), cup && el('em', '', `Lopp ${cup.no} av ${cup.races}`), el('b', '', t.name), el('span', '', t.tagline), el('small', '', `${t.laps} varv · Hämta allt på inköpslistan`));
+    const e = el('div', 'intro', this.map(t.id), cup && el('em', '', cup.no === cup.races ? 'Sista loppet · DUBBLA POÄNG' : `Lopp ${cup.no} av ${cup.races}`), el('b', '', t.name), el('span', '', t.tagline), el('small', '', `${t.laps} varv · Hämta allt på inköpslistan`));
     this.h.intro.replaceChildren(e);
     clearTimeout(this.introTimer);
     this.introTimer = window.setTimeout(() => e.remove(), 4500);
@@ -383,13 +413,15 @@ export class Ui {
     pause.setAttribute('aria-label', 'Pausa');
     const arcArt = art('', ARC), arcText = el('b'), arc = el('div', 'arc', arcArt, arcText);
     const wrong = el('div', 'wrong', art('', ICON.turn), el('b', '', 'FEL HÅLL'), el('span', '', 'Kassan ligger åt andra hållet.'));
+    const notice = el('div', 'phone-note', el('small', '', 'Familjechatten · nu'), el('b'), el('span', '', '47 olästa meddelanden')), pa = el('div', 'pa');
+    notice.hidden = true;
     const dark = el('div', 'dark'), intro = el('div', 'intro-slot'), count = el('div', 'count-slot'), banner = el('div', 'banner-slot');
     this.hudEl.append(el('div', 'hud-left', el('div', 'hud-top', place, stats), list),
       el('div', 'hud-right', el('div', 'hud-btns', this.muteButton(), pause), mini), feed, arc);
-    this.over.append(wrong, intro, count, banner);
+    this.over.append(notice, pa, wrong, intro, count, banner);
     wrong.hidden = true;
     return { num, ord, of, place, lap, time, list, feed, mini, arc, arcText, fills: [...arcArt.querySelectorAll<SVGPathElement>('.fill')],
-      wrong, dark, intro, count, banner, dots: new Map<string, { e: SVGCircleElement; x: number; z: number }>(), r: 5, dotLayer: null as SVGGElement | null,
+      wrong, notice, pa, dark, intro, count, banner, dots: new Map<string, { e: SVGCircleElement; x: number; z: number }>(), r: 5, dotLayer: null as SVGGElement | null,
       was: {} as Record<string, unknown> };
   }
 
@@ -397,8 +429,9 @@ export class Ui {
 
   hud(on: boolean, map?: { path: string; box: string }) {
     const h = this.h;
+    if (on) { this.typed?.(); this.closeModal(); }   // nothing may cover the race
     this.hudEl.classList.toggle('on', on);
-    h.was = {}; h.wrong.hidden = true; h.dark.style.opacity = '0';
+    h.was = {}; h.wrong.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
     if (!on) {
       clearTimeout(this.bannerTimer); clearTimeout(this.introTimer);
       h.intro.replaceChildren(); h.count.replaceChildren(); h.banner.replaceChildren(); h.feed.replaceChildren();
@@ -442,7 +475,8 @@ export class Ui {
       const v = i < s.driftLevel ? 1 : i === s.driftLevel ? Math.min(1, s.driftCharge) : 0;
       f.style.strokeDashoffset = String(1 - v); f.style.opacity = v > 0.02 ? '1' : '0';
     });
-    updateFaces(s);
+    if (ch('notice', s.notice > 0)) { h.notice.hidden = !(s.notice > 0); if (s.notice > 0) h.notice.children[1].textContent = NOTES[Math.floor(Math.random() * NOTES.length)]; }
+    updateFaces(s); updateTrick(s.charged);
     this.moveDots(s.map);
   }
 
@@ -482,6 +516,12 @@ export class Ui {
     this.bannerTimer = window.setTimeout(() => this.h.banner.replaceChildren(), tone === 'info' ? 1000 : 1800);
   }
 
+  /** What the store loudspeaker says, for those who play without sound. */
+  pa(text: string) {
+    const e = el('p', '', art('', ICON.sound), el('span', '', text)); this.h.pa.replaceChildren(e);
+    setTimeout(() => e.remove(), 4200);
+  }
+
   feed(text: string) {
     const e = el('p', '', text), f = this.h.feed;
     f.append(e);
@@ -499,37 +539,41 @@ export class Ui {
 
   // ---------- results ----------
 
-  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean; cup?: CupInfo | null }) {
+  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean; cup?: CupInfo | null; awards?: Award[] }) {
     const cup = o.cup, final = !!cup && cup.no >= cup.races, next = cup && !final ? `Lopp ${cup.no + 1} av ${cup.races}` : '';
     const again = !!this.screen.querySelector('.results');
     const mine = rows.find(r => r.id === me), sorted = [...rows].sort((a, b) => (final ? b.points - a.points : 0) || a.place - b.place), rank = (r: ResultRow) => (final ? sorted.indexOf(r) + 1 : r.place);
     const line = (r: ResultRow) => el('li', r.id === me ? 'me' : '',
-      el('b', 'r-place', String(rank(r))), this.portrait(r.char), el('span', 'r-name', cleanName(r.name)),
+      el('b', 'r-place', String(rank(r))), this.portrait(r.char), r.id === me ? this.nameButton(cleanName(r.name), v => { r.name = v; this.results(rows, me, o); }) : el('span', 'r-name', cleanName(r.name)),
       el('span', 'r-time', final ? '' : r.time === null ? 'kom ej fram' : fmtTime(r.time, 2)),
       el('span', 'r-gain', `+${r.gained}`), el('b', 'r-total', String(r.points)));
     const receipt = el('section', `receipt ${again ? 'still' : ''}`,
-      el('header', '', el('b', '', 'STORA LAGOM'), el('small', '', final ? 'Slutsumma. Inga byten.' : cup ? `Kvitto ${cup.no} av ${cup.races}. Listor ger en poäng.` : 'Kvitto. Spara det, du kommer skryta.')),
+      el('header', '', el('b', '', 'STORA LAGOM'), el('small', '', final ? 'Slutsumma. Inga byten.' : cup ? cup.no === cup.races - 1 ? 'Sista loppet ger dubbla poäng!' : `Kvitto ${cup.no} av ${cup.races}. Listor ger en poäng.` : 'Kvitto. Spara det, du kommer skryta.')),
       el('div', 'r-head', el('span', '', 'Plats'), el('span', '', final ? '' : 'Tid'), el('span', '', 'Poäng'), el('span', '', cup || o.solo ? 'Totalt' : 'Kväll')),
       el('ol', '', ...sorted.map(line)),
       el('footer', '', el('span', '', 'Inget öppet köp på placeringar.'), el('i', 'barcode')));
     const step = (n: number) => { const r = sorted[n - 1]; return r && el('div', `step s${n} ${r.id === me ? 'me' : ''}`, this.portrait(r.char), el('b', '', cleanName(r.name)), el('span', '', String(n), el('small', '', `${r.points} p`))); };
     const podium = final && el('div', 'podium', el('h1', '', 'Turneringen är slut'), el('div', 'steps', step(2), step(1), step(3)), el('div', 'bits', ...Array.from({ length: 28 }, (_, i) => { const b = el('i'); b.style.cssText = `left:${(i * 37) % 100}%;animation-delay:${(i * 0.17) % 2.4}s;background:${['#FF5A36', '#3ED6A8', '#F2B632', '#9B6BFF'][i % 4]}`; return b; })));
+    const prizes = final && o.awards?.length ? el('section', 'prizes', el('h2', '', 'Kvällens priser'), el('ul', '', ...o.awards.flatMap(w => { const r = rows.find(q => q.id === w.id); return r ? [el('li', r.id === me ? 'me' : '', this.portrait(r.char), el('div', '', el('b', '', w.title), el('span', '', `${cleanName(r.name)}. ${w.why}`)))] : []; }))) : null;
+    const shareBtn = () => button('craft-btn', () => void sharePodium(sorted.slice(0, 3).map(r => ({ name: cleanName(r.name), points: r.points, portrait: this.portraits[r.char], color: CHAR_COLOR[r.char] })),
+      (o.awards ?? []).flatMap(w => { const r = rows.find(q => q.id === w.id); return r ? [{ title: w.title, name: cleanName(r.name), why: w.why }] : []; })).then(t => t && this.toast(t)), 'DELA BILDEN');
     const head = podium || mine && el('div', 'my-place', el('b', '', `${mine.place}${ordinal(mine.place)}`),
       o.best ? el('div', 'stamp', 'NYTT REKORD') : el('span', '', mine.time === null ? 'Kassan hann stänga.' : ['Snabbast i kassan!', 'Nästan först i kön.', 'Pallplats, helt okej.'][mine.place - 1] ?? 'Du hittade ut till slut.'));
     const leave = () => { this.a.leave(); this.menu(); };
     const acts = o.solo
-      ? el('div', 'acts', next ? button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)) : button('tag-btn', () => this.a.solo(this.lastSolo.track, this.lastSolo.bots), el('span', '', final ? 'NY TURNERING' : 'KÖR IGEN')),
-        el('div', 'pair', button('flat-btn', () => { this.a.leave(); this.solo(); }, 'Byt bana'), button('flat-btn', leave, 'Meny')))
+      ? el('div', 'acts', next ? button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)) : button('tag-btn', () => this.a.solo(this.lastSolo.track, this.lastSolo.bots), el('span', '', final ? 'REVANSCH' : 'KÖR IGEN')), 
+        el('div', 'pair', final ? shareBtn() : button('flat-btn', leave, 'Meny'), button('flat-btn', () => { this.a.leave(); this.solo(); }, 'Byt bana')))
       : o.isHost
         ? next ? el('div', 'acts', button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)), button('flat-btn', () => this.a.backToLobby(), 'Avsluta turneringen'))
+          : final ? el('div', 'acts', button('tag-btn', () => this.a.rematch(), el('span', '', 'REVANSCH'), el('small', '', 'Nya banor')), el('div', 'pair', shareBtn(), button('flat-btn', () => this.a.backToLobby(), 'Till lobbyn')))
           : el('div', 'acts', button('tag-btn', () => this.a.backToLobby(), el('span', '', 'TILL LOBBYN')))
-        : el('div', 'acts', el('p', 'wait', next ? `${next} startar när värden trycker` : 'Väntar på värden'), button('flat-btn', leave, 'Lämna'));
+        : el('div', 'acts', final && shareBtn(), el('p', 'wait', next ? `${next} startar när värden trycker` : 'Väntar på värden'), button('flat-btn', leave, 'Lämna'));
     const top = this.screen.querySelector('.receipt-scroll')?.scrollTop ?? 0;
     this.hudOff();
-    const scroll = el('div', 'receipt-scroll', receipt);
+    const scroll = el('div', 'receipt-scroll', prizes, receipt);
     this.show('results', head ?? null, scroll, acts);
     if (again) scroll.scrollTop = top;
-    else { // make sure my own line is on the visible part of the receipt
+    else if (!prizes) { // make sure my own line is on the visible part of the receipt
       const m = scroll.querySelector<HTMLElement>('li.me');
       if (m) scroll.scrollTop = Math.max(0, m.getBoundingClientRect().bottom - scroll.getBoundingClientRect().bottom + 12);
     }

@@ -1,4 +1,4 @@
-import type { CharId, GoodId, ItemId, KartVisual } from '../shared/types';
+import type { CharId, GoodId, ItemId, KartVisual, Spell } from '../shared/types';
 import { Track, angDiff, wrap } from './track';
 import { traits } from './stats';
 
@@ -19,7 +19,7 @@ export const T = {
 };
 
 export interface Input { steer: number; drift: boolean; brake: boolean }
-export type KartEvent = 'hop' | 'land' | 'charge1' | 'charge2' | 'charge3' | 'boost' | 'bump' | 'trick' | 'spin' | 'shieldpop' | 'pad' | 'lap' | 'draft' | 'stumble';
+export type KartEvent = 'hop' | 'land' | 'charge1' | 'charge2' | 'charge3' | 'boost' | 'bump' | 'trick' | 'spin' | 'shieldpop' | 'pad' | 'lap' | 'draft' | 'stumble' | 'receipt';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -31,6 +31,9 @@ export class Kart implements KartVisual {
 
   itemCount = 0; roulette = 0; rushT = 0; immune = 0; dark = 0;
   s = 0; d = 0; idx = -1; dist = 0;       // dist: metres driven since the start line, only ever counted continuously
+  /** Super tricks: ready to use, and seconds left of what others (or we) have done to this cart. */
+  charged = false; tangleT = 0; wobbleT = 0; noticeT = 0; receiptT = 0; ghostT = 0;
+  get spell(): Spell | null { return this.ghostT > 0 ? 'ghost' : this.tangleT > 0 ? 'tangle' : this.wobbleT > 0 ? 'wobble' : this.noticeT > 0 ? 'notice' : this.receiptT > 0 ? 'receipt' : null; }
   finishT: number | null = null;
   events: KartEvent[] = [];
   private vy = 0; private hopping = false; private armed = 0; private held = false; private rampAir = false;
@@ -61,11 +64,29 @@ export class Kart implements KartVisual {
 
   /** Returns true if the kart really spun. */
   hit(): boolean {
-    if (this.rush || this.immune > 0 || this.spin > 0) return false;
+    if (this.rush || this.ghostT > 0 || this.immune > 0 || this.spin > 0) return false;
     if (this.shield) { this.shield = false; this.immune = 0.7; this.events.push('shieldpop'); return false; }
     this.spin = T.spinTime * this.own.spin; this.immune = this.spin + T.immune; this.boost = 0; this.steps = 0; this.endDrift(false);
     this.speed *= 0.35; this.events.push('spin');
     return true;
+  }
+
+  /** Kvittogubben's receipt: true if this blow goes back to whoever dealt it. */
+  refund(): boolean {
+    if (this.receiptT <= 0 || this.rush || this.immune > 0 || this.spin > 0) return false;
+    this.receiptT = 0; this.immune = 1; this.events.push('receipt'); return true;
+  }
+  /** Somebody else's super trick. True if it took hold. */
+  curse(what: 'tangle' | 'wobble' | 'notice', t: number): boolean {
+    if (this.rush || this.ghostT > 0 || this.immune > 0 || this.spin > 0) return false;
+    if (this.shield) { this.shield = false; this.immune = 0.7; this.events.push('shieldpop'); return false; }
+    if (what === 'tangle') { this.tangleT = t; this.endDrift(false); } else if (what === 'wobble') this.wobbleT = t; else this.noticeT = t;
+    return true;
+  }
+  /** Up a home-made ramp. */
+  launch(): boolean {
+    if ((this.air && !this.hopping) || this.spin > 0 || this.speed < 6) return false;
+    this.vy = 9; this.air = true; this.hopping = false; this.rampAir = true; this.armed = 0; this.addBoost(1.9); return true;
   }
 
   private endDrift(reward: boolean) {
@@ -75,7 +96,7 @@ export class Kart implements KartVisual {
 
   step(inp: Input, dt: number, time: number) {
     const tr = this.track, road = tr.at(this.s);
-    for (const k of ['spin', 'boost', 'rushT', 'immune', 'dark', 'padCd', 'bumpCd'] as const) (this as any)[k] = Math.max(0, (this as any)[k] - dt);
+    for (const k of ['spin', 'boost', 'rushT', 'immune', 'dark', 'padCd', 'bumpCd', 'tangleT', 'wobbleT', 'noticeT', 'receiptT', 'ghostT'] as const) (this as any)[k] = Math.max(0, (this as any)[k] - dt);
     this.rush = this.rushT > 0;
 
     // --- what is under the wheels ---
@@ -88,10 +109,11 @@ export class Kart implements KartVisual {
       else if (f.kind === 'slow') slow = true;
       else belt = f.push;
     }
-    this.slowed = slow && !this.air && !this.boost && !this.rush;
+    this.slowed = slow && !this.air && !this.boost && !this.rush && !this.ghostT;
 
     // --- speed ---
-    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss * this.own.rough : 1) * (this.drift ? T.driftSpeed : 1);
+    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss * this.own.rough : 1) * (this.drift ? T.driftSpeed : 1)
+      * (this.tangleT > 0 && !this.rush ? 0.62 : 1) * (this.wobbleT > 0 && !this.rush ? 0.88 : 1) * (this.noticeT > 0 && !this.assist ? 0.85 : 1);   // a computer has no screen to cover: it slows down instead
     if (this.spin > 0) this.speed *= Math.exp(-1.6 * dt);
     else if (inp.brake) this.speed = Math.max(T.reverse, this.speed - T.brake * dt);
     else {
@@ -103,7 +125,7 @@ export class Kart implements KartVisual {
 
     // --- steering and drift ---
     const see = tr.at(this.s + Math.max(0, this.speed) * 0.12), bend = see.k * this.speed;   // bend > 0 = the road turns right, rad/s at this speed
-    const want = this.spin > 0 ? 0 : clamp(inp.steer, -1, 1);
+    const want = this.spin > 0 ? 0 : clamp(inp.steer + (this.wobbleT > 0 ? Math.sin(time * 6.5) * 0.6 : 0), -1, 1);
     this.steer += (want - this.steer) * (1 - Math.exp(-T.steerRate * dt));
     const press = inp.drift && !this.held;
     this.held = inp.drift;
@@ -114,7 +136,7 @@ export class Kart implements KartVisual {
     if (!inp.drift) { if (this.drift) this.endDrift(true); this.armed = 0; }
     if (!this.air && this.armed > 0 && !this.drift && this.spin <= 0) {
       // The hop decides the direction. A short grace period after landing makes it forgiving on touch.
-      if (Math.abs(this.steer) > 0.22 && this.speed > T.vmax * 0.45) { this.drift = this.steer > 0 ? 1 : -1; this.charge = 0; this.level = 0; this.armed = 0; this.driftT = 0; }
+      if (Math.abs(this.steer) > 0.22 && this.speed > T.vmax * 0.45 && !this.tangleT) { this.drift = this.steer > 0 ? 1 : -1; this.charge = 0; this.level = 0; this.armed = 0; this.driftT = 0; }
       else if (!this.assist) this.armed = Math.max(0, this.armed - dt);   // people may hold SLADD early and steer when the bend comes
     }
     // Slipped the wrong way at the very start: follow the thumb instead of punishing it. In a bend that suits the drift it is only a correction.
@@ -221,6 +243,7 @@ export class Kart implements KartVisual {
   }
 
   private posts(time: number) {
+    if (this.ghostT > 0) return;
     for (const f of this.track.def.features) {
       if (f.kind !== 'post' && f.kind !== 'mover') continue;
       const s = f.u * this.track.length;
@@ -239,14 +262,16 @@ export class Kart implements KartVisual {
   }
   knock(x: number, z: number) { this.kx += x; this.kz += z; const m = Math.hypot(this.kx, this.kz); if (m > 12) { this.kx *= 12 / m; this.kz *= 12 / m; } }
 
-  /** Push away from another kart. Each client moves only the karts it owns. */
-  collide(o: { x: number; y: number; z: number; rush: boolean; speed: number }, mass = 1) {
+  /** Push away from another kart. Each client moves only the karts it owns. True if a ramming went back on the receipt. */
+  collide(o: { x: number; y: number; z: number; rush: boolean; speed: number; spell?: Spell | null }, mass = 1): boolean {
+    if (this.ghostT > 0 || o.spell === 'ghost') return false;
     const dx = this.x - o.x, dz = this.z - o.z, q = Math.hypot(dx, dz), min = T.radius * 1.85;
-    if (q >= min || q < 0.001 || Math.abs(this.y - o.y) > 1.6) return;
+    if (q >= min || q < 0.001 || Math.abs(this.y - o.y) > 1.6) return false;
     const give = mass / (mass + this.own.mass);           // equal carts give way half each
     this.x += dx / q * (min - q) * give; this.z += dz / q * (min - q) * give;
-    if (o.rush && !this.rush) this.hit(); else if (Math.hypot(this.kx, this.kz) < 2) this.events.push('bump');
-    this.knock(dx / q * 7 * give, dz / q * 7 * give);
+    const back = o.rush && this.refund();
+    if (back) { /* already dealt with */ } else if (o.rush && !this.rush) this.hit(); else if (Math.hypot(this.kx, this.kz) < 2) this.events.push('bump');
+    this.knock(dx / q * 7 * give, dz / q * 7 * give); return back;
   }
 
   /** Slipstream: stay close behind somebody for a while and get pulled past. */

@@ -4,7 +4,7 @@ const p = (x: number, z: number, y = 0, extra: Partial<TrackPoint> = {}): TrackP
 
 export const TRACKS: TrackDef[] = [
   { // the whole building: in through the doors, up to the showroom, down to the market hall, out through the racks and the tills
-    id: 'varuhuset', name: 'Hela varuhuset', tagline: 'Två våningar. En utgång. Lycka till.',
+    id: 'varuhuset', name: 'Hela varuhuset', tagline: 'Två våningar, en utgång. Ni skulle bara ha ljus.',
     theme: 'showroom', look: 'store', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 2,
     points: [p(0, 0), p(0, 34), p(0, 102, 8), p(11.2, 135.3, 8), p(43.5, 146.1, 8), p(67.4, 128.9, 8), p(92.6, 116.7, 8), p(123, 130.3, 8), p(147.1, 128.1, 8), p(160, 98, 8), p(139.2, 73.4, 8), p(106, 70, 8),
       p(46, 70, 0), p(31.4, 91.6), p(44, 112.7), p(76.4, 112.4), p(105.4, 100.6), p(116, 72), p(116, 30), p(114.6, -6.8), p(89.8, -21.6), p(64.3, -14.4), p(40.8, -19.5), p(24.7, -43.3), p(9.8, -48.7), p(-1.8, -42.4), p(-6.9, -20.5)],
@@ -19,7 +19,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.17, d: 0.65 }, { u: 0.262, d: -0.65 }, { u: 0.41, d: -0.6 }, { u: 0.65, d: -0.55 }, { u: 0.752, d: 0.4 }, { u: 0.968, d: 0.65 }],
   },
   {
-    id: 'visningsrundan', name: 'Visningsrundan', tagline: 'Följ pilarna. Eller sladda förbi dem.',
+    id: 'visningsrundan', name: 'Visningsrundan', tagline: 'Följ pilarna. Pilarna vet inte heller.',
     theme: 'showroom', difficulty: 1, laps: 3, halfW: 7.5, shoulder: 2.5,
     points: [p(0, 0), p(0, 50), p(6, 95), p(36, 118), p(68, 102), p(80, 68), p(104, 50, 3), p(121, 50, 5), p(140, 60, 5), p(156, 94, 5), p(190, 108, 5),
       p(216, 80, 5), p(212, 32, 5), p(186, 2, 5), p(150, -10, 5), p(120, -33, 5), p(84, -54), p(40, -60), p(8, -40)],
@@ -34,7 +34,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.16, d: -0.7 }, { u: 0.27, d: 0.7 }, { u: 0.39, d: -0.7 }, { u: 0.55, d: 0.75 }, { u: 0.80, d: 0 }, { u: 0.95, d: -0.7 }],
   },
   {
-    id: 'sjalvplocket', name: 'Självplocket', tagline: 'Gång 1 till 42. Se upp för truckarna.',
+    id: 'sjalvplocket', name: 'Självplocket', tagline: 'Gång 1 till 42. Din hylla ligger i gång 43.',
     theme: 'warehouse', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 1.5,
     points: [p(0, 0), p(0, 65), p(2, 118), p(26, 142), p(58, 140), p(80, 116), p(82, 70), p(82, 30), p(82, -10), p(84, -52), p(106, -74),
       p(142, -72), p(162, -48), p(162, 0, 1), p(142, 27, 4), p(112, 31, 7), p(82, 31, 7), p(62, 26, 6), p(48, 6, 3), p(47, -30, 0), p(42, -56), p(23, -69), p(4, -56), p(0, -28)],
@@ -49,7 +49,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.16, d: 0.75 }, { u: 0.35, d: 0.35 }, { u: 0.46, d: -0.75 }, { u: 0.66, d: 0.7 }, { u: 0.80, d: 0 }, { u: 0.92, d: -0.7 }],
   },
   {
-    id: 'kottbullekroken', name: 'Köttbullekröken', tagline: 'Hal sås, vassa svängar, fri påfyllning.',
+    id: 'kottbullekroken', name: 'Köttbullekröken', tagline: 'Hal gräddsås, vassa svängar, tolv till, tack.',
     theme: 'restaurant', difficulty: 2, laps: 3, halfW: 6.8, shoulder: 2,
     points: [p(0, 0), p(0, 42), p(14, 74), p(44, 78), p(62, 52), p(80, 26), p(108, 28), p(120, 58), p(114, 92), p(134, 120), p(168, 114),
       p(182, 84), p(166, 54), p(166, 20), p(186, -10), p(176, -46), p(142, -56), p(110, -36), p(80, -32), p(58, -58), p(28, -66), p(4, -42)],
@@ -65,7 +65,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.14, d: -0.7 }, { u: 0.27, d: 0.7 }, { u: 0.43, d: 0.7 }, { u: 0.60, d: 0.5 }, { u: 0.812, d: 0 }, { u: 0.95, d: -0.65 }],
   },
   {
-    id: 'parkeringskaos', name: 'Parkeringskaos', tagline: 'Dagen före julafton. Isigt. Var står bilen?',
+    id: 'parkeringskaos', name: 'Parkeringskaos', tagline: 'Dagen före julafton. Isigt. Vilken rad stod vi på?',
     theme: 'parking', difficulty: 3, laps: 3, halfW: 9, shoulder: 4,
     points: [p(0, 0), p(0, 70), p(16, 126), p(60, 150), p(106, 136), p(130, 96), p(170, 76), p(218, 92), p(256, 68), p(258, 18), p(222, -10),
       p(166, -6), p(124, -34), p(88, -72), p(40, -80), p(6, -50)],
@@ -80,7 +80,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.17, d: 0.75 }, { u: 0.26, d: -0.75 }, { u: 0.433, d: -0.35 }, { u: 0.55, d: 0.8 }, { u: 0.79, d: 0 }, { u: 0.96, d: 0.7 }],
   },
   {
-    id: 'bollhavet', name: 'Bollhavet', tagline: 'Lilla Kalle väntar på sin mamma i kassan.',
+    id: 'bollhavet', name: 'Bollhavet', tagline: 'Glömda föräldrar hämtas i kassan.',
     theme: 'playland', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 2,
     points: [p(0, 0), p(0, 48, 1), p(12, 88, 4), p(46, 108, 7), p(82, 92, 9), p(98, 54, 9), p(98, 14, 9), p(98, -30, 5), p(122, -62, 2), p(160, -62),
       p(182, -26), p(168, 14), p(136, 32), p(98, 34), p(64, 34), p(48, 10), p(50, -26), p(45, -54), p(25, -68), p(5, -54), p(0, -26)],
@@ -95,7 +95,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.145, d: 0.7 }, { u: 0.245, d: -0.7 }, { u: 0.413, d: 0 }, { u: 0.53, d: -0.6 }, { u: 0.75, d: -0.4 }, { u: 0.955, d: 0.65 }],
   },
   {
-    id: 'vaxthuset', name: 'Växthuset', tagline: 'Rakt fram vid tomaterna. Vattna inte föraren.',
+    id: 'vaxthuset', name: 'Växthuset', tagline: 'Allt lever utom plastväxterna. De frodas.',
     theme: 'garden', difficulty: 1, laps: 3, halfW: 8, shoulder: 2.5,
     points: [p(0, 0), p(0, 55), p(12, 100), p(50, 122), p(92, 112), p(114, 78), p(112, 40), p(130, 8), p(166, -8), p(188, -40), p(172, -76), p(134, -88), p(98, -74), p(68, -58), p(38, -66), p(10, -52)],
     features: [
@@ -109,7 +109,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.13, d: 0.7 }, { u: 0.24, d: 0.6 }, { u: 0.41, d: -0.6 }, { u: 0.58, d: 0.7 }, { u: 0.73, d: 0.65 }, { u: 0.965, d: 0.35 }],
   },
   {
-    id: 'julmarknaden', name: 'Julmarknaden', tagline: 'Morfar Johan bjuder på glögg. Och is.',
+    id: 'julmarknaden', name: 'Julmarknaden', tagline: 'Tomten är ledig. Glöggen jobbar över.',
     theme: 'market', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 2.5,
     points: [p(0, 0), p(0, 60), p(-14, 104), p(-52, 122), p(-88, 100), p(-92, 60), p(-74, 24), p(-86, -10), p(-116, -22), p(-152, -14), p(-182, -42), p(-172, -84), p(-132, -100), p(-96, -84), p(-62, -72), p(-30, -76), p(-6, -54)],
     features: [
@@ -123,7 +123,7 @@ export const TRACKS: TrackDef[] = [
     goods: [{ u: 0.15, d: 0.7 }, { u: 0.27, d: -0.7 }, { u: 0.43, d: -0.6 }, { u: 0.60, d: -0.65 }, { u: 0.74, d: 0.7 }, { u: 0.978, d: -0.35 }],
   },
   {
-    id: 'nattoppet', name: 'Nattöppet', tagline: 'Butiken är stängd. Vem tände alla lampor?',
+    id: 'nattoppet', name: 'Nattöppet', tagline: 'Stängt sedan nio. Vem tände alla lampor?',
     theme: 'night', difficulty: 3, laps: 3, halfW: 7.2, shoulder: 1.8,
     points: [p(0, 0), p(0, 50), p(18, 92), p(60, 104), p(94, 80), p(96, 36), p(82, -4, 3), p(48, -28, 7), p(0, -34, 8), p(-46, -30, 7), p(-84, -10, 3), p(-124, -16), p(-146, -50), p(-128, -90), p(-88, -104), p(-44, -110), p(-10, -98), p(0, -62)],
     features: [

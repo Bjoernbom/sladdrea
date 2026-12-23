@@ -26,8 +26,10 @@ export interface Spawn {
   id: string; type: EntityVisual['type']; owner: string;
   x: number; z: number; h: number; s: number; d: number; target?: string; t?: number;
 }
-const LIFE = { meatball: 6, pillow: 7, vacuum: 14, rug: 45, flatpack: 30 };
-export const HIT_R = { meatball: 1.75, pillow: 1.8, vacuum: 2.1, rug: 1.7, flatpack: 1.9 };
+const LIFE = { meatball: 6, pillow: 7, vacuum: 14, rug: 45, flatpack: 30, ball: 14, gift: 20, ramp: 12 };
+export const HIT_R = { meatball: 1.75, pillow: 1.8, vacuum: 2.1, rug: 1.7, flatpack: 1.9, ball: 1.5, gift: 1.7, ramp: 2.4 };
+/** A gift hurts while it lands. After that anybody may open it. */
+export const GIFT = { land: 0.85, soft: 1.2 };
 
 /** Runs identically on every client from the spawn message; only the victim decides that it was hit. */
 export class Entity implements EntityVisual {
@@ -69,7 +71,8 @@ export class Entity implements EntityVisual {
 
   /** The owner is safe for a moment after throwing. */
   touches(k: { id: string; x: number; y: number; z: number }) {
-    if (k.id === this.owner && this.age < (this.moving ? 0.9 : 1.2)) return false;
+    if (this.type === 'gift' && this.age < (k.id === this.owner ? GIFT.soft : GIFT.land)) return false;
+    if (this.type !== 'ramp' && this.type !== 'gift' && k.id === this.owner && this.age < (this.moving ? 0.9 : 1.2)) return false;
     if (this.type === 'vacuum' && this.target && k.id !== this.target) return false;
     return Math.hypot(k.x - this.x, k.z - this.z) < HIT_R[this.type] && Math.abs(k.y - this.y) < 1.7;
   }

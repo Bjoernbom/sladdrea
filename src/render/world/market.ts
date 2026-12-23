@@ -1,4 +1,4 @@
-/** Morfars julmarknad: blue dusk outside the store, warm stalls, straw goats and a great many small tomtar. */
+/** Julmarknaden: blue dusk outside the store, warm stalls, straw goats and a great many small tomtar. */
 import * as THREE from 'three';
 import { Builder, C, css, Geo, type Spot } from './kit';
 import { along, board, fill, lineRoad, speckle, type Module } from './common';
@@ -8,7 +8,7 @@ import type { Kit, Theme } from './road';
 const RED = 0xb92a2c, PINE = 0x1f6b45, STRAW = 0xe8b84e, GINGER = 0xa8602f, GOLD = 0xffcf7a, GLOW = 0xffb45c, SNOW = 0xf1f5ff, LOG = 0x6e3d2a, COAT = 0x7d8798;
 const BULBS = [0xffd27a, 0xff6a4a, 0x6ff0c6, 0xffe9bd, 0xff9ad0], KNIT = [RED, 0x2f7f72, C.violet, C.mustard, C.tomato], HAT = [0xe0392f, 0xe0392f, 0x2f8f68, 0x8a5ff0];
 const STALLS: [string, 'glogg' | 'bread' | 'light' | 'knit' | 'gift' | 'wreath'][] = [['GLÖGG', 'glogg'], ['VANTAR (VÄNSTER)', 'knit'], ['PEPPARKAKOR', 'bread'], ['LJUS, NÄSTAN RAKA', 'light'], ['OKÄNT INNEHÅLL', 'gift'], ['KRANSAR', 'wreath'],
-  ['SENAP, 14 SORTER', 'glogg'], ['STICKAT AV MORMOR', 'knit'], ['KNÄCK (HÅLL I PLOMBEN)', 'bread'], ['STEARIN PÅ DUK', 'light'], ['BYTESRÄTT: NEJ', 'gift'], ['GRAN PÅ RULLE', 'wreath']];
+  ['SENAP, 14 SORTER', 'glogg'], ['STICKAT I KÖN', 'knit'], ['KNÄCK (HÅLL I PLOMBEN)', 'bread'], ['STEARIN PÅ DUK', 'light'], ['BYTESRÄTT: NEJ', 'gift'], ['GRAN PÅ RULLE', 'wreath']];
 
 export const market: Theme = {
   sky: 0x2a5296, near: 45, far: 225,
@@ -23,7 +23,7 @@ export const market: Theme = {
   edge: C.cream, arrow: 0xffe3b0, curb: [RED, 0xfff4e0],
   wall: { profile: [[0.06, 0], [-0.1, 0.36], [0.1, 0.76], [0.42, 0.84], [0.72, 0.6], [0.74, 0]], colors: [0x2a8054, 0x226f48], seg: 1 }, // one endless fir garland
   slab: LOG, pillar: LOG, slip: 'ice', slow: 'rug', shadow: 0.5,
-  stickers: [[0.02, 'HEJ FRÅN MORFAR'], [0.465, 'TOMTEN SER DIG'], [0.86, 'GRÖTEN ÄR I MÅL']],
+  stickers: [[0.02, 'TOMTEN ÄR LEDIG'], [0.465, 'TOMTEN SER DIG'], [0.86, 'GRÖTEN ÄR I MÅL']],
   lod: 36,
   decorate(k) {
     const { b, a, rnd, track, place } = k, q = track.bounds, mx = (q.minX + q.maxX) / 2, mz = (q.minZ + q.maxZ) / 2;
@@ -111,7 +111,7 @@ export const market: Theme = {
     const firMod = (): Module => ({ w: 3.4, d: 3.4, draw: () => { litFir(1.05); parcel(1.2, 0, 1.3, 0.7, 0.6, RED, GOLD, 0.3); parcel(-1.2, 0, 1.3, 0.55, 0.8, C.violet, C.cream, 0.8); } });
     const lights = (): Module => ({ w: 2.8, d: 2, draw: () => { b.shadow(0, 0, 2.6, 1.8); lantern(-0.6, 0, 1.2); lantern(0.5, 0.2, 0.85, false); } });
     const gifts = (): Module => ({ w: 3.8, d: 2, draw: () => { b.shadow(0, 0, 3.6, 1.8); heap(4, 2.8); parcel(-0.5, 1.02, -0.1, 0.65, 0.5, RED, GOLD, 0.5); parcel(0.55, 1.15, 0, 0.6, 0.45, C.mint, C.cream, 0.2); } });
-    /** Grandfather's sleigh, side on. He sits in it. He has right of way. */
+    /** The sleigh, side on. Its owner has the day off and right of way. */
     const sleigh = (): Module => ({ w: 9.4, d: 3.4, draw: (p: Spot) => {
       b.shadow(0, 0, 9, 3); const f = p.side > 0 ? -1 : 1; // nose in the driving direction
       b.at(0, 0, 0, f > 0 ? 0 : Math.PI, () => {
@@ -122,7 +122,7 @@ export const market: Theme = {
         b.at(0.3, 1.4, 0, Math.PI / 2 - f * 0.95, () => { tomte(b, 0xe0392f, COAT, 10); for (const e of [-0.13, 0.13]) b.tube([0, 1, 2, 3, 4, 5, 6].map(j => [e + Math.sin(j * 1.047) * 0.1, 1.03 + Math.cos(j * 1.047) * 0.1, 0.32]), 0.02, C.mustard, 4); }, 1.55);
       });
       b.pool(0, 2.2, 5, GLOW, 0.7); lantern(-4.1, 1, 0.9); lantern(4.1, 1, 0.9);
-      board(k, 0, 0.35, 1.5, 4.4, 0.7, a.board('MORFARS SLÄDE. RÖR EJ.', C.cream, RED, 512, 82), { frame: LOG });
+      board(k, 0, 0.35, 1.5, 4.4, 0.7, a.board('SLÄDEN VILAR. RÖR EJ.', C.cream, RED, 512, 82), { frame: LOG });
     } });
 
     // Two big things turn slowly in the middle of the field.
@@ -156,7 +156,7 @@ export const market: Theme = {
     if (tree) b.at(tree[0], 0, tree[1], 0, () => { litFir(3.6, 12); for (let i = 0; i < 9; i++) parcel(Math.sin(i * 0.7) * 5.4, 0, Math.cos(i * 0.7) * 5.4, 1.5, 1.2 + (i % 3) * 0.4, KNIT[i % 5], GOLD, i); });
 
     const pole = (x: number, h: number) => { for (let j = 0; j < 7; j++) pipe(b, x, j * h / 7, 0, 0.15, h / 7, j % 2 ? C.cream : RED, 6); bulb(x, h + 0.1, 0, 0.36, GOLD, b, 6); };
-    const sleighs: [number, number][] = [[0.045, 1], [0.44, -1], [0.7, 1]], free = (s: number) => !sleighs.some(w => Math.abs(track.delta(w[0] * track.length + 8, s)) < 10); // nothing in front of grandfather
+    const sleighs: [number, number][] = [[0.045, 1], [0.44, -1], [0.7, 1]], free = (s: number) => !sleighs.some(w => Math.abs(track.delta(w[0] * track.length + 8, s)) < 10); // nothing in front of the sleigh
     // ---- garlands of bulbs on striped poles; the poles claim their ground before the stalls do ----
     along(k, 27, 14, (i, s, hw) => {
       const w = hw + 1.35, f = track.at(s); if (!free(s) || ![-1, 1].every(e => track.clearance(f.x + f.rx * e * w, f.z + f.rz * e * w) > 0.7)) return;
@@ -164,7 +164,7 @@ export const market: Theme = {
       for (const z of [0, i % 2 ? 1 : -1]) { const pts: number[][] = [], sag = z ? 1 : 1.7; for (let j = 0; j <= 16; j++) { const t = j / 8 - 1; pts.push([t * w, 9 - sag * (1 - t * t), z * (1 - t * t) * 1.6]); } b.tube(pts, 0.05, PINE, 3); pts.forEach((p, j) => { if (j && j < 16 && j !== 8) bulb(p[0], p[1] - 0.24, p[2], 0.24, BULBS[(j + i) % 5], b, 5); }); }
       star(0, 6.95 + 0.5, 0, 0.75, i % 2 ? 0xff7a4a : GOLD);
     });
-    along(k, 112, 50, (i, s, hw) => { const w = hw + 1.35, f = track.at(s); for (const e of [-1, 1]) { place.take(f.x + f.rx * e * w, f.z + f.rz * e * w, f.h, 0.4, 0.4, 0.2); pole(e * w, 10.8); } b.tube([[-w, 10.7, 0], [w, 10.7, 0]], 0.06, PINE, 4); board(k, hw * (i % 2 ? 1 : -1) * 0.3, 8.1, 0, 8.6, 1.85, a.board(['MORFARS JULMARKNAD', 'TOMTEN HAR RAST', 'GRÖT ↑ GRANAR ↑ ALLT ↑'][i % 3], RED, C.cream, 512, 110, C.cream), { frame: LOG, two: true, hang: 0.5 }); });
+    along(k, 112, 50, (i, s, hw) => { const w = hw + 1.35, f = track.at(s); for (const e of [-1, 1]) { place.take(f.x + f.rx * e * w, f.z + f.rz * e * w, f.h, 0.4, 0.4, 0.2); pole(e * w, 10.8); } b.tube([[-w, 10.7, 0], [w, 10.7, 0]], 0.06, PINE, 4); board(k, hw * (i % 2 ? 1 : -1) * 0.3, 8.1, 0, 8.6, 1.85, a.board(['STORA LAGOMS JULMARKNAD', 'TOMTEN HAR RAST', 'GRÖT ↑ GRANAR ↑ ALLT ↑'][i % 3], RED, C.cream, 512, 110, C.cream), { frame: LOG, two: true, hang: 0.5 }); });
 
     const order = [stall, stall, firMod, stall, goatMod, stall, stall, lights, stall, ginger, stall, gifts, stall, firMod, stall, lights];
     const turn: Record<string, number> = { '-1': 0, '1': 7 }, todo = [...sleighs];

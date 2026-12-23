@@ -1,27 +1,34 @@
 import { traits } from './sim/stats';
 import * as THREE from 'three';
-import type { CharId, Controls, EntityVisual, GoodId, HudState, ItemId, KartVisual, ResultRow, TrackDef } from './shared/types';
+import type { CharId, Controls, Spell, Tally, EntityVisual, GoodId, HudState, ItemId, KartVisual, ResultRow, TrackDef } from './shared/types';
 import { Kart, T, clamp } from './sim/kart';
 import { Bot } from './sim/bot';
-import { Entity, drawItem, rng, type Spawn } from './sim/items';
+import { Entity, GIFT, drawItem, rng, type Spawn } from './sim/items';
 import { Track, angDiff } from './sim/track';
 import { buildWorld, type WorldView } from './render/world';
 import { createEntityView, createKartView, type KartView } from './render/karts';
 import { Fx } from './render/fx';
-import { GOOD_NAME, ITEM_NAME } from './render/icons';
+import { CHAR_COLOR, GOOD_NAME, ITEM_NAME, SUPER_NAME } from './render/icons';
+import { noTally } from './awards';
+import type { Moment } from './ui/pa';
 import { audio } from './audio/audio';
 
 export interface GridEntry { id: string; name: string; char: CharId; bot: boolean }
 export interface RaceHooks {
   send(msg: any, fast?: boolean): void;
-  finished(rows: Omit<ResultRow, 'gained' | 'points'>[]): void;  // host/solo only
+  finished(rows: Omit<ResultRow, 'gained' | 'points'>[], tally: Record<string, Tally>): void;  // host/solo only
   banner(text: string, tone?: 'good' | 'bad' | 'info'): void;
   feed(text: string): void;
   countdown(n: 3 | 2 | 1 | 0): void;
+  pa(moment: Moment, name?: string): void;   // the store loudspeaker
 }
 const DT = 1 / 60, DELAY = 0.13, SEND = 1 / 15;
 const GOODS: GoodId[] = ['lamp', 'plant', 'chair', 'pillow', 'sofa', 'bed', 'table', 'shelf'];
 const ITEMS: ItemId[] = ['coffee', 'coffee3', 'meatball', 'pillow', 'vacuum', 'rug', 'flatpack', 'bubble', 'lamp', 'rush'];
+const SPELLS: Spell[] = ['tangle', 'wobble', 'receipt', 'ghost', 'notice'];
+const THINGS: EntityVisual['type'][] = ['meatball', 'pillow', 'vacuum', 'rug', 'flatpack', 'ball', 'gift', 'ramp'];
+/** How many metres away the tricks reach, and how long they last. */
+const REACH = { garn: 60, semester: 35, motion: 28 }, LAST = { tangle: 2.2, wobble: 3, notice: 3.5, receipt: 14, ghost: 5 };
 const COLS = [-0.6, -0.2, 0.2, 0.6];
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
@@ -32,7 +39,7 @@ interface Runner {
   snaps: Snap[]; vis: KartVisual; view: KartView;
   px: number; py: number; pz: number; ph: number;    // previous step, for render interpolation
   dist: number; s: number; d: number; fin: number | null; gone: boolean;
-  round: number; got: Set<GoodId>; last: string | null; spot: number; // spot = where the last list was completed
+  round: number; got: Set<GoodId>; last: string | null; tricks: number; trickT: number; receipt: number; tally: Tally; was: { spin: boolean; level: number; boost: number; low: number }; spot: number; // spot = where the last list was completed
 }
 
 export class Race {
@@ -45,7 +52,7 @@ export class Race {
   over = false;
   private me: Runner;
   private boxes: number[]; private ents = new Map<string, { e: Entity; view: ReturnType<typeof createEntityView> }>();
-  private acc = 0; private sendT = 0; private nextId = 0; private count = 4; private itemHeld = false;
+  private acc = 0; private sendT = 0; private nextId = 0; private count = 4; private itemHeld = false; private trickHeld = false;
   private cam = { h: 0, x: 0, y: 0, z: 0, shake: 0, kick: 0 };
   private rnd: () => number; private firstFin: number | null = null; private reported = false;
   private flash = 0; private wrongT = 0; private lastLap = 0;
@@ -65,7 +72,7 @@ export class Race {
       view.setLabel(g.id === meId || g.bot ? null : g.name); this.scene.add(view.root);
       const vis = this.copy(k);
       this.runners.push({ ...g, kart: own ? k : null, brain: own ? new Bot(k, g.bot ? 0.45 + 0.5 * this.rnd() : 0.8, this.rnd) : null, snaps: [], vis, view,
-        px: k.x, py: k.y, pz: k.z, ph: k.h, dist: k.dist, s: k.s, d: k.d, fin: null, gone: false, round: 0, got: new Set(), last: null, spot: -1 });
+        px: k.x, py: k.y, pz: k.z, ph: k.h, dist: k.dist, s: k.s, d: k.d, fin: null, gone: false, round: 0, got: new Set(), last: null, spot: -1, tricks: 0, trickT: 0, receipt: 0, tally: noTally(), was: { spin: false, level: 0, boost: 0, low: 0 } });
     });
     this.me = this.runners.find(r => r.id === meId)!;
     this.world.setBoxes(this.boxes.map(() => true)); this.showGoods();
@@ -74,10 +81,10 @@ export class Race {
   }
 
   private copy(k: KartVisual): KartVisual {
-    return { id: k.id, x: k.x, y: k.y, z: k.z, h: k.h, speed: k.speed, steer: k.steer, drift: k.drift, level: k.level, air: k.air, slope: k.slope, spin: k.spin, boost: k.boost, shield: k.shield, rush: k.rush, trick: k.trick, slowed: k.slowed, trip: k.trip, goods: k.goods, item: k.item };
+    return { id: k.id, x: k.x, y: k.y, z: k.z, h: k.h, speed: k.speed, steer: k.steer, drift: k.drift, level: k.level, air: k.air, slope: k.slope, spin: k.spin, boost: k.boost, shield: k.shield, rush: k.rush, trick: k.trick, slowed: k.slowed, trip: k.trip, goods: k.goods, item: k.item, charged: k.charged, spell: k.spell };
   }
   /** More shopping lists than this nobody can have completed yet, however fast. Counted by the clock, since positions may be missing after a lost connection. */
-  private maxLists() { return Math.floor(Math.min(this.def.laps + 0.1, this.time * 40 / this.track.length + 1) * this.def.goods.length / 3); }
+  private maxLists(r: Runner) { const n = Math.min(this.def.laps + 0.1, this.time * 40 / this.track.length + 1) * this.def.goods.length; return r.char === 'projekt' ? Math.floor(n / 2) + 1 : Math.floor(n / 3); }   // one trick fetches things by itself
   private listFor(round: number): GoodId[] {
     const r = rng(this.seed + round * 101), pool = [...GOODS], out: GoodId[] = [];
     while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -92,6 +99,8 @@ export class Race {
 
   // ---------------------------------------------------------------- messages
   receive(from: string, m: any, fromHost: boolean) {
+    if (m.rs !== undefined && m.rs !== this.seed) return;   // kept back by a dead connection, from a race that is over
+    const age = num(m.at) ? Math.max(0, this.time - m.at) : 0, late = age > 1.5;   // old tricks are counted but no longer strike
     const allowed = (id: unknown) => { const r = this.runners.find(q => q.id === id); return r && !r.kart && (r.id === from || (r.bot && fromHost)) ? r : null; };
     if (m.t === 'k' && num(m.at) && Array.isArray(m.k)) {
       for (const a of m.k.slice(0, 8)) {
@@ -100,16 +109,18 @@ export class Race {
         const last = r.snaps[r.snaps.length - 1]; if (last && m.at <= last.t) continue;
         const f = a[9] | 0;
         r.snaps.push({ id: r.id, t: m.at, x: a[1], y: a[2], z: a[3], h: a[4], speed: a[5], steer: a[6], drift: Math.sign(a[7]) as -1 | 0 | 1, level: clamp(a[8] | 0, 0, 3) as 0 | 1 | 2 | 3,
-          air: !!(f & 1), shield: !!(f & 2), rush: !!(f & 4), trick: !!(f & 8), slowed: !!(f & 16), trip: !!(f & 32), spin: a[10], boost: a[11], dist: a[12], slope: num(a[15]) ? a[15] : 0,
+          air: !!(f & 1), shield: !!(f & 2), rush: !!(f & 4), trick: !!(f & 8), slowed: !!(f & 16), trip: !!(f & 32), charged: !!(f & 64), spell: SPELLS[a[16]] ?? null, spin: a[10], boost: a[11], dist: a[12], slope: num(a[15]) ? a[15] : 0,
           goods: String(a[13] ?? '').slice(0, 3).split('').map(c => GOODS[+c]).filter(Boolean), item: ITEMS[a[14]] ?? null });
         if (r.snaps.length > 12) r.snaps.shift();
       }
-    } else if (m.t === 'spawn' && m.sp && ['x', 'z', 'h', 's', 'd'].every(k => num(m.sp[k])) && ['x', 'z'].every(k => Math.abs(m.sp[k]) < 5000) && Math.abs(m.sp.d) < 40 && ['meatball', 'pillow', 'vacuum', 'rug', 'flatpack'].includes(m.sp.type)) {
-      if (allowed(m.sp.owner) && this.ents.size < 60) this.addEntity({ ...m.sp, id: String(m.sp.id).slice(0, 40), s: ((m.sp.s % this.track.length) + this.track.length) % this.track.length });
+    } else if (m.t === 'spawn' && m.sp && ['x', 'z', 'h', 's', 'd'].every(k => num(m.sp[k])) && ['x', 'z'].every(k => Math.abs(m.sp[k]) < 5000) && Math.abs(m.sp.d) < 40 && THINGS.includes(m.sp.type)) {
+      if (allowed(m.sp.owner) && this.ents.size < 90) this.addEntity({ ...m.sp, id: String(m.sp.id).slice(0, 40), s: ((m.sp.s % this.track.length) + this.track.length) % this.track.length });
     } else if (m.t === 'gone') this.removeEntity(String(m.id), true);
     else if (m.t === 'box' && num(m.i) && m.i in this.boxes) this.boxes[m.i] = this.time + 4;
-    else if (m.t === 'list' && num(m.n)) { const r = allowed(m.id); if (r && r.fin === null && m.n === Math.floor(m.n) && m.n > r.round && m.n <= this.maxLists()) r.round = m.n; }
-    else if (m.t === 'dark') { const r = allowed(m.id); if (r) this.lightsOut(r); }
+    else if (m.t === 'list' && num(m.n)) { const r = allowed(m.id); if (r && r.fin === null && m.n === Math.floor(m.n) && m.n > r.round && m.n <= this.maxLists(r)) r.round = m.n; }
+    else if (m.t === 'dark') { const r = allowed(m.id); if (r && !late) this.lightsOut(r); }
+    else if (m.t === 'super' && Array.isArray(m.to)) { const r = allowed(m.id); if (r && r.fin === null && r.tricks < r.round) this.cast(r, m.to.slice(0, 8).map(String), age); }
+    else if (m.t === 'refund') { const r = allowed(m.id), o = this.runners.find(q => q.id === m.to); if (r && o && r.receipt > this.time - age - 1) { r.receipt = 0; if (!late) this.refunded(r, o); } }
     else if (m.t === 'hit') { const v = allowed(m.id), o = this.runners.find(r => r.id === m.by); if (v) this.report(v, o, m.what); }
     else if (m.t === 'fin' && num(m.time)) { const r = allowed(m.id); if (r && r.fin === null && (!this.host || this.plausible(r, m.time))) { r.fin = m.time; this.firstFin ??= this.time; this.hooks.feed(`${r.name} är i mål!`); } }
   }
@@ -127,8 +138,9 @@ export class Race {
     return ms > 0 && ms < this.time * 1000 + 4000 && !!last && ms > last.t * 1000 - 4000 && last.dist + Math.max(0, ms / 1000 - last.t) * 45 > this.def.laps * this.track.length - 90;
   }
   private report(v: Runner, o: Runner | undefined, what: unknown) {
-    if (!ITEMS.includes(what as ItemId)) return;
-    const n = ITEM_NAME[what as ItemId];
+    if (what === 'receipt') { if (o && o !== v) o.tally.hits++; return; }   // everybody has already heard about it
+    const n = what === 'gift' ? 'KLAPP' : ITEM_NAME[what as ItemId]; if (!n || (what !== 'gift' && !ITEMS.includes(what as ItemId))) return;
+    if (o && o !== v) o.tally.hits++;
     if (!o || o === v) this.hooks.feed(`${v.name} gick på sin egen ${n}`);
     else { this.hooks.feed(`${o.name} träffade ${v.name}`); if (o === this.me) this.hooks.banner('FULLTRÄFF!', 'good'); }
   }
@@ -167,9 +179,87 @@ export class Race {
     else if (it === 'rug') { spawn('rug', -2.6); sfx('throw'); }
     else if (it === 'flatpack') { spawn('flatpack', -3); sfx('break'); }
     else if (it === 'bubble') { k.shield = true; sfx('use'); }
-    else if (it === 'lamp') { this.lightsOut(r); this.hooks.send({ t: 'dark', id: r.id }); }
+    else if (it === 'lamp') { this.lightsOut(r); this.hooks.send({ t: 'dark', id: r.id, at: this.time }); }
     else { k.rushT = 6; k.dark = 0; sfx('list'); }
     if (--k.itemCount <= 0) { k.item = null; k.itemCount = 0; }
+  }
+
+  // ---------------------------------------------------------------- super tricks
+  private spawnAt(r: Runner, type: EntityVisual['type'], s: number, d: number) {
+    const L = this.track.length; s = ((s % L) + L) % L; const p = this.track.pos(s, d);
+    const sp: Spawn = { id: `${r.id}:${this.nextId++}`, type, owner: r.id, x: p.x, z: p.z, h: p.h, s, d, t: this.time };
+    this.addEntity(sp); this.hooks.send({ t: 'spawn', sp });
+  }
+  /** Whoever a trick is aimed at. Chosen by the one who uses it, so that every phone agrees. */
+  private aim(r: Runner): string[] {
+    const others = this.runners.filter(q => q !== r && !q.gone && q.fin === null), gap = (q: Runner) => q.dist - r.dist;
+    const near = (m: number) => others.filter(q => Math.abs(gap(q)) < m);
+    if (r.char === 'garn') { const back = near(REACH.garn).filter(q => gap(q) < 0); return (back.length ? back : near(REACH.garn)).map(q => q.id); }   // nobody behind: throw it forwards
+    if (r.char === 'semester') return near(REACH.semester).map(q => q.id);
+    if (r.char === 'motion') return near(REACH.motion).filter(q => gap(q) < 0).map(q => q.id);
+    if (r.char === 'tonaring') return others.sort((a, b) => b.dist - a.dist).slice(0, 1).map(q => q.id);
+    return [];
+  }
+  /** Test only: tell the others that a list is done, so that the trick is accepted. */
+  freeTrick() { this.hooks.send({ t: 'list', id: this.me.id, n: this.me.round }); this.showGoods(); }
+  private useSuper(r: Runner) {
+    const k = r.kart!; if (!k.charged || k.spin > 0 || r.fin !== null) return;
+    k.charged = false; const to = this.aim(r), w = this.track.at(k.s).w;
+    this.hooks.send({ t: 'super', id: r.id, to, at: this.time }); this.cast(r, to);
+    if (r.char === 'rymling') for (let i = 0; i < 8; i++) this.spawnAt(r, 'ball', k.s - 4 - (i % 3) * 3.5 - this.rnd() * 2, (-0.88 + i * 0.25) * w);
+    else if (r.char === 'inredare') for (const d of [-0.62, 0, 0.62]) this.spawnAt(r, 'flatpack', k.s - 4, d * w);
+    else if (r.char === 'skruv') this.spawnAt(r, 'ramp', k.s + 13, clamp(k.d, -w + 2, w - 2));
+    else if (r.char === 'tomte') {
+      // Where the leader will be when they land, or the one closest behind when that is us. The last three are for whoever comes next.
+      const on = this.ranking().filter(q => q.fin === null), aim = on[0] === r ? on[1] : on[0], v = aim ? (aim.kart ?? aim.vis).speed : 0, from = aim ? aim.s : k.s - 40;
+      for (let i = 0; i < 9; i++) this.spawnAt(r, 'gift', from + v * [0.95, 1.15, 1.6][Math.floor(i / 3)] + this.rnd() * 2, (-0.62 + (i % 3) * 0.62 + (this.rnd() - 0.5) * 0.2) * w);
+    }
+    else if (r.char === 'projekt') { const next = this.listFor(r.round).find(g => !r.got.has(g)); if (next) this.collect(r, next, -1); k.addBoost(1.6); }
+    else if (r.char === 'genvag') { k.ghostT = LAST.ghost; k.tangleT = k.wobbleT = k.noticeT = 0; k.addBoost(1); }
+    else if (r.char === 'bulle') { k.shield = true; k.addBoost(1.3); k.tangleT = k.wobbleT = k.noticeT = 0; }
+    else if (r.char === 'kvitto') { k.receiptT = LAST.receipt; k.addBoost(1); }
+    else if (r.char === 'motion') k.addBoost(2);
+    else k.addBoost(1.1);   // those that only bother others: never quite wasted, even with nobody near
+    if (r.char === 'rymling' || r.char === 'inredare') k.addBoost(1.1);
+  }
+  /** Seen by everybody. Each phone does it to the carts it drives. */
+  private cast(r: Runner, to: string[], age = 0) {
+    r.tricks++; const v = r.vis, mine = r === this.me, near = Math.hypot(v.x - this.me.vis.x, v.z - this.me.vis.z) < 60;
+    if (r.char === 'kvitto') r.receipt = this.time - age + LAST.receipt;
+    if (age > 1.5) return;
+    this.fx.burst('super', v.x, v.y + 1.2, v.z, CHAR_COLOR[r.char]);
+    const extra = ({ rymling: 'balls', garn: 'yarn', semester: 'notes', tomte: 'gift' } as const)[r.char as 'garn']; if (extra) this.fx.burst(extra, v.x, v.y + 1.4, v.z);
+    if (mine || near) audio.sfx(({ garn: 'yarn', semester: 'song', kvitto: 'receipt', tomte: 'gift' } as const)[r.char as 'garn'] ?? 'super', mine ? undefined : { vol: 0.5 });
+    if (!mine) this.hooks.feed(`${r.name}: ${SUPER_NAME[r.char]}`); if (mine) { this.hooks.banner(`${SUPER_NAME[r.char]}!`, 'good'); navigator.vibrate?.([30, 40, 60]); }
+    for (const q of this.runners) {
+      const k = q.kart; if (!k || q === r || q.fin !== null || !to.includes(q.id)) continue;
+      if (r.char === 'motion') { k.addBoost(1.2); if (q === this.me) this.hooks.banner('HÄNG PÅ!', 'good'); continue; }
+      const kind = ({ garn: 'tangle', semester: 'wobble', tonaring: 'notice' } as Partial<Record<CharId, 'tangle' | 'wobble' | 'notice'>>)[r.char]; if (!kind) continue;
+      if (k.refund()) { this.giveBack(q, r); continue; }
+      if (k.curse(kind, LAST[kind]) && q === this.me) { audio.sfx(kind === 'notice' ? 'notice' : 'hit'); this.hooks.banner({ tangle: 'INTRASSLAD!', wobble: 'ALLSÅNG!', notice: 'DU HAR EN NOTIS' }[kind], 'bad'); }
+    }
+  }
+  private giveBack(v: Runner, o: Runner) { v.receipt = 0; this.hooks.send({ t: 'refund', id: v.id, to: o.id, at: this.time }); this.refunded(v, o); }
+  private refunded(v: Runner, o: Runner) {
+    this.hooks.feed(`${v.name} lämnade tillbaka den till ${o.name}`);
+    if (v === this.me) this.hooks.banner('ÖPPET KÖP!', 'good');
+    if (o.kart && o.fin === null && o.kart.hit()) { v.tally.hits++; this.hooks.send({ t: 'hit', id: o.id, by: v.id, what: 'receipt' }); if (o === this.me) this.hooks.banner('RETUR TILL AVSÄNDAREN', 'bad'); }
+  }
+  /** Something from the list lands in the cart. spot = which pickup place it came from, -1 = none. */
+  private collect(r: Runner, good: GoodId, spot: number) {
+    const k = r.kart!, mine = r === this.me;
+    r.got.add(good); k.goods = [...r.got]; k.addBoost(k.own.goods);
+    if (r.got.size === 3) {
+      r.got.clear(); r.round++; r.spot = spot; r.trickT = 1 + this.rnd() * 5; this.hooks.send({ t: 'list', id: r.id, n: r.round });
+      if (k.charged) k.rushT = Math.max(k.rushT, 2.8); else k.addBoost(1.2);   // a trick already waiting: a rush instead
+      if (spot >= 0 || r.char !== 'projekt') k.charged = true;   // a list that the trick itself finished does not pay for the next trick
+      if (mine) { audio.sfx('list'); audio.sfx('ready'); this.hooks.banner('LISTAN KLAR! +1 POÄNG', 'good'); this.fx.burst('confetti', k.x, k.y + 1.5, k.z); this.hooks.pa('list', r.name); }
+    } else if (mine) audio.sfx('good');
+    if (mine) { this.fx.burst('pickup', k.x, k.y + 1, k.z); this.showGoods(); }
+  }
+  private giveItem(r: Runner) {
+    const k = r.kart!, it = drawItem(this.place(r), this.runners.length, this.rnd());
+    k.item = it; k.itemCount = it === 'coffee3' ? 3 : 1; k.roulette = k.own.open; if (r === this.me) audio.sfx('roulette'); if (r.brain) r.brain.itemT = 2 + this.rnd() * 5;
   }
 
   private interact(r: Runner) {
@@ -182,7 +272,7 @@ export class Race {
         this.boxes[id] = this.time + 4; this.hooks.send({ t: 'box', i: id });
         const p = this.track.pos(s, c * w); this.fx.burst('box', p.x, p.y + 1, p.z);
         if (mine) audio.sfx('box');
-        if (!k.item) { const it = drawItem(this.place(r), this.runners.length, this.rnd()); k.item = it; k.itemCount = it === 'coffee3' ? 3 : 1; k.roulette = k.own.open; if (mine) audio.sfx('roulette'); if (r.brain) r.brain.itemT = 2 + this.rnd() * 5; }
+        if (!k.item) this.giveItem(r);
       });
     });
     const list = this.listFor(r.round);
@@ -191,12 +281,16 @@ export class Race {
       if (!near) { if (r.spot === i) r.spot = -1; return; }
       if (r.spot === i || r.got.has(good)) return;
       const d = g.d * this.track.at(s).w; if (Math.abs(k.d - d) > 1.9) return;
-      r.got.add(good); k.goods = [...r.got]; k.addBoost(k.own.goods);
-      if (r.got.size === 3) { r.got.clear(); r.round++; r.spot = i; this.hooks.send({ t: 'list', id: r.id, n: r.round }); k.rushT = Math.max(k.rushT, 2.8); if (mine) { audio.sfx('list'); this.hooks.banner('LISTAN KLAR! +1 POÄNG', 'good'); this.fx.burst('confetti', k.x, k.y + 1.5, k.z); } }
-      else if (mine) audio.sfx('good');
-      if (mine) { this.fx.burst('pickup', k.x, k.y + 1, k.z); this.showGoods(); }
+      this.collect(r, good, i);
     });
     for (const [id, { e }] of this.ents) if (e.touches(k)) {
+      const drop = () => { this.removeEntity(id, true); this.hooks.send({ t: 'gone', id }); };
+      if (e.type === 'ramp') { if (k.launch() && mine) audio.sfx('trick'); continue; }
+      if (e.type === 'gift' && e.age > GIFT.soft) { if (!k.item) { drop(); this.fx.burst('gift', e.x, e.y + 1, e.z); this.giveItem(r); } continue; }
+      if (k.ghostT > 0) continue;
+      const from = this.runners.find(q => q.id === e.owner);
+      if (from && from !== r && k.refund()) { drop(); this.giveBack(r, from); continue; }
+      if (e.type === 'ball') { drop(); if (!k.rush && !k.shield) { k.speed *= 0.62; k.knock((k.x - e.x) * 3, (k.z - e.z) * 3); k.events.push('bump'); } continue; }
       const had = k.shield, spun = k.hit();
       if (!spun && !had && !k.rush && e.type !== 'flatpack' && k.immune > 0) continue;
       this.removeEntity(id, true); this.hooks.send({ t: 'gone', id });
@@ -216,12 +310,13 @@ export class Race {
     for (const e of k.events) {
       if (e === 'spin') this.fx.burst('hit', k.x, k.y + 1, k.z);   // Fx.kart draws boost and landing itself
       if (!mine) continue;
-      if (e === 'spin') { audio.sfx('hit'); this.cam.shake = 0.6; navigator.vibrate?.(120); }
+      if (e === 'receipt') audio.sfx('receipt');
+      else if (e === 'spin') { this.hooks.pa('crash', r.name); audio.sfx('hit'); this.cam.shake = 0.6; navigator.vibrate?.(120); }
       else if (e === 'bump') { audio.sfx('bump'); this.cam.shake = Math.max(this.cam.shake, 0.2); }
       else if (e === 'boost') { audio.sfx('boost'); this.cam.kick = 1; }
       else if (e === 'stumble') { audio.sfx('bump'); this.hooks.banner('HICK!', 'info'); }
       else if (e === 'draft') this.hooks.banner('DRAGSUG!', 'info');
-      else if (e === 'lap') { if (k.lap > this.lastLap && k.lap < this.def.laps) { this.lastLap = k.lap; const last = k.lap === this.def.laps - 1; audio.sfx(last ? 'finallap' : 'lap'); this.hooks.banner(last ? 'SISTA VARVET!' : `VARV ${k.lap + 1}`, 'info'); if (last) audio.tempo(1.13); } }
+      else if (e === 'lap') { if (k.lap > this.lastLap && k.lap < this.def.laps) { this.lastLap = k.lap; const last = k.lap === this.def.laps - 1; audio.sfx(last ? 'finallap' : 'lap'); this.hooks.pa(last ? 'lastlap' : 'midrace', this.ranking()[0]?.name); this.hooks.banner(last ? 'SISTA VARVET!' : `VARV ${k.lap + 1}`, 'info'); if (last) audio.tempo(1.13); } }
       else if (e !== 'pad') { audio.sfx(e); if (e.startsWith('charge')) navigator.vibrate?.(12); }
     }
     k.events = [];
@@ -233,7 +328,7 @@ export class Race {
     const t = this.time, hum = Math.max(...this.runners.filter(r => !r.bot && !r.gone && r.fin === null).map(r => r.dist), -1e9);
     for (const { e } of this.ents.values()) e.step(DT, id => this.find(id));
     for (const [id, q] of this.ents) if (q.e.dead) this.removeEntity(id, false);
-    const danger = [...this.ents.values()].filter(q => !q.e.moving).map(q => q.e);
+    const danger = [...this.ents.values()].filter(q => !q.e.moving && q.e.type !== 'ramp' && !(q.e.type === 'gift' && q.e.age > GIFT.soft)).map(q => q.e);
     for (const r of this.runners) {
       const k = r.kart; if (!k) continue;
       r.px = k.x; r.py = k.y; r.pz = k.z; r.ph = k.h;
@@ -243,12 +338,30 @@ export class Race {
       k.step(c, DT, t);
       if (k.roulette > 0) { k.roulette -= DT; if (k.roulette <= 0 && r === this.me) audio.sfx('gotitem'); }
       if (auto && k.item && k.roulette <= 0 && (r.brain!.itemT -= DT) < 0 && r.fin === null) { this.useItem(r); r.brain!.itemT = 1.5 + this.rnd() * 3; }
-      for (const o of this.runners) if (o !== r && !o.gone) k.collide(o.kart ?? o.vis, traits(o.char).mass);
+      if (auto && k.charged && r.fin === null && (r.trickT -= DT) < 0) this.useSuper(r);
+      for (const o of this.runners) if (o !== r && !o.gone && k.collide(o.kart ?? o.vis, traits(o.char).mass)) this.giveBack(r, o);
       k.draft(this.runners.filter(o => o !== r && !o.gone).map(o => o.kart ?? o.vis), DT);
       if (r.fin === null) this.interact(r);
       r.dist = k.dist; r.s = k.s; r.d = k.d;
       if (r.fin === null && k.dist >= this.def.laps * this.track.length) this.finish(r);
       this.events(r);
+    }
+    if (this.host) this.takeNotes();
+  }
+  /** Notes for the prizes. Taken from what everybody can see, so phones and computers are judged alike. */
+  private takeNotes() {
+    const lap = this.track.length;
+    // Of the others only what they have said lately counts: an old picture would go on flying for as long as they are away.
+    const seen = (r: Runner) => { if (r.kart) return r.kart; const q = r.snaps[r.snaps.length - 1]; return q && this.time - q.t < 0.5 ? q : null; };
+    const racing = this.runners.filter(r => !r.gone && r.fin === null), all = racing.every(seen), done = this.runners.filter(r => !r.gone).length - racing.length;
+    for (const r of racing) {
+      const v = seen(r), t = r.tally, w = r.was; if (!v) continue;
+      const spin = v.spin > 0, at = ((v.dist % lap) + lap) % lap;
+      if (spin && !w.spin) t.spin++; w.spin = spin;
+      if (w.level === 3 && v.level === 0 && v.boost > w.boost) t.drift++; w.level = v.level; w.boost = v.boost;   // one that ended in a wall gave no boost
+      if (v.air) t.air += DT; if (v.slowed) t.slow += DT;
+      if (v.speed > 4 && Math.abs(angDiff(v.h, this.track.at(at).h)) > 2) t.wrong += DT;
+      if (all && v.dist > lap * 0.5) w.low = Math.max(w.low, done + 1 + racing.filter(o => seen(o)!.dist > v.dist).length);
     }
   }
   private finish(r: Runner) {
@@ -257,7 +370,7 @@ export class Race {
     if (!r.bot) this.firstFin ??= this.time;
     if (r !== this.me) return;
     const p = this.place(r); r.kart!.dark = 0; audio.sfx('finish'); audio.tempo(1); this.fx.burst('confetti', r.kart!.x, r.kart!.y + 2, r.kart!.z);
-    this.hooks.banner(p === 1 ? 'FÖRST I KASSAN!' : `${p}:A I KASSAN`, p <= 3 ? 'good' : 'info');
+    this.hooks.pa('finish', r.name); this.hooks.banner(p === 1 ? 'FÖRST I KASSAN!' : `${p}:A I KASSAN`, p <= 3 ? 'good' : 'info');
   }
   /** Without a connection the host cannot know who has finished. */
   holdUntil = 0;
@@ -269,7 +382,9 @@ export class Race {
     this.over = true;
     const goal = this.def.laps * this.track.length;
     for (const r of this.runners) if (r.bot && r.fin === null) r.fin = Math.round((this.time + (goal - r.dist) / 21) * 1000); // still on the way: estimate
-    this.hooks.finished(this.ranking().map((r, i) => ({ id: r.id, name: r.name, char: r.char, bot: r.bot, place: i + 1, time: r.fin, lists: r.round })));
+    const order = this.ranking(), tally: Record<string, Tally> = {};
+    order.forEach((r, i) => { tally[r.id] = { ...r.tally, lists: r.round, climb: Math.max(0, r.was.low - i - 1) }; });
+    this.hooks.finished(order.map((r, i) => ({ id: r.id, name: r.name, char: r.char, bot: r.bot, place: i + 1, time: r.fin, lists: r.round })), tally);
   }
 
   /** time = race clock in seconds (negative before the start). */
@@ -277,7 +392,7 @@ export class Race {
     const n = Math.ceil(-time);
     if (time < 0 && n <= 3 && n < this.count) { this.count = n; this.hooks.countdown(n as 1 | 2 | 3); audio.sfx('count'); }
     if (time >= 0 && this.count > 0) {
-      this.count = 0; this.hooks.countdown(0); audio.sfx('go');
+      this.count = 0; this.hooks.countdown(0); audio.sfx('go'); setTimeout(() => { if (!this.over) this.hooks.pa('start'); }, 1500);
       if (this.held > 0.08 && this.held < 0.95) { this.me.kart!.addBoost(this.me.kart!.own.start); this.hooks.banner('RIVSTART!', 'good'); }
     }
     if (time - this.time > 0.5 && this.time > -90 && time > 0) this.catchUp(time);
@@ -286,6 +401,8 @@ export class Race {
     if (time >= 0) {
       if (inp.item && !this.itemHeld && this.me.fin === null) this.useItem(this.me);
       this.itemHeld = inp.item;
+      if (inp.trick && !this.trickHeld) this.useSuper(this.me);
+      this.trickHeld = inp.trick;
       this.acc = Math.min(0.2, this.acc + dt);
       while (this.acc >= DT) { this.acc -= DT; this.step(inp); }
       this.checkOver();
@@ -298,7 +415,7 @@ export class Race {
   catchUp(time: number) {
     if (this.host && this.time > 0 && time - this.time > 2) this.holdUntil = Math.max(this.holdUntil, performance.now() + 4000); // somebody may have finished meanwhile
     const from = Math.max(0, this.time, time - 60); let n = Math.floor((time - from) / DT);
-    for (let t = from; n-- > 0; ) { t += DT; this.time = t; this.step({ steer: 0, drift: false, brake: this.me.kart!.speed > 0.5, item: false }); }
+    for (let t = from; n-- > 0; ) { t += DT; this.time = t; this.step({ steer: 0, drift: false, brake: this.me.kart!.speed > 0.5, item: false, trick: false }); }
     this.time = Math.max(this.time, time); this.acc = 0; this.checkOver();
     if (this.count > 0 && time >= 0) this.count = 0;
     this.sendState();
@@ -307,8 +424,8 @@ export class Race {
   private sendState() {
     const r2 = (v: number) => Math.round(v * 100) / 100, k: any[] = [];
     for (const r of this.runners) if (r.kart) {
-      const q = r.kart, f = +q.air | +q.shield << 1 | +q.rush << 2 | +q.trick << 3 | +q.slowed << 4 | +q.trip << 5;
-      k.push([r.id, r2(q.x), r2(q.y), r2(q.z), r2(q.h % (Math.PI * 2)), r2(q.speed), r2(q.steer), q.drift, q.level, f, r2(q.spin), r2(q.boost), r2(q.dist), q.goods.map(g => GOODS.indexOf(g)).join(''), q.item && q.roulette <= 0 ? ITEMS.indexOf(q.item) : -1, r2(q.slope)]);
+      const q = r.kart, f = +q.air | +q.shield << 1 | +q.rush << 2 | +q.trick << 3 | +q.slowed << 4 | +q.trip << 5 | +q.charged << 6;
+      k.push([r.id, r2(q.x), r2(q.y), r2(q.z), r2(q.h % (Math.PI * 2)), r2(q.speed), r2(q.steer), q.drift, q.level, f, r2(q.spin), r2(q.boost), r2(q.dist), q.goods.map(g => GOODS.indexOf(g)).join(''), q.item && q.roulette <= 0 ? ITEMS.indexOf(q.item) : -1, r2(q.slope), q.spell ? SPELLS.indexOf(q.spell) : -1]);
     }
     this.hooks.send({ t: 'k', at: Math.round(this.time * 1000) / 1000, k }, true);
   }
@@ -387,6 +504,7 @@ export class Race {
       timeMs: Math.max(0, r.fin ?? this.time * 1000), item: k.item, itemCount: k.itemCount, rolling: k.roulette > 0,
       driftLevel: k.level, driftCharge: k.drift ? (k.level === 3 ? 1 : clamp((k.charge - lv[k.level]) / (lv[k.level + 1] - lv[k.level]), 0, 1)) : 0,
       list: list.map(good => ({ good, got: r.got.has(good) })), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
+      charged: k.charged && r.fin === null ? r.char : null, notice: clamp(k.noticeT / 0.4, 0, 1),
       map: this.runners.filter(q => !q.gone).map(q => ({ id: q.id, u: q.s / this.track.length, x: q.vis.x, z: q.vis.z, char: q.char, me: q === r })),
     };
   }
