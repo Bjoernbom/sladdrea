@@ -85,9 +85,8 @@ export const PA: Record<Moment, readonly string[]> = {
 };
 
 const GAP = 12_000;       // ms between announcements, start and finish excepted
-const GUARD = 14_000;     // some browsers never report that a voice has finished
 const used: Partial<Record<Moment, number[]>> = {};
-let last = -Infinity, watch: ReturnType<typeof setInterval> | undefined;
+let last = -Infinity;
 
 const clean = (name?: string) => (name ?? '').replace(/[{}<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 
@@ -101,41 +100,11 @@ function pick(moment: Moment, name: string): string {
   return lines[i].split('{namn}').join(name);
 }
 
-function hush() {
-  clearInterval(watch); watch = undefined;
-  try { window.speechSynthesis?.cancel(); } catch { /* no voice, no problem */ }
-}
-
-/** The best Swedish voice on this device, or none: a line read in another language is only noise. */
-function swedish(s: SpeechSynthesis) {
-  const v = s.getVoices().filter(q => /^sv\b/i.test(q.lang.replace('_', '-')));
-  return v.find(q => q.localService) ?? v[0];
-}
-
-function speak(text: string, muted: () => boolean) {
-  try {
-    hush();
-    const s = window.speechSynthesis, voice = s && !muted() ? swedish(s) : undefined;
-    if (!voice) return;
-    // capitals would be spelled out letter by letter
-    const u = new SpeechSynthesisUtterance(text.replace(/\p{Lu}{3,}/gu, w => w[0] + w.slice(1).toLowerCase()));
-    u.voice = voice; u.lang = voice.lang; u.rate = 1.04; u.pitch = 0.95; u.volume = 0.9;
-    const until = Date.now() + GUARD, id = setInterval(() => { if (muted() || document.hidden || Date.now() > until) hush(); }, 200);
-    watch = id;
-    u.onend = u.onerror = () => { if (watch === id) { clearInterval(id); watch = undefined; } };
-    s.speak(u);
-  } catch { hush(); }
-}
-
-/** Picks a line for the moment, hands the text to say() and reads it aloud if the phone has a Swedish voice. Call it as often as you like. Play the 'pa' sound from say(). */
-export function announce(moment: Moment, o: { say(text: string): void; muted(): boolean; name?: string }): void {
+/** Picks a line for the moment, hands the text to say(). Text only, nothing is read aloud. Call it as often as you like. Play the 'pa' sound from say(). */
+export function announce(moment: Moment, o: { say(text: string): void; name?: string }): void {
   const now = Date.now(), always = moment === 'start' || moment === 'finish';
-  if (!always && (now - last < GAP || watch !== undefined)) return;
+  if (!always && now - last < GAP) return;
   last = now;
   const text = pick(moment, clean(o.name));
   try { o.say(text); } catch { /* the race goes on */ }
-  speak(text, o.muted);
 }
-
-// Browsers load the list of voices the first time somebody asks for it.
-try { window.speechSynthesis?.getVoices(); } catch { /* fine */ }
