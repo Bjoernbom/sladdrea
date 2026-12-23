@@ -2,6 +2,7 @@
 import { C, mix, type Spot } from './kit';
 import { inJump, along, board, fill, lineRoad, openAbove, outerWalls, speckle, type Module } from './common';
 import { BALL_COLORS, type Theme } from './road';
+import { first, marks, near } from './near-play';
 
 const SOFT = [C.tomato, C.mint, C.violet, C.mustard, C.coral, 0x6fe3c4, 0xb794ff];
 
@@ -20,7 +21,9 @@ export const playland: Theme = {
   ceiling: { y: 25, tex: { size: 16, draw: (c, w, h) => { c.fillStyle = '#8e78cf'; c.fillRect(0, 0, w, h); c.fillStyle = '#9a85da'; for (let i = 0; i < 4; i++) c.fillRect(i * w / 4 + 12, 0, w / 4 - 24, h); c.fillStyle = '#fff6e6'; for (const [x, y] of [[.125, .3], [.625, .8]]) { c.beginPath(); c.arc(x * w, y * h, 34, 0, 7); c.fill(); } } } },
   stickers: [[0.02, 'SKOR AV. HJULEN PÅ.'], [0.463, 'KALLE, DIN MAMMA VÄNTAR'], [0.975, 'MAX 3 ÅR']],
   lod: 36,
+  marks, first,
   decorate(k) {
+    near(k);
     const { b, a, rnd, balls } = k, y0 = 0;
     const pick = () => rnd.pick(SOFT);
     const arch = (r: number, z: number, y: number, bands: number[], t: number, seg = 14) => bands.forEach((c, j) => { const q = r + j * t * 1.9, pts: number[][] = []; for (let i = 0; i <= seg; i++) { const e = i / seg * Math.PI; pts.push([Math.cos(e) * q, y + Math.sin(e) * q, z]); } b.tube(pts, t, c, r > 3 ? 7 : 5); });
@@ -33,7 +36,7 @@ export const playland: Theme = {
     };
     const block = (x: number, y: number, z: number, s: number, i: number) => { const c = pick(), ry = rnd.r(-0.4, 0.4); i % 4 === 0 ? b.cyl(x, y, z, s * 0.5, s * 0.5, s, c, 14) : i % 4 === 3 ? b.prism(x, y, z, [[-s / 2, 0], [s / 2, 0], [0, s * 0.85]], s * 0.9, c, { ry }) : b.box(x, y, z, s, s, s, c, { ry, b: s * 0.12 }); };
     const letters = ['S', 'L', 'A', 'D', 'R', 'E', 'O', 'Å', 'Ä', 'Ö'];
-    const letterBlock = (x: number, y: number, z: number, s: number) => { const i = Math.floor(rnd() * letters.length), c = SOFT[i % 5], ry = rnd.r(-0.3, 0.3); b.at(x, y, z, ry, () => { b.box(0, 0, 0, s, s, s, c, { b: s * 0.12 }); b.sign(0, s / 2, s / 2, s * 0.66, s * 0.66, a.board(letters[i], c, C.cream, 128, 128)); }); };
+    const letterBlock = (x: number, y: number, z: number, s: number) => { const i = Math.floor(rnd() * letters.length), c = SOFT[1 + i % 3], ry = rnd.r(-0.3, 0.3); b.at(x, y, z, ry, () => { b.box(0, 0, 0, s, s, s, c, { b: s * 0.12 }); b.sign(0, s / 2, s / 2, s * 0.66, s * 0.66, a.board(letters[i], c, C.cream, 128, 128)); }); };
     const mods: ((lift: boolean) => Module)[] = [
       () => ({ w: 4.4, d: 3.4, draw: () => { b.shadow(0, 0, 4, 3); letterBlock(-1.1, 0, 0, 1.7); letterBlock(0.9, 0, 0.3, 1.5); block(-0.3, 1.65, 0, 1.4, Math.floor(rnd() * 4)); } }),
       () => ({ w: 6.4, d: 4.6, draw: pit(6.2, 4.4) }),
@@ -65,8 +68,6 @@ export const playland: Theme = {
       } };
     });
     fill(k, 14, 6, 24, 6, 6, x => { Math.abs(x) % 3 > 1 ? flatPit() : mods[Math.floor(rnd() * 3) * 2](false).draw({ x: 0, z: 0, y: 0, ry: 0, s: 0, side: 1 }); });
-    // rainbow arches across the road
-    along(k, 88, 40, (_i, s, hw) => { if (openAbove(k, s)) arch(hw + 1.6, 0, -0.4, [C.violet, C.mint, C.mustard, C.tomato], 0.32, 18); });
     // paper stars, clouds and lamps from the ceiling
     const star: number[][] = []; for (let i = 0; i < 10; i++) { const q = i / 10 * Math.PI * 2, r = i % 2 ? 0.55 : 1.15; star.push([Math.sin(q) * r, Math.cos(q) * r]); }
     along(k, 12, 6, (i, s, hw, y) => {

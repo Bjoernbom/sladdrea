@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { C, Geo, col, mix, texture, type Spot } from './kit';
 import { along, board, fill, inJump, lineRoad, openAbove, speckle, type Module } from './common';
 import type { Theme } from './road';
+import { first, marks, near } from './near-play';
 
 const G = { terra: 0xd9713f, terra2: 0xe88f5c, soil: 0x6b432e, iron: 0xf8fbf4, leaf: 0x3f9f4f, leaf2: 0x6cbf4a, leaf3: 0x2c7d4c, lime: 0xa5d65a, sun: 0xffc928, pink: 0xff8fb8, water: 0x63c6e8, plank: 0xe2bd88 };
 const BLOOM = [C.tomato, G.sun, G.pink, C.violet, C.cream, C.coral], GREEN = [G.leaf, G.leaf2, G.leaf3, G.leaf2];
@@ -36,7 +37,9 @@ export const garden: Theme = {
   slab: G.terra, pillar: G.iron, slip: 'ice', slow: 'rug', shadow: 0.42,
   stickers: [[0.025, 'GRÄSET ÄR TILL SALU'], [0.475, 'HÄR VÄXER KÖN'], [0.905, 'SOL INGÅR EJ']],
   lod: 36,
+  marks, first,
   decorate(k) {
+    near(k);
     const { b, a, rnd, track, balls, place } = k, q = track.bounds;
     /** A flower head in the shared instanced layer, given in the module's own frame. */
     const dot = (p: Spot, x: number, y: number, z: number, r: number, c: number) => { const s = Math.sin(p.ry), e = Math.cos(p.ry); balls.push({ x: p.x + (x * e + z * s) * SC, y: p.y + y * SC, z: p.z + (z * e - x * s) * SC, r: r * SC, c }); };

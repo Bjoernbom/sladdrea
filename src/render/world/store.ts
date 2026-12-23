@@ -1,4 +1,5 @@
 /** Hela varuhuset: one building, two floors. Doors, showroom, restaurant, balcony, market hall, racks, tills. */
+import { nearStore, storeMark } from './near-store';
 import * as THREE from 'three';
 import { C, type Rect, type Spot } from './kit';
 import { board, inJump, lineRoad } from './common';
@@ -46,7 +47,7 @@ export const store: Theme = {
     if (part === 'r') return u > 0.955 || u < 0.34 || u > 0.43 && u < 0.6;
     return u > U.show && u < 0.6;
   },
-  lod: 40,
+  lod: 40, mark: storeMark,
   decorate(k) { build(k); },
 };
 
@@ -141,7 +142,7 @@ function build(k: Kit) {
 
   // ---- both sides of the road, by department ----
   let n = 0;
-  k.crew();
+  nearStore(k, kit); k.crew();
   lineRoad(k, 0.35, [0.2, 0.6], (s, side, y) => {
     const u = s / L; n++;
     if (y > 0.05 && y < H - 0.3) return null;

@@ -25,6 +25,14 @@ export interface Theme {
   /** Outdoor and other wide views: cells further away than this are drawn in a cheaper version and everything outside the picture is left out cell by cell. */
   lod?: number;
   cell?: number;                     // side of those cells, 48 unless said otherwise
+  /** Metres between the small arrow boards in a bend, 6.5 unless said otherwise. */
+  rows?: number;
+  /** Something of the theme's own instead of the arrow boards, dir +1 = points right. A theme uses one of these three. */
+  mark?: (k: Kit, s: number, dir: number) => boolean;                                                     // small ones, drawn in place; false = the plain board
+  marks?: (k: Kit, m: { x: number; y: number; z: number; ry: number; dir: number; s: number }) => void;   // small ones, places itself
+  bend?(k: Kit, dir: number, big: boolean, i: number): void;                                              // small and big, drawn in place
+  /** Takes its floor before the people and the gags do: landmarks and scenes that must be seen. */
+  first?: (k: Kit) => void;
   decorate(k: Kit): void;
 }
 /** Look of the road from u on. */
@@ -319,14 +327,16 @@ export function buildRoad(k: Kit, th: Theme) {
   }
   for (const r of runs) {
     if (r.ang < 0.55) continue;
-    const side = -r.dir, small = a.arrow(r.dir, C.cream, C.tomato), big = a.arrow(r.dir, C.tomato, C.cream);
-    for (let s = r.a + 2; s < r.a + r.len * 0.8; s += 6.5) {
+    const side = -r.dir, big = a.arrow(r.dir, C.tomato, C.cream);
+    for (let s = r.a + 2; s < r.a + r.len * 0.8; s += th.rows ?? 6.5) {
       const f = track.at(s), o = side * (f.w + (side > 0 ? f.sr : f.sl) + Math.max(1.35, wallOut + 0.4)), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-f.tx - side * f.rx * 0.55, -f.tz - side * f.rz * 0.55);
       if (!place.take(x, z, ry, 1.7, 0.3, 0.05, th.storeys ? f.y : undefined)) continue;
-      b.at(x, f.y, z, ry, () => { b.box(0, 0, -0.08, 0.16, 1, 0.12, C.plum); b.box(0, 0.75, -0.05, 1.75, 1.75, 0.16, C.plum, { b: 0.05 }); b.sign(0, 1.625, 0.03, 1.5, 1.5, small); });
+      if (th.marks) { th.marks(k, { x, y: f.y, z, ry, dir: r.dir, s }); continue; }
+      b.at(x, f.y, z, ry, () => { if (th.bend) return th.bend(k, r.dir, false, Math.round((s - r.a) / 6.5)); if (th.mark?.(k, s, r.dir)) return; b.box(0, 0, -0.08, 0.16, 1, 0.12, C.plum); b.box(0, 0.75, -0.05, 1.75, 1.75, 0.16, C.plum, { b: 0.05 }); b.sign(0, 1.625, 0.03, 1.5, 1.5, a.arrow(r.dir, C.cream, C.tomato)); });
     }
     const s = r.a - 17, f = track.at(s), o = side * (f.w + (side > 0 ? f.sr : f.sl) + 1.7), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-f.tx - side * f.rx * 0.2, -f.tz - side * f.rz * 0.2);
     if (place.take(x, z, ry, 2.6, 0.6, 0.2, th.storeys ? f.y : undefined)) b.at(x, f.y, z, ry, () => {
+      if (th.bend) return th.bend(k, r.dir, true, 0);
       for (const q of [-0.9, 0.9]) b.cyl(q, 0, -0.1, 0.09, 0.09, 2.2, C.plum, 6);
       b.box(0, 1.9, -0.1, 2.9, 2.9, 0.22, C.cream, { b: 0.08 }); b.box(0, 2.05, -0.24, 2.6, 2.6, 0.08, C.plum, { b: 0 }); b.sign(0, 3.35, 0.03, 2.5, 2.5, big); b.shadow(0, 0, 2.6, 0.8);
     });

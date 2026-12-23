@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { C, Geo, col, fitText, mix, type Spot } from './kit';
 import { along, board, fill, inJump, lineRoad, openAbove, outerWalls, speckle, type Module } from './common';
 import type { Theme } from './road';
+import { first, marks, near } from './near-play';
 
 const NEON = [0xff5fa2, 0x54f0cf, 0xffc65a, 0xb58bff, 0xff7a4d];
 const SHADE = [0xffb04a, 0xff7d5c, 0xffd98a, 0xff6f9c, 0x9f7bff, 0x4fdcc0];
@@ -28,7 +29,9 @@ export const night: Theme = {
   ceiling: { y: ROOF, tex: { size: 18, draw: (c, w, h) => { c.fillStyle = '#1d0f3d'; c.fillRect(0, 0, w, h); c.fillStyle = '#271650'; for (let i = 0; i < 4; i++) c.fillRect(i * w / 4 + 10, 0, w / 4 - 20, h); c.fillStyle = '#150a2e'; c.fillRect(0, h * .46, w, h * .08); c.fillStyle = '#ffd98a'; for (const [x, y] of [[.12, .2], [.62, .3], [.37, .75], [.87, .85]]) { c.beginPath(); c.arc(x * w, y * h, 7, 0, 7); c.fill(); } } } },
   stickers: [[0.02, 'SLÄCK NÄR DU GÅR'], [0.35, 'SCHH. SOFFAN SOVER.'], [0.875, 'VARFÖR ÄR DU VAKEN?']],
   lod: 36,
+  marks, first,
   decorate(k) {
+    near(k);
     const { b, a, rnd, track, place } = k, L = track.length, q = track.bounds;
 
     // ---- moving lights: lava, charging lamps and sparks running along the rail, all in one instanced mesh
@@ -155,7 +158,7 @@ export const night: Theme = {
     } });
     const lavas: Module = { w: 4.6, d: 2.4, draw: p => { const n = ++turn; b.shadow(0, 0, 4.4, 2.2); b.cyl(-1.2, 0, 0, 1, 1, 0.35, 0x54307f, 14); b.cyl(1.1, 0, 0, 1.1, 1.1, 0.7, 0x6d48ab, 14); lava(p, -1.2, 0.35, 0, 4.4, NEON[n % 5], NEON[(n + 2) % 5]); lava(p, 1.1, 0.7, 0, 3, NEON[(n + 3) % 5], NEON[(n + 1) % 5]); b.pool(0, 1.2, 3.6, NEON[n % 5], 0.7); } };
     const globes: Module = { w: 5.2, d: 3.4, draw: () => { const n = ++turn, c = [0xffc27a, 0xffa68a, 0xffe0a0][n % 3]; b.shadow(0, 0, 4.8, 3); for (const [x, z, r, y] of [[-1.2, -0.2, 1.45, 1.5], [1.5, 0.3, 0.95, 1.05], [0.9, -0.7, 0.8, 3.3]]) { if (y > 3) b.cyl(x, 0, z, 0.07, 0.07, y, C.plum, 4); else b.cyl(x, 0, z, r * 0.5, r * 0.5, 0.25, C.plum, 8); r > 1 ? globe(x, y, z, r, c, 7, 10) : globe(x, y, z, r, c, 5, 8); } b.halo(-1.2, 1.7, 0, 2.9, c, 0.5); b.pool(0, 1.2, 4.6, c, 0.8); } };
-    const floorLamps: Module = { w: 4.4, d: 2.2, draw: () => { const n = ++turn; b.shadow(0, 0, 4, 2); for (let i = 0; i < 3; i++) lamp(-1.5 + i * 1.5, 0, i % 2 ? 0.45 : -0.35, 2.6 + ((i * 2 + n) % 3) * 0.75, n + i, SHADE[(n + i * 2) % 6], 8); b.pool(0, 1, 4, 0xffc070, 0.8); } };
+    const floorLamps: Module = { w: 4.4, d: 2.2, draw: () => { const n = ++turn; b.shadow(0, 0, 4, 2); for (let i = 0; i < 3; i++) lamp(-1.5 + i * 1.5, 0, i % 2 ? 0.45 : -0.35, 2.6 + ((i * 2 + n) % 3) * 0.75, n + i, SHADE[3 + (n + i * 2) % 3], 8); b.pool(0, 1, 4, 0xffc070, 0.8); } };
     const covered = (kind: number): Module => kind === 0
       ? { w: 5, d: 2.8, draw: p => { const n = ++turn; b.shadow(0, 0, 4.9, 2.7); sheet(p, 0, 0, 4.2, 2, sofaH); tag(1.6, 1.25, n); if (n % 2) slippers(-1, 1.2); } }
       : { w: 5.2, d: 2.8, draw: p => { const n = ++turn; b.shadow(0, 0, 5, 2.6); sheet(p, -1.35, 0, 1.9, 1.9, chairH); n % 2 ? sheet(p, 1.1, -0.2, 1.05, 0.95, clockH) : sheet(p, 1.1, 0, 1.6, 1.6, lampH); slippers(-1.3, 1.2); } };
@@ -185,7 +188,7 @@ export const night: Theme = {
       if (f.y > 0.3 || inJump(k, s) || !openAbove(k, s)) continue;
       const o = side * (f.w + (side > 0 ? f.sr : f.sl) + 2.5), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-side * f.rx, -side * f.rz);
       if (!place.take(x, z, ry, 3.2, 3.2, 0.5)) continue;
-      const c = [C.tomato, C.mint, C.mustard, C.violet, 0xff6f9c][dl++ % 5], dk = mix(c, C.plum, 0.35);
+      const c = [0xb58bff, C.mint, C.mustard, C.violet, 0xff6f9c][dl++ % 5], dk = mix(c, C.plum, 0.35);
       b.at(x, 0, z, ry, () => {
         b.shadow(0, 0, 3.2, 3.2); b.lathe(0, 0, 0, [[1.5, 0], [1.5, 0.3], [1.2, 0.5], [0, 0.55]], 14, c); b.ball(0, 0.7, 0, 0.42, dk, { seg: 8 });
         for (const u of [-0.2, 0.2]) { b.tube([[u, 0.7, 0], [u, 6.4, -1.1]], 0.11, C.cream, 6); b.tube([[u, 6.4, -1.1], [u, 11.6, 4]], 0.11, C.cream, 6); }

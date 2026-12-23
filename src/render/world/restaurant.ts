@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Builder, C, css, fitText, mix, type Ctx2D, type Spot } from './kit';
 import { along, board, fill, inJump, lineRoad, outerWalls, type Module } from './common';
+import { nearRestaurant } from './near-depot';
 import { potPlant } from './props';
 import type { Kit, Theme } from './road';
 
@@ -60,7 +61,7 @@ export const restaurant: Theme = {
   slab: C.cream, pillar: C.cream, slip: 'gravy', slow: 'rug', shadow: 0.5,
   ceiling: { y: 11.5, tex: { size: 8, draw: (c, w, h) => { c.fillStyle = '#2a7a70'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#328579' : '#256d65'; c.fillRect(i * w / 6, 0, w / 6 - 8, h); } c.fillStyle = '#1c564f'; c.fillRect(0, 0, w, 18); } } },
   stickers: [[0.02, 'TA EN BRICKA'], [0.655, 'SÅS PÅ GOLVET'], [0.905, 'FRI PÅFYLLNING']],
-  lod: 40,
+  lod: 40, rows: 13,
   decorate(k) {
     const { a, rnd, track } = k, roll: Roller[] = [], SC = 1.3; let b = k.b;
     /** Small things (food, trays, chair legs) go in meshes of their own that are only shown near the camera. */
@@ -146,6 +147,7 @@ export const restaurant: Theme = {
       for (const t of [...turns].sort((p, q) => ((p.s / L - u + 1) % 1) - ((q.s / L - u + 1) % 1))) { const f = track.at(t.s), side = -Math.sign(t.k), from = track.at(t.s - 24);
         for (let e = 0; e < 5; e += 1) { const o = side * (f.w + (side > 0 ? f.sr : f.sl) + 1 + Math.max(w, d) / 2 + e), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(from.x - x, from.z - z); if (k.place.take(x, z, ry, w, d, 0.7)) { b.at(x, f.y, z, ry, () => draw(x, f.y, z, ry)); k.place.take(x + Math.sin(ry) * (d / 2 + 4), z + Math.cos(ry) * (d / 2 + 4), ry, w * 0.7, 7.6, -99); return; } } } // the second take keeps the view of it free
     };
+    nearRestaurant(k);
     landmark(0.06, 11, 6.6, plate); landmark(0.3, 7.4, 7.4, fountain); landmark(0.55, 11, 6.6, plate); landmark(0.8, 7.4, 7.4, fountain);
 
     let turn = 0;
@@ -154,8 +156,7 @@ export const restaurant: Theme = {
 
     along(k, 13, 4, (i, _s, hw) => { for (const q of [-1, 1]) { const x = q * (hw + 0.8), y = 6.6 + (i % 2) * 0.5, c = [C.mint, C.tomato, C.mustard][i % 3]; b.box(x, y + 0.8, 0, 0.05, 11 - y - 0.4, 0.05, C.plum, { b: 0 }); b.lathe(x, y, 0, [[1, 0], [0.95, 0.35], [0.6, 0.75], [0, 0.9]], 12, c, { smooth: true }); b.lathe(x, y + 0.04, 0, [[0, 0], [0.94, 0]], 12, 0xfff0c8, { glow: true }); b.pool(x, 0, 3.4, 0xffc080, 0.35, 0.08); } });
     const H: [string, number, number][] = [['KÖTTBULLAR', C.tomato, C.cream], ['MER KÖTTBULLAR', C.plum, C.cream], ['SÅS TILL ALLT', C.mustard, C.plum], ['MÄTT? ↑ NEJ', C.mint, C.plum], ['HÄR ÄR KÖN', C.violet, C.cream], ['FLER KÖTTBULLAR', C.tomato, C.cream]];
-    along(k, 56, 24, (i, s, hw) => { const [t, bg, fg] = H[i % H.length], x = 1.5; void hw; board(k, x, 5.2, 0, 5.6, 1.7, a.board(t, bg, fg, 400, 121, fg), { frame: C.cream, two: true, hang: 4.2 });
-b.box(x - 3.95, 5.2, 0, 2, 2, 0.2, C.cream, { b: 0 }); b.sign(x - 3.95, 6.2, 0.11, 1.84, 1.84, art); b.sign(x - 3.95, 6.2, -0.11, 1.84, 1.84, art, { ry: Math.PI }); b.box(x - 3.95, 7.2, 0, 0.06, 4, 0.06, C.plum, { b: 0 });
+    along(k, 56, 24, (i, s, hw) => { if (i % 3 === 1) { const [t, bg, fg] = H[Math.floor(i / 3) % H.length]; board(k, 2.1 - hw, 6.1, 0, 4, 1.2, a.board(t, bg, fg, 400, 121, fg), { frame: C.cream, two: true, hang: 4 }); }
       // the meatball line: an open gutter that crosses above the road a little further on
       const g = s + 20; if (i % 2 || inJump(k, g) || Math.abs(track.delta(0, g)) < 18) return; gutters.push(g);
     });

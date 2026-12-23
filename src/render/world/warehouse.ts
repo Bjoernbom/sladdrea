@@ -2,6 +2,7 @@
 import { C } from './kit';
 import { along, board, fill, inJump, lineRoad, openAbove, outerWalls, speckle } from './common';
 import type { Theme } from './road';
+import { nearWarehouse } from './near-depot';
 import { CONCRETE, HAZARD, LOWCEIL, PLANKS, STEELRAIL, edges, squares, storeKit } from './storekit';
 
 const H = 7, ROOF = 21, AREA = { x0: 92, x1: 112, z0: 8, z1: 56 };
@@ -18,7 +19,7 @@ export const warehouse: Theme = {
   ceiling: { y: ROOF, tex: { size: 14, draw: (c, w, h) => { c.fillStyle = '#4b4a69'; c.fillRect(0, 0, w, h); c.fillStyle = '#43425f'; for (let i = 0; i < 16; i += 2) c.fillRect(0, i * h / 16, w, h / 16); c.fillStyle = '#5f5e80'; c.fillRect(0, 0, 26, h); c.fillRect(0, 0, w, 20); c.fillStyle = '#f3f2ff'; c.fillRect(w * .47, h * .18, w * .1, h * .64); } } },
   stickers: [[0.022, 'GÅNG 1 AV 42'], [0.415, 'LYFT MED BENEN'], [0.965, 'KVITTO, TACK']],
   storeys: true, deck: (x, z, y) => y > H - 0.4 && cell(x, z),
-  lod: 40,
+  lod: 40, rows: 13,
   decorate(k) {
     const { b, track, place } = k, L = track.length, kit = storeKit(k), { put, gate, dept } = kit; kit.rackFace();
     place.allow = (x, z, y) => (y < 4 ? track.clearance(x, z, H) > 0.4 : cell(x, z));   // tall racks never reach up through the bridge
@@ -26,20 +27,20 @@ export const warehouse: Theme = {
     squares(k, AREA, PLANKS, H - 0.05, true, false, cell); squares(k, AREA, LOWCEIL, H - 0.6, false, true, cell); edges(k, { x0: AREA.x0 - 4, x1: AREA.x1 + 4, z0: AREA.z0 - 4, z1: AREA.z1 + 4 }, H, cell);
     for (const x of [AREA.x0 + 1, AREA.x1 - 1]) for (let z = AREA.z0 + 1; z < AREA.z1; z += 11) if (place.take(x, z, 0, 1, 1, 0.1, 0)) b.at(x, 0, z, 0, () => { b.box(0, 0, 0, 0.6, H - 0.6, 0.6, C.plum, { b: 0 }); b.box(0, 0, 0, 0.7, 1.2, 0.7, C.tomato, { b: 0 }); });
     for (const z of [AREA.z0 + 4, AREA.z1 - 4, AREA.z1 - 9]) for (const x of [AREA.x0 + 5, AREA.x1 - 6]) if (place.take(x, z, 0, 6.8, 2.2, 0.5, H)) b.at(x, H, z, 0, () => kit.rack(6.6, 1.9, 2, 2));
+    nearWarehouse(k, cell);
     // signs and the things every such hall has
-    gate(0.034, 'SJÄLVPLOCK', 'BÄR INTE ENSAM. BE NÅGON ANNAN BÄRA.', C.plum); dept(0.5, 'SKRUV & SMÅTT', C.mint, C.plum, { top: 13 }); if (!inJump(k, 0.93 * L)) dept(0.93, 'TILL KASSORNA', C.tomato, C.cream, { top: 13 });
+    gate(0.034, 'SJÄLVPLOCK', 'BÄR INTE ENSAM. BE NÅGON ANNAN BÄRA.', C.plum); dept(0.262, 'SKRUV & SMÅTT', C.mustard, C.plum, { top: 13, w: 4.6, x: -6.2, y: 6.1 }); if (!inJump(k, 0.93 * L)) dept(0.93, 'TILL KASSORNA', C.tomato, C.cream, { top: 13, w: 4.6, x: -6.2, y: 6.1 });
     put(0.012, 1, kit.infoDesk, 0.4, 1.4); put(0.022, -1, kit.pencils, 0.3, 1.5); put(0.985, -1, kit.trolleys, 0.4, 1.4); put(0.05, 1, kit.trolleys, 0.4, 1.4); put(0.955, 1, kit.bags, 0.3, 1.5);
     for (const [u, s] of [[0.105, 1], [0.205, -1], [0.43, -1], [0.455, -1], [0.9, -1]]) put(u, s, kit.forklift, 0.4, 1.15);
     for (const [u, t] of [[0.2, 'GÅNG 12'], [0.38, 'GÅNG 21'], [0.52, 'GÅNG 34'], [0.7, 'PLAN 2'], [0.945, 'KASSOR']] as const) kit.mat(u, t, t[0] === 'K' ? C.tomato : C.plum, C.cream);
     let n = 0;
     k.crew();
-    lineRoad(k, 0.4, [0.04, 0.1], (_s, _side, y) => {
+    lineRoad(k, 0.4, [0.04, 0.1], (s, _side, y) => {
       n++; if (n % 8 === 0 && y < 0.3) return { ...kit.pallet, w: 4.6, d: 3.8, draw: p => b.at(0, 0, 0, 0, () => kit.pallet.draw(p), 1.45) };
       if (y > 0.3 && y < H - 0.05 || y > 4) return null;
-      const m = n; return { w: 6, d: 2.5, draw: () => { kit.rack(6, 2.5, 6, 2.5); if (m % 3 === 0) { const r = kit.aisle(m / 3, m % 2 === 0); b.box(-2.95, 3.5, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); for (const s of [1, -1]) b.sign(-2.95 + s * 0.065, 4.125, 1.5, 1, 1.15, r, { ry: s * Math.PI / 2 }); } } };
+      const m = n; return { w: 6, d: 2.5, draw: () => { kit.rack(6, 2.5, 6, 2.5); if (m % 3 === 0) { const r = kit.aisle(Math.floor(s / L * 8), m % 2 === 0); b.box(-2.95, 3.5, 1.5, 0.12, 1.25, 1.1, C.plum, { b: 0 }); for (const s of [1, -1]) b.sign(-2.95 + s * 0.065, 4.125, 1.5, 1, 1.15, r, { ry: s * Math.PI / 2 }); } } };
     }, 3);
-    fill(k, 8.2, 1.6, 34, 7.6, 2.8, (x, z) => (cell(x, z) || cell(x + 4, z) || cell(x - 4, z) ? kit.farRack(7.6, 4.6, 2.6) : kit.farRack(7.6, 14, 2.6, Math.abs(Math.round(z / 8.2)))));
-    along(k, 44, 16, (i, s, hw) => { if (openAbove(k, s)) board(k, i % 2 ? hw * 0.16 : -hw * 0.02, 5.3, 0, 3.4, 3.4, kit.aisle(i, true), { frame: C.cream, two: true, hang: 5 }); });
+    fill(k, 8.2, 1.6, 34, 7.6, 2.8, (x, z) => (cell(x, z) || cell(x + 4, z) || cell(x - 4, z) ? kit.farRack(7.6, 4.6, 2.6) : kit.farRack(7.6, 14, 2.6)));
     along(k, 17, 5, (_i, s, hw, y) => {
       if (!openAbove(k, s)) return;
       const h = Math.min(12, 18.5 - y);

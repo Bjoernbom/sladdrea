@@ -4,6 +4,7 @@ import { C, mix } from './kit';
 import { along, board, fill, lineRoad, speckle } from './common';
 import { fir } from './props';
 import type { Theme } from './road';
+import { nearParking, parkingBend } from './near-outdoor-parking';
 
 const CARS = [C.tomato, C.violet, C.mint, C.mustard, C.coral, 0xdfe3f2, 0x54628f, 0x2f7f72, 0x8c2f50];
 
@@ -22,7 +23,9 @@ export const parking: Theme = {
   slab: 0x54628f, pillar: C.plum, slip: 'ice', slow: 'rug', shadow: 0.5,
   stickers: [[0.022, 'VÄLKOMMEN IN I KÖN'], [0.345, 'SANDAT* (*NEJ)'], [0.895, 'BARNVAGN? KUNDVAGN.']],
   lod: 36,
+  bend: parkingBend,
   decorate(k) {
+    nearParking(k, parking);
     const { b, a, rnd, track } = k;
     const car = (c: number, snow: boolean, lit: boolean, far = false) => {
       const kind = rnd.pick([0, 1, 2]), L = 4.1, d = mix(c, C.plum, 0.3); b.shadow(0, 0, 2.1, L);

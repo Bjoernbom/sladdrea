@@ -118,6 +118,7 @@ export function buildWorld(track: Track): WorldView {
     b.at(c.x + c.rx * d, c.y, c.z + c.rz * d, c.h, () => post(b, atlas, f.look, f.r));
   }
   const road = buildRoad(kit, th); trash.push(...road.disposables);
+  th.first?.(kit);
   if (!th.storeys) kit.crew();   // storeyed themes call kit.crew() once they know where the floors are
   th.decorate(kit);
   for (const l of road.layers) if (l.geo.idx.length) add(l.geo.build(l.uv !== false), l.mat, l.order ?? 0);

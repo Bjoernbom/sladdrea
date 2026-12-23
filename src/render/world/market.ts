@@ -4,6 +4,7 @@ import { Builder, C, css, Geo, type Spot } from './kit';
 import { along, board, fill, lineRoad, speckle, type Module } from './common';
 import { fir } from './props';
 import type { Kit, Theme } from './road';
+import { marketBend, marketStripe, nearMarket } from './near-outdoor-market';
 
 const RED = 0xb92a2c, PINE = 0x1f6b45, STRAW = 0xe8b84e, GINGER = 0xa8602f, GOLD = 0xffcf7a, GLOW = 0xffb45c, SNOW = 0xf1f5ff, LOG = 0x6e3d2a, COAT = 0x7d8798;
 const BULBS = [0xffd27a, 0xff6a4a, 0x6ff0c6, 0xffe9bd, 0xff9ad0], KNIT = [RED, 0x2f7f72, C.violet, C.mustard, C.tomato], HAT = [0xe0392f, 0xe0392f, 0x2f8f68, 0x8a5ff0];
@@ -25,7 +26,9 @@ export const market: Theme = {
   slab: LOG, pillar: LOG, slip: 'ice', slow: 'rug', shadow: 0.5,
   stickers: [[0.02, 'TOMTEN ÄR LEDIG'], [0.465, 'TOMTEN SER DIG'], [0.86, 'GRÖTEN ÄR I MÅL']],
   lod: 36,
+  bend: marketBend,
   decorate(k) {
+    nearMarket(k, market);
     const { b, a, rnd, track, place } = k, q = track.bounds, mx = (q.minX + q.maxX) / 2, mz = (q.minZ + q.maxZ) / 2;
     const bulb = (x: number, y: number, z: number, r: number, c: number, o = b, seg = 4) => o.lathe(x, y, z, [[0, -r], [r, 0], [0, r * 1.15]], seg, c, { glow: true }); // two cones: there are thousands
     const pipe = (o: Builder, x: number, y: number, z: number, r: number, h: number, c: number, seg: number, rx = 0) => o.lathe(x, y, z, [[r, 0], [r, h]], seg, c, { rx });
@@ -75,8 +78,8 @@ export const market: Theme = {
       else if (kind === 'gift') for (let i = 0; i < 5; i++) parcel(-1.45 + i * 0.72, 1.05, 0.65, 0.52, 0.34 + (i % 3) * 0.17, KNIT[(i * 2) % 5], i % 2 ? GOLD : C.cream, i * 0.4);
       else for (let i = 0; i < 3; i++) { const x = -1.2 + i * 1.2, p: number[][] = []; for (let j = 0; j <= 10; j++) { const w = j / 10 * Math.PI * 2; p.push([x + Math.sin(w) * 0.38, 1.62 + Math.cos(w) * 0.38, 0.95]); } b.tube(p, 0.13, PINE, 5); bow(x, 1.2, 1.08, 0.9, RED); }
     };
-    const stall = (): Module => ({ w: 4.7, d: 3.5, draw: () => {
-      const i = stallNo++, keeper = i % 4 === 0, [text, kind] = STALLS[i % STALLS.length], gable = i % 3 === 1, stripe = i % 2 ? PINE : RED;
+    const stall = (): Module => ({ w: 4.7, d: 3.5, draw: p => {
+      const i = stallNo++, keeper = i % 4 === 0, [text, kind] = STALLS[i % STALLS.length], gable = i % 3 === 1, stripe = i % 2 ? PINE : marketStripe(p.s);
       b.shadow(0, 0, 4.6, 3.4);
       b.box(0, 0, -1.4, 4.2, 2.7, 0.14, LOG, { b: 0 }); b.box(0, 1, -1.3, 4, 1.65, 0.06, 0xffc377, { glow: true, b: 0 }); // lit back wall
       b.box(0, 1.72, -1.15, 3.9, 0.08, 0.34, LOG, { b: 0 }); for (let j = 0; j < 5; j++) b.box(-1.6 + j * 0.8, 1.8, -1.15, 0.42, 0.25 + (j * 0.31 % 0.4), 0.26, KNIT[(j + i) % 5], { b: 0 });

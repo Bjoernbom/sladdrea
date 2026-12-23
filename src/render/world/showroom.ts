@@ -1,4 +1,5 @@
 /** Visningsrundan: the showroom. Furnished rooms on both sides of the grey path, and a mezzanine for those who missed something. */
+import { nearStore, storeMark } from './near-store';
 import { C } from './kit';
 import { along, inJump, lineRoad, outerWalls } from './common';
 import { potPlant } from './props';
@@ -17,7 +18,7 @@ export const showroom: Theme = {
   ceiling: { y: ROOF, tex: { size: 9, draw: (c, w, h) => { c.fillStyle = '#6a4560'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a5270'; c.fillRect(14, 14, w - 28, h - 28); c.fillStyle = '#5a3852'; for (let i = 1; i < 4; i++) { c.fillRect(i * w / 4 - 5, 0, 10, h); c.fillRect(0, i * h / 4 - 5, w, 10); } c.fillStyle = '#ffe9c4'; for (const [x, y] of [[.25, .25], [.75, .75]]) { c.beginPath(); c.arc(x * w + w / 8, y * h + h / 8, 26, 0, 7); c.fill(); } } } },
   stickers: [[0.02, 'FÖLJ PILARNA'], [0.885, 'SNART FRAMME*']],
   deck: (x, z, y) => y > H - 0.4 && cell(x, z),
-  lod: 40,
+  lod: 40, mark: storeMark,
   decorate(k) {
     const { b, rnd, track, place } = k, L = track.length, kit = storeKit(k), { put, dept, gate } = kit;
     place.allow = (x, z, y) => (y > 2.5 ? cell(x, z) : x < AREA.x0 - 0.5);
@@ -29,7 +30,7 @@ export const showroom: Theme = {
     for (const [u, t, bg, fg] of [[0.09, 'SOFFOR', C.tomato, C.cream], [0.15, 'SÄNGAR', C.violet, C.cream], [0.215, 'KÖK', 0x2f7f72, C.cream], [0.285, 'LAMPOR', C.mustard, C.plum], [0.41, 'BARN', C.mint, C.plum], [0.485, 'MATPLATS', C.coral, C.plum], [0.62, 'FÖRVARING', C.tomato, C.cream], [0.75, 'SPEGLAR', C.violet, C.cream], [0.92, 'UTGÅNG? NEJ.', C.plum, C.cream]] as const) kit.mat(u, t, bg, fg);
     put(0.012, 1, kit.pencils, 0.3, 1.5); put(0.02, -1, kit.bags, 0.3, 1.5); put(0.04, 1, kit.mapBoard, 0.3, 1.5); put(0.045, -1, kit.infoDesk, 0.4, 1.4); put(0.985, 1, kit.carts(8, 3), 0.4, 1.25); put(0.97, -1, kit.carts(8, 3), 0.4, 1.25); put(0.25, 1, kit.lampWall, 0.4, 1.35); put(0.265, -1, kit.lampWall, 0.4, 1.35); put(0.56, 1, kit.infoDesk, 0.4, 1.4);
     let n = 0;
-    k.crew();
+    nearStore(k, kit); k.crew();
     lineRoad(k, 0.35, [0.2, 0.6], (_s, _side, y) => { n++; if (y > 0.05 && y < H - 0.05) return null; return n % 6 === 0 ? { w: 3, d: 1.8, draw: p => (n % 4 ? kit.pencils : kit.bags).draw(p) } : n % 11 === 0 ? { w: 2.2, d: 2.2, draw: () => { b.shadow(0, 0, 1.8, 1.8); potPlant(b, 0, 0, 1.8, rnd.pick(FAB)); } } : kit.room(); }, 2.5, 1.5);
     // stairs up to the mezzanine, where nobody is driving
     for (const z of [8, 78]) if (place.take(AREA.x0 - 5.5, z, Math.PI / 2, 7, 10.5, 0.4, 0)) b.at(AREA.x0 - 11, 0, z, Math.PI / 2, () => (z > 20 ? kit.stairs(6, 11, H) : [-1.6, 1.6].forEach(x => b.at(x, 0, 0, 0, () => kit.escalator(2.2, 11, H)))));
