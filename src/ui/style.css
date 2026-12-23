@@ -529,3 +529,7 @@
   .sladdrea .res-head { grid-column: 2; grid-row: 1; align-self: end; align-items: flex-start; } .sladdrea .nearly { text-align: left; padding: 5px 12px 6px; } .sladdrea .nearly b { font-size: 17px; } .sladdrea .nearly span { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .sladdrea .nearly, .sladdrea .event { animation: none; } }
+/* the shout goes first: the loudspeaker text comes back when it has gone */
+.sladdrea .pa { transition: opacity .15s; }
+@media (orientation: portrait) { .sladdrea .pa:has(~ .banner-slot .banner:not(.info)) { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .sladdrea .event { top: calc(var(--t) + 70px); } }
