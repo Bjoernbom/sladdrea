@@ -3,15 +3,31 @@ import type { TrackDef, TrackPoint } from '../shared/types';
 const p = (x: number, z: number, y = 0, extra: Partial<TrackPoint> = {}): TrackPoint => ({ x, z, y, ...extra });
 
 export const TRACKS: TrackDef[] = [
+  { // the whole building: in through the doors, up to the showroom, down to the market hall, out through the racks and the tills
+    id: 'varuhuset', name: 'Hela varuhuset', tagline: 'Två våningar. En utgång. Lycka till.',
+    theme: 'showroom', look: 'store', difficulty: 2, laps: 3, halfW: 7.5, shoulder: 2,
+    points: [p(0, 0), p(0, 34), p(0, 102, 8), p(11.2, 135.3, 8), p(43.5, 146.1, 8), p(67.4, 128.9, 8), p(92.6, 116.7, 8), p(123, 130.3, 8), p(147.1, 128.1, 8), p(160, 98, 8), p(139.2, 73.4, 8), p(106, 70, 8),
+      p(46, 70, 0), p(31.4, 91.6), p(44, 112.7), p(76.4, 112.4), p(105.4, 100.6), p(116, 72), p(116, 30), p(114.6, -6.8), p(89.8, -21.6), p(64.3, -14.4), p(40.8, -19.5), p(24.7, -43.3), p(9.8, -48.7), p(-1.8, -42.4), p(-6.9, -20.5)],
+    features: [
+      { kind: 'boost', u: 0.052, d: 0 }, { kind: 'boost', u: 0.30, d: -0.45 }, { kind: 'boost', u: 0.478, d: 0 }, { kind: 'boost', u: 0.612, d: -0.45 }, { kind: 'boost', u: 0.752, d: -0.45 },
+      { kind: 'slow', u: 0.235, len: 13, d: 0.62, width: 5 }, { kind: 'slip', u: 0.395, len: 12, d: 0.4, width: 5 },
+      { kind: 'post', u: 0.137, d: -0.5, r: 0.8, look: 'lamp' }, { kind: 'post', u: 0.435, d: 0.55, r: 0.9, look: 'plant' }, { kind: 'post', u: 0.555, d: 0.55, r: 0.9, look: 'chair' }, { kind: 'post', u: 0.847, d: -0.5, r: 1, look: 'pallet' },
+      { kind: 'mover', u: 0.782, amp: 0.7, period: 6.5, phase: 0, r: 1.5, look: 'forklift' }, { kind: 'mover', u: 0.905, amp: 0.65, period: 6, phase: 0.4, r: 1.2, look: 'trolley' },
+      { kind: 'ramp', u: 0.737, d: 0.4, width: 6, len: 8, h: 1.9 },
+    ],
+    boxes: [0.122, 0.33, 0.585, 0.862],
+    goods: [{ u: 0.17, d: 0.65 }, { u: 0.262, d: -0.65 }, { u: 0.41, d: -0.6 }, { u: 0.65, d: -0.55 }, { u: 0.752, d: 0.4 }, { u: 0.968, d: 0.65 }],
+  },
   {
     id: 'visningsrundan', name: 'Visningsrundan', tagline: 'Följ pilarna. Eller sladda förbi dem.',
     theme: 'showroom', difficulty: 1, laps: 3, halfW: 7.5, shoulder: 2.5,
-    points: [p(0, 0), p(0, 50), p(6, 95), p(36, 118), p(68, 102), p(80, 68), p(106, 48), p(140, 58), p(156, 94), p(190, 108),
-      p(216, 80), p(212, 32), p(186, 2), p(150, -10), p(118, -34), p(84, -54), p(40, -60), p(8, -40)],
+    points: [p(0, 0), p(0, 50), p(6, 95), p(36, 118), p(68, 102), p(80, 68), p(104, 50, 3), p(121, 50, 5), p(140, 60, 5), p(156, 94, 5), p(190, 108, 5),
+      p(216, 80, 5), p(212, 32, 5), p(186, 2, 5), p(150, -10, 5), p(120, -33, 5), p(84, -54), p(40, -60), p(8, -40)],
     features: [
       { kind: 'boost', u: 0.075, d: 0.45 }, { kind: 'boost', u: 0.30, d: -0.5 }, { kind: 'boost', u: 0.655, d: 0 }, { kind: 'boost', u: 0.86, d: 0.5 },
       { kind: 'slow', u: 0.235, len: 14, d: 0.62, width: 5 }, { kind: 'slow', u: 0.60, len: 14, d: -0.62, width: 5 },
       { kind: 'post', u: 0.345, d: 0.1, r: 0.8, look: 'lamp' }, { kind: 'post', u: 0.70, d: -0.45, r: 0.9, look: 'plant' }, { kind: 'post', u: 0.735, d: 0.45, r: 0.9, look: 'chair' },
+      { kind: 'mover', u: 0.51, amp: 0.6, period: 7.5, phase: 0.2, r: 1.2, look: 'trolley' },
       { kind: 'ramp', u: 0.785, d: 0, width: 6, len: 7, h: 1.6 },
     ],
     boxes: [0.115, 0.42, 0.68, 0.90],

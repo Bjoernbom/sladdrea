@@ -137,10 +137,11 @@ export class Track {
     return y;
   }
 
-  /** Metres from (x, z) to the outer wall of the nearest part of the track. Negative = inside the track. For placing decor. */
-  clearance(x: number, z: number) {
+  /** Metres from (x, z) to the outer wall of the nearest part of the track. Negative = inside the track. For placing decor. Give y to look at one storey only. */
+  clearance(x: number, z: number, y?: number) {
     let m = 1e9;
     for (const c of this.samples) {
+      if (y !== undefined && Math.abs(c.y - y) > 5) continue;
       const dx = x - c.x, dz = z - c.z, side = dx * c.rx + dz * c.rz;
       m = Math.min(m, Math.hypot(dx, dz) - c.w - (side > 0 ? c.sr : c.sl));
     }

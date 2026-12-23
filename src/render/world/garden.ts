@@ -35,6 +35,7 @@ export const garden: Theme = {
   wall: { profile: [[-0.05, 0], [-0.12, 0.5], [-0.2, 0.52], [-0.2, 0.74], [0.1, 0.76], [0.32, 0.92], [0.6, 0.76], [0.8, 0.74], [0.8, 0.52], [0.72, 0.5], [0.66, 0]], colors: [G.terra, G.terra2, G.terra, C.cream], seg: 4 },
   slab: G.terra, pillar: G.iron, slip: 'ice', slow: 'rug', shadow: 0.42,
   stickers: [[0.025, 'GRÄSET ÄR TILL SALU'], [0.475, 'HÄR VÄXER KÖN'], [0.905, 'SOL INGÅR EJ']],
+  lod: 36,
   decorate(k) {
     const { b, a, rnd, track, balls, place } = k, q = track.bounds;
     /** A flower head in the shared instanced layer, given in the module's own frame. */

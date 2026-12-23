@@ -1,23 +1,23 @@
 import * as THREE from 'three';
 import './ui/style.css';
-import type { CharId, Controls, LobbyState, NetRoom, PlayerInfo, ResultRow } from './shared/types';
+import type { CharId, Controls, Cup, CupInfo, LobbyState, NetRoom, PlayerInfo, ResultRow } from './shared/types';
 import { NetError } from './shared/types';
 import { TRACKS, trackById } from './tracks';
 import { Track } from './sim/track';
 import { Race, type GridEntry } from './race';
 import { charPortrait } from './render/karts';
-import { CHAR_NAME, CHAR_SHORT } from './render/icons';
+import { CHAR_NAME } from './render/icons';
 import { audio } from './audio/audio';
 import { createRoom, hasSeat, joinRoom, normalizeCode, resumeRoom } from './net/room';
 import { Ui } from './ui/ui';
 import { ControlsInput } from './ui/controls';
 
-const CHARS = Object.keys(CHAR_NAME) as CharId[], MAX = 8, POINTS = [12, 9, 7, 5, 4, 3, 2, 1];
+const CHARS = Object.keys(CHAR_NAME) as CharId[], MAX = 8, RACES = 4, POINTS = [12, 9, 7, 5, 4, 3, 2, 1];
 const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2.5, powerPreference: 'high-performance' });
 let quality = Math.min(devicePixelRatio, 2);
 
-let room: NetRoom | null = null, solo: { track: string; bots: boolean } | null = null, me = 'me';
+let room: NetRoom | null = null, solo: { track: string | null; bots: boolean; cup: Cup | null } | null = null, me = 'me';
 let lobby: LobbyState | null = null, race: Race | null = null, input: ControlsInput;
 let hostGoAt: number | null = null, owesReady = false;
 let goAt = Infinity, offset = 0, bestRtt = 1e9, paused = false, pausedAt = 0, waiting = new Set<string>(), readyTimer = 0, pingTimer = 0, showing = false, session = 0;
@@ -28,13 +28,15 @@ const clock = () => { const d = Date.now() - performance.now() - zero; if (d - s
 
 const ui = new Ui(root, {
   create: () => enter(() => createRoom()), join(c) { const code = normalizeCode(c); if (hasSeat(code)) { audio.unlock(); solo = null; void resume(code); } else void enter(() => joinRoom(code), code); },
-  solo(track, bots) { audio.unlock(); solo = { track, bots }; me = 'me'; startSolo(); },
+  solo(track, bots) { audio.unlock(); solo = { track, bots, cup: null }; me = 'me'; startSolo(); },
+  next() { if (solo) return startSolo(); if (room?.isHost && lobby?.cup && lobby.cup.no < lobby.cup.tracks.length) hostStart(true); },
+  tournament(on) { if (room?.isHost && lobby) { lobby.tournament = on; pushLobby(); } },
   profile(name, char) { if (room && lobby) room.isHost ? setPlayer(me, { name, char }) : hello(); },
   vote(id) { if (!room) return; room.isHost ? setPlayer(me, { vote: id }) : room.send({ t: 'vote', id }); },
   fillBots(on) { if (room?.isHost && lobby) { lobby.fillBots = on; pushLobby(); } },
-  start() { if (room?.isHost && lobby && !lobby.racing) hostStart(); },
+  start() { if (room?.isHost && lobby && !lobby.racing) hostStart(!!lobby.cup && lobby.cup.no < lobby.cup.tracks.length); },
   leave: () => goMenu(),
-  backToLobby() { if (solo) return startSolo(); if (room?.isHost && lobby) { lobby.racing = false; lobby.players.forEach(p => (p.vote = null)); room.send({ t: 'tolobby' }); pushLobby(); toLobby(); } },
+  backToLobby() { if (solo) return startSolo(); if (room?.isHost && lobby) { lobby.racing = false; lobby.cup = null; lobby.players.forEach(p => (p.vote = null)); room.send({ t: 'tolobby' }); pushLobby(); toLobby(); } },
   mute: on => audio.setMuted(on),
   pause(on) { if (!solo || !race || on === paused) return; paused = on; if (on) { pausedAt = clock(); audio.suspend(); } else { goAt += clock() - pausedAt; audio.resume(); } },
 });
@@ -62,12 +64,12 @@ async function enter(open: () => Promise<NetRoom>, code?: string) {
       if (!r.isHost) { bestRtt = 1e9; for (let i = 0; i < 4; i++) setTimeout(ping, i * 160); }
       else if (lobby) { seats(peers ?? [], away ?? []); if (peers?.some(id => !lobby!.players.some(p => p.id === id))) r.send({ t: 'who' }); pushLobby(); }
     };
-    r.onLeave = id => { if (!lobby) return; const gone = lobby.players.find(p => p.id === id), k = keys.get(id); if (gone && k) saved.set(k, gone.points); keys.delete(id); lobby.players = lobby.players.filter(p => p.id !== id); waiting.delete(id); race?.drop(id); r.send({ t: 'left', id }); pushLobby(); checkReady(); };
+    r.onLeave = id => { if (!lobby) return; const gone = lobby.players.find(p => p.id === id), k = keys.get(id); if (gone && k) { saved.set(k, gone.points); if (lobby.cup?.points[id]) savedCup.set(k, lobby.cup.points[id]); } keys.delete(id); lobby.players = lobby.players.filter(p => p.id !== id); waiting.delete(id); race?.drop(id); r.send({ t: 'left', id }); pushLobby(); checkReady(); };
     r.onClosed = why => { if (room !== r) return;
       if (!r.isHost && why === 'network') return void rejoin(r.code); if (why === 'moved') return goMenu('Rummet är öppet i en annan flik.');
       goMenu(r.isHost ? 'Rummet hann stänga. Skapa ett nytt.' : why === 'host-left' ? 'Värden lämnade varuhuset.' : 'Tappade kontakten med rummet.'); };
     if (r.isHost && r.resumed && restore(r)) toLobby();
-    else if (r.isHost) { lobby = { code: r.code, players: [player(me, ui.profile.name, ui.profile.char, true)], fillBots: true, racing: false, raceNo: 0 }; toLobby(); }
+    else if (r.isHost) { lobby = { code: r.code, players: [player(me, ui.profile.name, ui.profile.char, true)], fillBots: true, racing: false, raceNo: 0, tournament: true, cup: null }; toLobby(); }
     else { hello(!!r.resumed); if (r.resumed?.away.includes(r.hostId)) ui.status('Värden är snart tillbaka'); clearInterval(pingTimer); for (let i = 0; i < 4; i++) setTimeout(ping, i * 160); pingTimer = window.setInterval(ping, 2500); }
     history.replaceState(null, '', `?rum=${r.code}${keep()}`); wake();
   } catch (e) {
@@ -79,11 +81,12 @@ async function enter(open: () => Promise<NetRoom>, code?: string) {
 }
 /** The room as the host last saw it, for when the phone throws the page away while another app is in front. */
 const LOBBY = 'sladdrea.lobby';
-function keepLobby() { try { sessionStorage.setItem(LOBBY, JSON.stringify({ lobby, keys: [...keys], saved: [...saved] })); } catch { /* private mode */ } }
+function keepLobby() { try { sessionStorage.setItem(LOBBY, JSON.stringify({ lobby, keys: [...keys], saved: [...saved], savedCup: [...savedCup] })); } catch { /* private mode */ } }
 function restore(r: NetRoom) {
   try {
     const o = JSON.parse(sessionStorage.getItem(LOBBY) ?? 'null'); if (o?.lobby?.code !== r.code || !Array.isArray(o.lobby.players)) return false;
-    lobby = { ...o.lobby, racing: false }; for (const [a, b] of o.keys) keys.set(a, b); for (const [a, b] of o.saved) saved.set(a, b);
+    lobby = { ...o.lobby, racing: false }; for (const [a, b] of o.keys) keys.set(a, b); for (const [a, b] of o.saved) saved.set(a, b); for (const [a, b] of o.savedCup ?? []) savedCup.set(a, b);
+    if (lobby!.cup && lobby!.cup.no >= lobby!.cup.tracks.length) lobby!.cup = null;   // that one had its podium
     seats(r.resumed!.peers, r.resumed!.away); r.send({ t: 'tolobby' }); r.send({ t: 'who' }); pushLobby(); return true;
   } catch { return false; }
 }
@@ -111,7 +114,7 @@ function rejoin(code: string) {
 }
 /** Random and only ever sent to the host, so that points survive a reconnect. */
 const key = (() => { const make = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); try { let k = sessionStorage.getItem('sladdrea.key'); if (!k) sessionStorage.setItem('sladdrea.key', (k = make())); return k; } catch { return make(); } })();
-const keys = new Map<string, string>(), saved = new Map<string, number>();
+const keys = new Map<string, string>(), saved = new Map<string, number>(), savedCup = new Map<string, number>();
 function hello(fresh = false) { room?.send({ t: 'hello', name: ui.profile.name, char: ui.profile.char, key, fresh }, { to: room.hostId }); }
 const keep = () => { const n = new URLSearchParams(location.search).get('net'); return n ? `&net=${n}` : ''; };
 const player = (id: string, name: unknown, char: unknown, host = false): PlayerInfo => ({ id, name: clean(name), char: cleanChar(char), bot: false, host, points: 0, vote: null });
@@ -129,7 +132,7 @@ function onMessage(from: string, m: any) {
       if (lobby.players.some(p => p.id === from)) return setPlayer(from, { name: m.name, char: m.char });
       if (lobby.players.length < MAX) {
         const p = player(from, m.name, m.char);
-        if (typeof m.key === 'string' && m.key.length === 24) { keys.set(from, m.key); p.points = saved.get(m.key) ?? 0; }
+        if (typeof m.key === 'string' && m.key.length === 24) { keys.set(from, m.key); p.points = saved.get(m.key) ?? 0; if (lobby.cup && savedCup.has(m.key)) lobby.cup.points[from] = savedCup.get(m.key)!; }
         lobby.players.push(p); audio.sfx('good'); pushLobby(); } return;
     }
     if (m.t === 'vote') return setPlayer(from, { vote: TRACKS.some(t => t.id === m.id) ? m.id : null });
@@ -137,11 +140,12 @@ function onMessage(from: string, m: any) {
   } else if (fromHost) {
     if (m.t === 'pong') { const now = clock(), rtt = now - m.c; if (rtt < bestRtt + 5) { bestRtt = Math.min(bestRtt, rtt); offset = m.h + rtt / 2 - now; if (hostGoAt !== null) goAt = hostGoAt - offset; } if (owesReady) { owesReady = false; room.send({ t: 'ready' }, { to: from }); } return; }
     if (m.t === 'lobby' && Array.isArray(m.s?.players)) { lobby = m.s; if (!m.s.racing || (!race && !showing)) toLobby(); return; }
-    if (m.t === 'race' && Array.isArray(m.grid) && m.grid.some((g: any) => g.id === me)) { load(m.track, m.seed, m.grid, m.laps); if (bestRtt < 1e9) room.send({ t: 'ready' }, { to: from }); else { owesReady = true; ping(); } return; }
+    if (m.t === 'race' && Array.isArray(m.grid) && m.grid.some((g: any) => g.id === me)) { load(m.track, m.seed, m.grid, m.laps, cupInfo(m.cup)); if (bestRtt < 1e9) room.send({ t: 'ready' }, { to: from }); else { owesReady = true; ping(); } return; }
+    if (m.t === 'race') return toLobby();   // it started without us: wait in the lobby, not on the last receipt
     if (m.t === 'who') return hello();
     if (m.t === 'go' && typeof m.at === 'number') { hostGoAt = m.at; goAt = m.at - offset; return; }
     if (m.t === 'left') return race?.drop(m.id);
-    if (m.t === 'results' && Array.isArray(m.rows)) return showResults(m.rows);
+    if (m.t === 'results' && Array.isArray(m.rows)) return showResults(m.rows, cupInfo(m.cup));
     if (m.t === 'tolobby') return toLobby();
   }
   race?.receive(from, m, fromHost);
@@ -149,18 +153,36 @@ function onMessage(from: string, m: any) {
 
 // -------------------------------------------------------------------- flow
 function fill(grid: GridEntry[], n: number) {
-  const same = (c: CharId) => grid.some(g => g.name.trim().toLowerCase() === CHAR_SHORT[c].toLowerCase());   // a namesake drives only if nobody else is left
-  const free = CHARS.filter(c => !grid.some(g => g.char === c)).sort(() => Math.random() - 0.5).sort((a, b) => Number(same(a)) - Number(same(b)));
-  for (let i = 0; grid.length < n; i++) { const char = free[i % free.length]; grid.push({ id: `bot${i}`, name: CHAR_SHORT[char], char, bot: true }); }
+  const free = CHARS.filter(c => !grid.some(g => g.char === c)).sort(() => Math.random() - 0.5);
+  for (let i = 0; grid.length < n; i++) grid.push({ id: `bot${i}`, name: `Dator ${i + 1}`, char: free[i % free.length], bot: true });
   return grid;
 }
-function hostStart() {
+const shuffled = <T>(a: T[]) => a.map(x => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+/** The tracks people voted for come first, the rest by chance. No track twice. */
+function newCup(votes: string[] = []): Cup {
+  const wish = [...new Set(shuffled(votes))].slice(0, RACES), rest = shuffled(TRACKS.map(t => t.id).filter(t => !wish.includes(t)));
+  return { tracks: shuffled([...wish, ...rest.slice(0, RACES - wish.length)]), no: 0, bots: [], points: {} };
+}
+/** The same computer drivers all the way, as long as there is room and nobody else has picked them. */
+function lineup(cup: Cup | null, people: GridEntry[], bots: boolean): GridEntry[] {
+  const was = cup?.bots.filter(b => !people.some(p => p.char === b.char)).slice(0, MAX - people.length) ?? [];
+  const used = new Set(was.map(b => b.id)), more = bots ? fill([...people, ...was], MAX).slice(people.length + was.length) : [];
+  let n = 0; for (const b of more) { while (used.has(`bot${n}`)) n++; used.add(b.id = `bot${n}`); b.name = `Dator ${n + 1}`; }
+  const all = bots ? [...was, ...more] : []; if (cup) cup.bots = all;
+  const pts = (g: GridEntry) => cup?.points[g.id] ?? 0;
+  return [...all.sort((a, b) => pts(a) - pts(b)), ...people];   // people start at the back, the leader last
+}
+function hostStart(next = false) {
   const l = lobby!, votes = l.players.map(p => p.vote).filter((v): v is string => !!v);   // every vote is a lottery ticket
-  const track = votes.length ? votes[Math.floor(Math.random() * votes.length)] : TRACKS[Math.floor(Math.random() * TRACKS.length)].id;
-  const people = l.players.filter(p => !p.away).sort((a, b) => a.points - b.points).map(p => ({ id: p.id, name: p.name, char: p.char, bot: false }));
-  const grid = l.fillBots ? [...fill([...people], MAX).filter(g => g.bot), ...people] : people, seed = (Math.random() * 1e9) | 0;
+  if (!next) { l.cup = l.tournament ? newCup(votes) : null; savedCup.clear(); }
+  const cup = l.cup, track = cup ? cup.tracks[cup.no] : votes.length ? votes[Math.floor(Math.random() * votes.length)] : TRACKS[Math.floor(Math.random() * TRACKS.length)].id;
+  const total = (p: PlayerInfo) => cup ? cup.points[p.id] ?? 0 : p.points;
+  const people = l.players.filter(p => !p.away)
+    .sort((a, b) => total(a) - total(b)).map(p => ({ id: p.id, name: p.name, char: p.char, bot: false }));
+  const grid = lineup(cup, people, l.fillBots), seed = (Math.random() * 1e9) | 0;
   try { l.racing = true; l.raceNo++; waiting = new Set(l.players.filter(p => p.id !== me && !p.away).map(p => p.id));
-  room!.send({ t: 'race', track, seed, grid, laps: testLaps }); pushLobby(); load(track, seed, grid, testLaps); }
+  const info = cup && { no: cup.no + 1, races: cup.tracks.length };
+  room!.send({ t: 'race', track, seed, grid, laps: testLaps, cup: info }); pushLobby(); load(track, seed, grid, testLaps, info); }
   catch (e) { console.error(e); l.racing = false; room!.send({ t: 'tolobby' }); pushLobby(); toLobby(); return; }
   clearTimeout(readyTimer); readyTimer = window.setTimeout(() => { waiting.clear(); checkReady(); }, 9000); checkReady();
 }
@@ -169,34 +191,45 @@ function checkReady() {
   clearTimeout(readyTimer); goAt = clock() + 5600; room.send({ t: 'go', at: goAt });
 }
 function startSolo() {
-  const s = solo!, grid = s.bots ? fill([{ id: me, name: clean(ui.profile.name), char: ui.profile.char, bot: false }], MAX).reverse() : [{ id: me, name: clean(ui.profile.name), char: ui.profile.char, bot: false }];
-  load(s.track, (Math.random() * 1e9) | 0, grid, testLaps); goAt = clock() + 5600; wake();
+  const s = solo!, mine = { id: me, name: clean(ui.profile.name), char: ui.profile.char, bot: false };
+  if (s.track === null && (!s.cup || s.cup.no >= s.cup.tracks.length)) s.cup = newCup();
+  load(s.track ?? s.cup!.tracks[s.cup!.no], (Math.random() * 1e9) | 0, lineup(s.cup, [mine], s.bots), testLaps, s.cup && { no: s.cup.no + 1, races: s.cup.tracks.length }); goAt = clock() + 5600; wake();
 }
 let testLaps: number | undefined;   // shorter races for the end-to-end test
-function load(trackId: string, seed: number, grid: GridEntry[], laps?: number) {
+const cupInfo = (c: any): CupInfo | null => (c && Number.isInteger(c.no) && Number.isInteger(c.races) ? { no: c.no, races: c.races } : null);
+function load(trackId: string, seed: number, grid: GridEntry[], laps?: number, cup: CupInfo | null = null) {
   race?.dispose(); goAt = Infinity; hostGoAt = null; paused = false; showing = false;
   const base = trackById(trackId), def = laps && laps >= 1 && laps <= 9 ? { ...base, laps: Math.floor(laps) } : base, host = !!solo || !!room?.isHost;
   race = new Race(def, seed, grid.slice(0, MAX).map(g => ({ id: String(g.id), name: clean(g.name), char: cleanChar(g.char), bot: !!g.bot })), me, host, {
     send: (m, fast) => room?.send(m, { fast }), banner: (t, tone) => ui.banner(t, tone), feed: t => ui.feed(t), countdown: n => ui.countdown(n),
     finished(rows) {
-      const out: ResultRow[] = rows.map((r, i) => { const p = lobby?.players.find(q => q.id === r.id), gained = r.time === null ? 0 : POINTS[i] ?? 0; if (p) p.points += gained; return { ...r, gained, points: p ? p.points : gained }; });
-      room?.send({ t: 'results', rows: out }); pushLobby(); showResults(out);
+      const cup = solo ? solo.cup : lobby?.cup ?? null; if (cup) cup.no++;
+      const out: ResultRow[] = rows.map((r, i) => {
+        const p = lobby?.players.find(q => q.id === r.id), gained = (r.time === null ? 0 : POINTS[i] ?? 0) + r.lists; if (p) p.points += gained;
+        if (cup) cup.points[r.id] = (cup.points[r.id] ?? 0) + gained;
+        return { ...r, gained, points: cup ? cup.points[r.id] : p ? p.points : gained };
+      });
+      // The podium counts the whole tournament, so whoever missed the last race is on the list too.
+      if (cup && cup.no >= cup.tracks.length) for (const p of [...(solo ? [] : lobby?.players ?? []), ...cup.bots]) if (cup.points[p.id] && !out.some(r => r.id === p.id))
+        out.push({ id: p.id, name: p.name, char: p.char, bot: cup.bots.some(b => b.id === p.id), place: out.length + 1, time: null, lists: 0, gained: 0, points: cup.points[p.id] });
+      const info = cup && { no: cup.no, races: cup.tracks.length };
+      room?.send({ t: 'results', rows: out, cup: info }); pushLobby(); showResults(out, info);
     },
   });
   resize(); renderer.compile(race.scene, race.camera); renderer.render(race.scene, race.camera);
-  ui.intro(def); ui.hud(true, maps[def.id]); input.enable(true); audio.music(def.theme);
+  ui.intro(def, cup); ui.hud(true, maps[def.id]); input.enable(true); audio.music(def.theme);
 }
-function showResults(rows: ResultRow[]) {
+function showResults(rows: ResultRow[], cup: CupInfo | null) {
   if (!race) return;
   let best = false; const mine = rows.find(r => r.id === me), key = 'sladdrea.best.' + race.def.id;
   if (mine?.time) try { const old = +(localStorage.getItem(key) ?? 0); if (!old || mine.time < old) { best = !!old; localStorage.setItem(key, String(mine.time)); } } catch { /* private mode */ }
   race.over = true; showing = true; input.enable(false); ui.hud(false); audio.music('results');
-  ui.results(rows, me, { isHost: !!room?.isHost, solo: !!solo, best });
+  ui.results(rows, me, { isHost: !!room?.isHost, solo: !!solo, best, cup });
 }
 function endRace() { race?.dispose(); race = null; goAt = Infinity; showing = false; paused = false; input.enable(false); ui.hud(false); audio.engine(null); }
 function toLobby() { if (race) endRace(); if (lobby) { ui.lobby(lobby, me); audio.music('menu'); } }
 function goMenu(error?: string, code?: string) {
-  if (!code) { retries = 0; keys.clear(); saved.clear(); unwake(); }
+  if (!code) { retries = 0; keys.clear(); saved.clear(); savedCup.clear(); unwake(); }
   ui.status(null); session++; clearInterval(pingTimer); clearTimeout(readyTimer); const r = room; room = null; lobby = null; solo = null; r?.close(); if (paused) audio.resume(); endRace();
   history.replaceState(null, '', code ? `?rum=${code}${keep()}` : location.pathname + (keep() ? '?' + keep().slice(1) : '')); ui.menu({ error, code }); audio.music('menu');
 }
@@ -250,9 +283,9 @@ function frame(now: number) {
 let lastInput: Controls = { steer: 0, drift: false, brake: false, item: false };
 /** Read-only peek for the end-to-end test, plus an autopilot so it can finish a race. */
 (window as any).__sladd = {
-  get state() { return { lobby, racing: !!race, showing, time: race?.time, quality, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me, hud: race?.hud(), pos: race?.runners.map(r => ({ id: r.id, x: r.vis.x, z: r.vis.z, dist: r.dist, fin: r.fin })) }; },
+  get state() { return { lobby, cup: solo ? solo.cup : lobby?.cup, racing: !!race, showing, time: race?.time, quality, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, me, hud: race?.hud(), pos: race?.runners.map(r => ({ id: r.id, x: r.vis.x, z: r.vis.z, dist: r.dist, fin: r.fin })) }; },
   controls: () => lastInput,
   laps(n: number) { testLaps = n; },
-  solo(track: string) { solo = { track, bots: true }; me = 'me'; startSolo(); },
+  solo(track: string | null) { solo = { track, bots: true, cup: null }; me = 'me'; startSolo(); },
   auto(on: boolean) { if (race) race.autopilot = on; },
 };

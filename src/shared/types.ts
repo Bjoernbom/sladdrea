@@ -33,7 +33,8 @@ export interface TrackDef {
   id: string;
   name: string;
   tagline: string;
-  theme: ThemeId;
+  theme: ThemeId;            // decides music and menu colours
+  look?: 'store';            // builds another world than the theme's own
   difficulty: 1 | 2 | 3;
   laps: number;
   halfW: number;
@@ -45,7 +46,7 @@ export interface TrackDef {
 }
 
 /** Goods from the shop's (invented) range. Used for the shopping list. */
-export type GoodId = 'lamp' | 'plant' | 'chair' | 'pillow' | 'mug' | 'candle' | 'clock' | 'shelf';
+export type GoodId = 'lamp' | 'plant' | 'chair' | 'pillow' | 'sofa' | 'bed' | 'table' | 'shelf';
 
 export type ItemId =
   | 'coffee'   // KAFFELINE: speed boost
@@ -59,7 +60,7 @@ export type ItemId =
   | 'lamp'     // SLOCKAN: turns the lights out for everybody else
   | 'rush';    // REARUSCH: invincible and fast
 
-export type CharId = 'ella' | 'johan' | 'sandra' | 'willy' | 'julia' | 'kikki' | 'ulla' | 'janne' | 'freddy' | 'lena';
+export type CharId = 'ella' | 'johan' | 'sandra' | 'willy' | 'julia' | 'kikki' | 'ulla' | 'janne' | 'freddy' | 'lena' | 'albin';
 
 /** Everything the renderer needs to draw one kart in one frame. */
 export interface KartVisual {
@@ -78,6 +79,7 @@ export interface KartVisual {
   rush: boolean;
   trick: boolean;            // doing an air trick right now
   slowed: boolean;           // on shoulder / thick rug
+  trip: boolean;             // stumbling right now
   goods: GoodId[];           // goods in the cart, max 3, in pickup order
   item: ItemId | null;       // held item (for showing it in hand)
 }
@@ -130,12 +132,20 @@ export interface LobbyState {
   fillBots: boolean;
   racing: boolean;     // a race is running; late joiners wait
   raceNo: number;
+  tournament: boolean; // the next start opens a tournament
+  cup: Cup | null;     // the one going on
 }
+
+/** Several races in a row. Points by player id, computer drivers included. */
+export interface Cup { tracks: string[]; no: number; bots: { id: string; name: string; char: CharId; bot: boolean }[]; points: Record<string, number> }
+/** Sent with the results: races driven and races in all. */
+export interface CupInfo { no: number; races: number }
 
 export interface ResultRow {
   id: string; name: string; char: CharId; bot: boolean;
   place: number;
   time: number | null; // ms, null = did not finish
+  lists: number;       // shopping lists completed
   gained: number;
   points: number;      // total after this race
 }

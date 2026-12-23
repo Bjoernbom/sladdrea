@@ -14,6 +14,7 @@ export const REAR_WHEEL = { x: 0.5, z: -0.7 };
 const MAX = 1100;
 const SKIDS = 4200;
 const SKID_LIFE = 5;
+const SKID_FAR = 80; // the shader has faded them out here
 const TAU = Math.PI * 2;
 
 const enum Shape { Dot, Spark, Star, Card, Puff, Ring, Flame, Twinkle }
@@ -147,7 +148,7 @@ export class Fx {
   private skidMat: THREE.ShaderMaterial;
   private skidMesh: THREE.Mesh;
   private skidPos: THREE.BufferAttribute; private skidInfo: THREE.BufferAttribute;
-  private skidHead = 0; private skidWrote = 0; private skidUsed = 0;
+  private skidHead = 0; private skidWrote = 0; private skidUsed = 0; private eye: THREE.Vector3 | null = null;
 
   constructor(private scene: THREE.Scene) {
     const at = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; };
@@ -165,10 +166,10 @@ export class Fx {
 
     this.skidGeo.setAttribute('position', this.skidPos = new THREE.BufferAttribute(new Float32Array(SKIDS * 12), 3).setUsage(THREE.DynamicDrawUsage));
     this.skidGeo.setAttribute('aInfo', this.skidInfo = new THREE.BufferAttribute(new Float32Array(SKIDS * 8).fill(-99), 2).setUsage(THREE.DynamicDrawUsage));
-    const edge = new Float32Array(SKIDS * 4), idx = new Uint16Array(SKIDS * 6);
+    const edge = new Float32Array(SKIDS * 4), idx = new Uint16Array(SKIDS * 12);   // the ring twice over, so that any stretch of it is one range
     for (let i = 0; i < SKIDS; i++) {
       edge.set([-1, 1, 1, -1], i * 4);
-      const v = i * 4; idx.set([v, v + 1, v + 2, v, v + 2, v + 3], i * 6);
+      const v = i * 4; for (const o of [0, SKIDS]) idx.set([v, v + 1, v + 2, v, v + 2, v + 3], (i + o) * 6);
     }
     this.skidGeo.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
     this.skidGeo.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -306,7 +307,7 @@ export class Fx {
     }
 
     // --- skid marks
-    const marking = (drifting || v.spin > 0) && !v.air && v.speed > 3;
+    const marking = (drifting || v.spin > 0) && !v.air && v.speed > 3 && !(this.eye && Math.hypot(this.eye.x - v.x, this.eye.z - v.z) > SKID_FAR);
     if (marking) {
       const half = 0.075;
       const pts: [number, number, number][] = [];
@@ -381,7 +382,8 @@ export class Fx {
     } else this.landing(x, y, z, 0, 0, 10);
   }
 
-  update(dtIn: number, _camera: THREE.Camera): void {
+  update(dtIn: number, camera: THREE.Camera): void {
+    (this.eye ??= new THREE.Vector3()).setFromMatrixPosition(camera.matrixWorld);
     const dt = Math.min(dtIn, 0.1);
     this.clock += dt;
     const A = this.live;
@@ -412,8 +414,12 @@ export class Fx {
         else { a.addUpdateRange(start * m, (SKIDS - start) * m); a.addUpdateRange(0, (start + w - SKIDS) * m); }
         a.needsUpdate = true;
       }
-      this.skidWrote = 0; this.skidGeo.setDrawRange(0, this.skidUsed * 6);
+      this.skidWrote = 0;
     }
+    // Only marks that are still visible are drawn: they lie in the ring in the order they were made.
+    const born = this.skidInfo.array as Float32Array; let tail = (this.skidHead - this.skidUsed + SKIDS) % SKIDS;
+    while (this.skidUsed > 0 && this.clock - born[tail * 8] > SKID_LIFE) { tail = (tail + 1) % SKIDS; this.skidUsed--; }
+    this.skidGeo.setDrawRange(tail * 6, this.skidUsed * 6);
     this.skidMesh.visible = this.skidUsed > 0;
     this.skidMat.uniforms.uNow.value = this.clock;
     for (const [id, k] of this.karts) if (this.clock - k.seen > 2) this.karts.delete(id);
@@ -436,7 +442,7 @@ export class Fx {
 
   /** Remove everything at once (new race). The object stays usable. */
   clear(): void {
-    this.free.push(...this.live, ...this.now); this.live.length = 0; this.now.length = 0; this.karts.clear();
+    this.free.push(...this.live, ...this.now); this.live.length = 0; this.now.length = 0; this.karts.clear(); this.eye = null;
     (this.skidInfo.array as Float32Array).fill(-99); this.skidInfo.clearUpdateRanges(); this.skidInfo.needsUpdate = true;
     this.skidHead = this.skidUsed = this.skidWrote = 0; this.skidGeo.setDrawRange(0, 0);
     this.geo.instanceCount = 0; this.mesh.visible = this.skidMesh.visible = false;

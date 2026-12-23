@@ -19,10 +19,10 @@ export function lineRoad(k: Kit, gap: number, between: [number, number], choose:
 export function fill(k: Kit, step: number, margin: number, out: number, w: number, d: number, draw: (x: number, z: number, clear: number) => void) {
   const q = k.track.bounds;
   for (let x = q.minX - out; x <= q.maxX + out; x += step) for (let z = q.minZ - out; z <= q.maxZ + out; z += step) {
-    const px = x + k.rnd.r(-1, 1) * step * 0.2, pz = z + k.rnd.r(-1, 1) * step * 0.2, c = k.track.clearance(px, pz);
+    const px = x + k.rnd.r(-1, 1) * step * 0.2, pz = z + k.rnd.r(-1, 1) * step * 0.2, c = k.track.clearance(px, pz, k.place.storeys ? 0 : undefined);
     if (c < margin + Math.min(w, d) / 2 || c > out) continue;
     const ry = Math.floor(k.rnd() * 4) * Math.PI / 2;
-    if (k.place.take(px, pz, ry, w, d, margin)) k.b.at(px, 0, pz, ry, () => draw(px, pz, c));
+    if (k.place.take(px, pz, ry, w, d, margin, k.place.storeys ? 0 : undefined)) k.b.at(px, 0, pz, ry, () => draw(px, pz, c));
   }
 }
 /** Carts and camera fly high here: nothing may hang low. */

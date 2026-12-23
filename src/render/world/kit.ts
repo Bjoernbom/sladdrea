@@ -47,6 +47,19 @@ export class Geo {
     return this.pos.length / 3 - 1;
   }
   tri(a: number, b: number, c: number) { this.idx.push(a, b, c); }
+  /** Cut into squares of floor, without uv. */
+  squares(size: number) {
+    const cells = new Map<string, { geo: Geo; seen: Map<number, number> }>();
+    for (let i = 0; i < this.idx.length; i += 3) {
+      const v0 = this.idx[i] * 3, key = Math.floor(this.pos[v0] / size) + ',' + Math.floor(this.pos[v0 + 2] / size); let c = cells.get(key); if (!c) cells.set(key, c = { geo: new Geo(), seen: new Map() });
+      for (let j = 0; j < 3; j++) {
+        const v = this.idx[i + j]; let n = c.seen.get(v);
+        if (n === undefined) { n = c.geo.n; c.seen.set(v, n); for (const q of ['pos', 'nor', 'col'] as const) c.geo[q].push(this[q][v * 3], this[q][v * 3 + 1], this[q][v * 3 + 2]); }
+        c.geo.idx.push(n);
+      }
+    }
+    return [...cells.values()].map(c => c.geo);
+  }
   build(uv = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -83,23 +96,27 @@ export function fitText(c: Ctx2D, s: string, x: number, y: number, maxW: number,
 /** All signs and pictures share one texture. */
 export class Atlas {
   readonly el = document.createElement('canvas');
-  private c: Ctx2D; private x = 4; private y = 4; private row = 0; private map = new Map<string, Rect>();
-  constructor(readonly size = 2048) {
+  private c: Ctx2D; private y = 4; private rows: { x: number; y: number; h: number }[] = []; private map = new Map<string, Rect>();
+  /** density < 1 draws everything a bit smaller, for themes with very many signs. */
+  constructor(readonly size = 2048, readonly density = 1) {
     this.el.width = this.el.height = size;
     this.c = this.el.getContext('2d')!;
     this.c.fillStyle = '#888'; this.c.fillRect(0, 0, size, size);
   }
-  rect(key: string, w: number, h: number, draw: (c: Ctx2D, w: number, h: number) => void): Rect {
+  rect(key: string, dw: number, dh: number, draw: (c: Ctx2D, w: number, h: number) => void): Rect {
     const old = this.map.get(key);
     if (old) return old;
-    if (this.x + w + 4 > this.size) { this.x = 4; this.y += this.row + 6; this.row = 0; }
-    if (this.y + h + 4 > this.size) throw new Error('atlas full: ' + key);
-    const c = this.c, x = this.x, y = this.y, S = this.size;
+    const D = this.density, w = Math.round(dw * D), h = Math.round(dh * D);
+    // Rows of different heights: the tightest row with room, or a new one while there is space.
+    const fits = this.rows.filter(q => q.h >= h && q.x + w + 4 <= this.size).sort((p, q) => p.h - q.h), room = this.y + h + 4 <= this.size;
+    let row = fits[0]; if (room && (!row || row.h > h * 1.35)) { this.rows.push(row = { x: 4, y: this.y, h }); this.y += h + 6; }
+    if (!row) throw new Error('atlas full: ' + key);
+    const c = this.c, x = row.x, y = row.y, S = this.size;
     c.save(); c.translate(x, y); c.beginPath(); c.rect(-2, -2, w + 4, h + 4); c.clip();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    draw(c, w, h); c.restore();
-    this.x += w + 6; this.row = Math.max(this.row, h);
-    const r = { u0: (x + 1) / S, v0: 1 - (y + h - 1) / S, u1: (x + w - 1) / S, v1: 1 - (y + 1) / S, a: w / h };
+    if (D !== 1) c.scale(D, D); draw(c, dw, dh); c.restore();
+    row.x += w + 6;
+    const r = { u0: (x + 1) / S, v0: 1 - (y + h - 1) / S, u1: (x + w - 1) / S, v1: 1 - (y + 1) / S, a: dw / dh };
     this.map.set(key, r);
     return r;
   }
@@ -135,6 +152,7 @@ export class Atlas {
 // ---- rounded box topology, shared by all boxes ----
 const boxV: { a: number; s: number[] }[] = [];
 for (let a = 0; a < 3; a++) for (let c = 0; c < 8; c++) boxV.push({ a, s: [c & 1 ? 1 : -1, c & 2 ? 1 : -1, c & 4 ? 1 : -1] });
+const BOTTOM = 12;   // where the two triangles facing down start in boxFaces
 const boxFaces: number[] = [], boxEdges: number[] = [];
 {
   const P = (i: number) => new THREE.Vector3(...boxV[i].s.map((q, k) => q * (k === boxV[i].a ? 1 : 0.8)) as [number, number, number]);
@@ -154,6 +172,10 @@ const boxFaces: number[] = [], boxEdges: number[] = [];
   for (let c = 0; c < 8; c++) tri(boxEdges, c, 8 + c, 16 + c);
 }
 
+/** How big things are at their longest and how far away they are still drawn, metres. */
+export const SIZES = [{ under: Infinity, to: Infinity }, { under: 2, to: 125 }, { under: 1, to: 75 }].reverse();
+/** Sides of a round thing seen from afar. */
+const fewer = (seg: number) => (seg < 5 ? seg : Math.max(4, Math.ceil(seg * 0.6)));
 export interface PO { ry?: number; rx?: number; rz?: number; glow?: boolean; b?: number; smooth?: boolean; caps?: boolean; k?: number }
 const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), N = new THREE.Vector3(), T = new THREE.Matrix4();
 
@@ -161,14 +183,18 @@ const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion()
 export class Builder {
   private stack: THREE.Matrix4[] = [new THREE.Matrix4()];
   private base = 0; private cell = '0';
+  /** The same cells in a cheaper version for the distance, when `lod` is on: plain boxes, fewer sides, nothing tiny. Sorted by size, because the small things disappear first. */
+  far = SIZES.map(() => new Map<string, Geo>()); lod = false;
   solid = new Map<string, Geo>(); glow = new Geo(); signs = new Geo(); shadows = new Geo(); lights = new Geo();
+  /** Names the part of the building a thing stands in, so that parts out of sight can be left out. */
+  part?: (x: number, y: number, z: number) => string;
   constructor(public atlas: Atlas, public cellSize = 0, public ao = true) {}
 
   at(x: number, y: number, z: number, ry: number, fn: () => void, scale = 1) {
     const top = this.stack[this.stack.length - 1], m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(scale, scale, scale)).premultiply(top);
     const root = this.stack.length === 1, oldBase = this.base, oldCell = this.cell;
     this.stack.push(m);
-    if (root) { this.base = y; if (this.cellSize) this.cell = Math.floor(m.elements[12] / this.cellSize) + ',' + Math.floor(m.elements[14] / this.cellSize); }
+    if (root) { this.base = y; if (this.cellSize) this.cell = (this.part?.(x, y, z) ?? '') + ':' + Math.floor(m.elements[12] / this.cellSize) + ',' + Math.floor(m.elements[14] / this.cellSize); }
     fn();
     this.stack.pop(); this.base = oldBase; this.cell = oldCell;
   }
@@ -176,6 +202,14 @@ export class Builder {
     if (o?.glow) return this.glow;
     let g = this.solid.get(this.cell);
     if (!g) this.solid.set(this.cell, g = new Geo());
+    return g;
+  }
+  /** Far version of the current cell; null when there is none or the thing, `size` across at its longest, would not be seen. */
+  private distant(size: number, o?: PO) {
+    if (!this.lod || o?.glow) return null;
+    size *= this.stack[this.stack.length - 1].getMaxScaleOnAxis(); if (size < 0.3) return null;
+    const to = this.far[SIZES.findIndex(q => size < q.under)]; let g = to.get(this.cell);
+    if (!g) to.set(this.cell, g = new Geo());
     return g;
   }
   private mat(x: number, y: number, z: number, o?: PO) {
@@ -190,18 +224,28 @@ export class Builder {
 
   /** Box standing on y. */
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: number, o?: PO) {
-    const g = this.target(o), m = this.mat(x, y + h / 2, z, o), c = col(color), s = Math.min(w, h, d);
-    const b = o?.b ?? (s > 0.28 ? Math.min(0.14, s * 0.22) : 0), H = [w / 2, h / 2, d / 2], n0 = g.n;
+    const s = Math.min(w, h, d), b = o?.b ?? (s > 0.28 ? Math.min(0.14, s * 0.22) : 0), f = this.distant(Math.max(w, h, d), o);
+    this.boxTo(this.target(o), x, y, z, w, h, d, color, b, o); if (f) this.boxTo(f, x, y, z, w, h, d, color, 0, o);
+  }
+  private boxTo(g: Geo, x: number, y: number, z: number, w: number, h: number, d: number, color: number, b: number, o?: PO) {
+    const m = this.mat(x, y + h / 2, z, o), c = col(color), H = [w / 2, h / 2, d / 2], n0 = g.n;
     for (const v of boxV) {
       const p = v.s.map((q, i) => q * (H[i] - (i === v.a ? 0 : b))), n = [0, 0, 0]; n[v.a] = v.s[v.a];
       this.put(g, m, p[0], p[1], p[2], n[0], n[1], n[2], c, o);
     }
-    for (const i of boxFaces) g.idx.push(n0 + i);
+    // Nobody sees the underside of what stands on the ground floor.
+    const sunk = this.lod && !o?.rx && !o?.rz && this.base < 0.1 && m.elements[13] - h / 2 * m.elements[5] < 0.05;
+    for (let i = 0; i < boxFaces.length; i++) if (!sunk || i < BOTTOM || i >= BOTTOM + 6) g.idx.push(n0 + boxFaces[i]);
     if (b > 0) for (const i of boxEdges) g.idx.push(n0 + i);
   }
   /** Surface of revolution. Profile = [radius, y] from bottom to top. */
   lathe(x: number, y: number, z: number, prof: [number, number][], seg: number, color: number, o?: PO) {
-    const g = this.target(o), m = this.mat(x, y, z, o), c = col(color), L = prof.length;
+    this.latheTo(this.target(o), x, y, z, prof, seg, color, o);
+    let r = 0, lo = Infinity, hi = -Infinity; for (const p of prof) { r = Math.max(r, p[0]); lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+    const f = this.distant(Math.max(r * 2, hi - lo), o); if (f) this.latheTo(f, x, y, z, prof, fewer(seg), color, o);
+  }
+  private latheTo(g: Geo, x: number, y: number, z: number, prof: [number, number][], seg: number, color: number, o?: PO) {
+    const m = this.mat(x, y, z, o), c = col(color), L = prof.length;
     const sn: [number, number][] = [];
     for (let i = 0; i < L - 1; i++) { const dr = prof[i + 1][0] - prof[i][0], dy = prof[i + 1][1] - prof[i][1], l = Math.hypot(dr, dy) || 1; sn.push([dy / l, -dr / l]); }
     const nrm = (i: number, s: number): [number, number] => {
@@ -228,19 +272,27 @@ export class Builder {
   }
   /** Ellipsoid with its centre at y. */
   ball(x: number, y: number, z: number, r: number, color: number, o?: PO & { seg?: number; sy?: number }) {
-    const seg = o?.seg ?? 10, rows = Math.max(3, Math.round(seg * 0.6)), pr: [number, number][] = [];
-    for (let i = 0; i <= rows; i++) { const t = i / rows * Math.PI; pr.push([Math.sin(t) * r, -Math.cos(t) * r * (o?.sy ?? 1)]); }
-    this.lathe(x, y, z, pr, seg, color, { ...o, smooth: true });
+    const seg = o?.seg ?? 10, sy = o?.sy ?? 1, f = this.distant(r * 2 * Math.max(1, sy), o), O = { ...o, smooth: true };
+    const pr = (n: number) => { const rows = Math.max(3, Math.round(n * 0.6)), p: [number, number][] = []; for (let i = 0; i <= rows; i++) { const t = i / rows * Math.PI; p.push([Math.sin(t) * r, -Math.cos(t) * r * sy]); } return p; };
+    this.latheTo(this.target(o), x, y, z, pr(seg), seg, color, O); if (f) this.latheTo(f, x, y, z, pr(fewer(seg)), fewer(seg), color, O);
   }
   /** Slice of a surface of revolution around the origin, profile scaled by r. */
   wedge(r: number, a0: number, da: number, prof: number[][], color: number, o?: PO) {
-    const g = this.target(o), m = this.mat(0, 0, 0, o), c = col(color), n = 3, n0 = g.n, L = prof.length;
+    for (const g of [this.target(o), this.distant(r, o)]) if (g) this.wedgeTo(g, r, a0, da, prof, color, o);
+  }
+  private wedgeTo(g: Geo, r: number, a0: number, da: number, prof: number[][], color: number, o?: PO) {
+    const m = this.mat(0, 0, 0, o), c = col(color), n = 3, n0 = g.n, L = prof.length;
     for (let i = 0; i <= n; i++) { const a = a0 + da * i / n, s = Math.sin(a), q = Math.cos(a); for (const p of prof) this.put(g, m, s * p[0] * r, p[1] * r, q * p[0] * r, s * p[0], p[1], q * p[0], c, o); }
     for (let i = 0; i < n; i++) for (let j = 0; j < L - 1; j++) { const k = n0 + i * L + j; g.tri(k, k + L, k + 1); g.tri(k + 1, k + L, k + L + 1); }
   }
   /** Pipe through points. */
   tube(pts: number[][], r: number, color: number, seg = 6, o?: PO) {
-    const g = this.target(o), m = this.mat(0, 0, 0, o), c = col(color), n0 = g.n;
+    this.tubeTo(this.target(o), pts, r, color, seg, o);
+    const e = pts[pts.length - 1], f = r < 0.045 ? null : this.distant(Math.max(r * 2, pts.length * Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2])), o);
+    if (f) this.tubeTo(f, pts.length > 12 ? [...pts.filter((_, i) => i % 2 === 0 && i < pts.length - 1), e] : pts, r, color, r > 0.4 ? fewer(seg) : 3, o);
+  }
+  private tubeTo(g: Geo, pts: number[][], r: number, color: number, seg: number, o?: PO) {
+    const m = this.mat(0, 0, 0, o), c = col(color), n0 = g.n;
     const v = pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), up = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), t = new THREE.Vector3();
     v.forEach((p, i) => {
       t.copy(v[Math.min(v.length - 1, i + 1)]).sub(v[Math.max(0, i - 1)]).normalize();
@@ -258,7 +310,12 @@ export class Builder {
   }
   /** Flat outline in the xy plane pushed out along z, centred on z. */
   prism(x: number, y: number, z: number, outline: number[][], depth: number, color: number, o?: PO) {
-    const g = this.target(o), m = this.mat(x, y, z, o), c = col(color);
+    this.prismTo(this.target(o), x, y, z, outline, depth, color, true, o);
+    let r = 0; for (const p of outline) r = Math.max(r, Math.hypot(p[0], p[1]) * 2);
+    const f = this.distant(Math.max(r, depth), o); if (f) this.prismTo(f, x, y, z, outline, depth, color, depth > 0.12, o);
+  }
+  private prismTo(g: Geo, x: number, y: number, z: number, outline: number[][], depth: number, color: number, rim: boolean, o?: PO) {
+    const m = this.mat(x, y, z, o), c = col(color);
     const pts = outline.map(p => new THREE.Vector2(p[0], p[1]));
     if (THREE.ShapeUtils.area(pts) < 0) pts.reverse();
     const f = THREE.ShapeUtils.triangulateShape(pts, []);
@@ -267,7 +324,7 @@ export class Builder {
       for (const p of pts) this.put(g, m, p.x, p.y, s * depth / 2, 0, 0, s, c, o);
       for (const t of f) s > 0 ? g.tri(n0 + t[0], n0 + t[1], n0 + t[2]) : g.tri(n0 + t[0], n0 + t[2], n0 + t[1]);
     }
-    pts.forEach((p, i) => {
+    if (rim) pts.forEach((p, i) => {
       const q = pts[(i + 1) % pts.length], l = p.distanceTo(q) || 1, nx = (q.y - p.y) / l, ny = -(q.x - p.x) / l;
       const a = this.put(g, m, p.x, p.y, depth / 2, nx, ny, 0, c, o), b = this.put(g, m, q.x, q.y, depth / 2, nx, ny, 0, c, o);
       const d = this.put(g, m, p.x, p.y, -depth / 2, nx, ny, 0, c, o), e = this.put(g, m, q.x, q.y, -depth / 2, nx, ny, 0, c, o);
@@ -307,14 +364,17 @@ export class Builder {
 }
 
 export interface Spot { x: number; z: number; y: number; ry: number; s: number; side: number }
-interface Obb { x: number; z: number; ux: number; uz: number; hw: number; hd: number }
+interface Obb { y?: number; x: number; z: number; ux: number; uz: number; hw: number; hd: number }
 
 /** Finds free floor beside the road. */
 export class Placer {
   private used: Obb[] = [];
-  constructor(readonly track: Track) {}
+  /** Extra rule from the theme: is this spot on a floor? */
+  allow?: (x: number, z: number, y: number) => boolean;
+  constructor(readonly track: Track, readonly storeys = false) {}
   private hit(o: Obb) {
     for (const q of this.used) {
+      if (o.y !== undefined && q.y !== undefined && Math.abs(o.y - q.y) > 5) continue;   // another storey
       const dx = q.x - o.x, dz = q.z - o.z;
       if (Math.hypot(dx, dz) > Math.hypot(o.hw, o.hd) + Math.hypot(q.hw, q.hd)) continue;
       let sep = false;
@@ -326,14 +386,15 @@ export class Placer {
     }
     return false;
   }
-  /** Reserve a w x d rectangle centred on x, z whose front points along ry. */
-  take(x: number, z: number, ry: number, w: number, d: number, gap: number) {
-    const o: Obb = { x, z, ux: Math.cos(ry), uz: -Math.sin(ry), hw: w / 2, hd: d / 2 }, fx = Math.sin(ry), fz = Math.cos(ry);
+  /** Reserve a w x d rectangle centred on x, z whose front points along ry. With y only that storey counts. */
+  take(x: number, z: number, ry: number, w: number, d: number, gap: number, y?: number) {
+    const o: Obb = { x, z, y, ux: Math.cos(ry), uz: -Math.sin(ry), hw: w / 2, hd: d / 2 }, fx = Math.sin(ry), fz = Math.cos(ry);
     const nx = Math.max(1, Math.ceil(w / 3)), nz = Math.max(1, Math.ceil(d / 3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       if (i > 0 && i < nx && j > 0 && j < nz) continue;
       const a = (i / nx - 0.5) * w, b = (j / nz - 0.5) * d;
-      if (this.track.clearance(x + o.ux * a + fx * b, z + o.uz * a + fz * b) < gap) return false;
+      const px = x + o.ux * a + fx * b, pz = z + o.uz * a + fz * b;
+      if (this.track.clearance(px, pz, y) < gap || (y !== undefined && this.allow && !this.allow(px, pz, y))) return false;
     }
     if (this.hit(o)) return false;
     this.used.push(o);
@@ -344,7 +405,7 @@ export class Placer {
     const c = this.track.at(s), edge = c.w + (side > 0 ? c.sr : c.sl), ry = Math.atan2(-side * c.rx, -side * c.rz);
     for (let e = 0; e <= slack; e += 0.5) {
       const q = side * (edge + gap + 0.15 + e + d / 2), x = c.x + c.rx * q, z = c.z + c.rz * q;
-      if (this.take(x, z, ry, w, d, gap)) return { x, z, y: c.y, ry, s, side };
+      if (this.take(x, z, ry, w, d, gap, this.storeys ? c.y : undefined)) return { x, z, y: c.y, ry, s, side };
     }
     return null;
   }

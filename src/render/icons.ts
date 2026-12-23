@@ -128,24 +128,17 @@ export const GOOD_ICON: Record<GoodId, string> = {
     [path('M27.8 14.3 49.7 37.2 44.5 41.2 23.4 19.3zM19.4 22.8 40.8 44.4 36.8 49.4 14.3 26.6z'), CREAM, 0],
     [path('M32 7Q38 18 57 32 38 45 32 57 26 45 7 32 26 18 32 7z'), 'none'], [dot(32, 32, 3.5), PLUM, 0],
   ]),
-  mug: sticker([
-    [path('M44 28h5q11 0 11 10T49 49h-6'), 'none', 9], [path('M44 28h5q11 0 11 10T49 49h-6'), 'none', 4, MINT],
-    [path('M8 22h39l-3 33q0 5-5 5H16q-5 0-5-5z'), MINT], [path('M9 32h37l-1 13H10z'), CREAM, 2.5],
-    line('M14 41l5-5 5 5 5-5 5 5 6-5', TOMATO, 3.5), [oval(27.5, 22, 19.5, 5), COFFEE],
-    line('M22 13q-5-5 0-10M33 13q-5-5 0-10', PLUM, 3),
+  sofa: sticker([
+    line('M14 52v7M50 52v7', PLUM, 6), [rect(11, 14, 42, 26, 7), TOMATO], [rect(14, 33, 18, 13, 3), CREAM, 2.5], [rect(32, 33, 18, 13, 3), CREAM, 2.5],
+    [rect(9, 43, 46, 10, 3), TOMATO], [rect(4, 27, 12, 26, 5), CORAL], [rect(48, 27, 12, 26, 5), CORAL], [path('M20 21l11-2 2 11-11 2z'), MINT, 2.5],
   ]),
-  candle: sticker([
-    line('M12 38q0 13 20 13t20-13M32 40v16', PLUM, 6),
-    [rect(8, 25, 8, 13, 2), CORAL, 2.5], [rect(28, 19, 8, 21, 2), CREAM, 2.5], [rect(48, 22, 8, 16, 2), MINT, 2.5],
-    [path('M12 11q7 7 0 13-7-6 0-13zM32 3q8 8 0 15-8-7 0-15zM52 8q7 7 0 13-7-6 0-13z'), TOMATO, 2.5],
-    [path('M18 60q1-6 14-6t14 6z'), VIOLET, 2.5],
+  bed: sticker([
+    line('M9 50v9M55 50v9', PLUM, 6), [rect(8, 7, 48, 30, 5), VIOLET], [rect(13, 20, 18, 13, 5), CREAM, 2.5], [rect(33, 20, 18, 13, 5), CREAM, 2.5],
+    [path('M7 34q25-7 50 0v17H7z'), MINT], [path('M7 34q25-7 50 0v6q-25-7-50 0z'), CREAM, 2.5], [rect(5, 48, 54, 7, 2), KRAFT],
   ]),
-  clock: sticker([
-    line('M20 50l-6 10M44 50l6 10', PLUM, 6), [rect(26, 2, 12, 9, 3), VIOLET, 2.5],
-    [dot(32, 31, 24), TOMATO], [dot(32, 31, 17.5), CREAM, 2.5],
-    [dot(25.5, 26, 2.8), PLUM, 0], [dot(38.5, 26, 2.8), PLUM, 0],
-    line('M32 33 20.5 39M32 33l10 7', PLUM, 4.5), [dot(32, 32, 3.6), CORAL, 2],
-    line('M32 16.5v2.5M18 31h1.5M44.5 31H46M32 45v2', TOMATO, 3),
+  table: sticker([
+    line('M17 34l-5 25M47 34l5 25M26 36v16M38 36v16', PLUM, 8), line('M17 34l-5 25M47 34l5 25M26 36v16M38 36v16', KRAFT, 3.5),
+    [oval(32, 31, 28, 9), MUSTARD], [path('M26 18h13l-2 11h-9z'), MINT, 2.5], [dot(32.5, 12, 8), TOMATO, 2.5],
   ]),
   shelf: sticker([
     [path('M9 7 51 4 57 57 15 60z'), KRAFT], [path('M15 12 46 10l1.5 12L16.5 24zM17 29l31-2 1.5 11L18.5 40zM19 45l31-2 1 9L20 54z'), PLUM, 0],
@@ -166,31 +159,33 @@ export const ITEM_HINT: Record<ItemId, string> = {
 };
 
 export const GOOD_NAME: Record<GoodId, string> = {
-  lamp: 'LYSOLINE', plant: 'KRUKBERT', chair: 'SITTULF', pillow: 'KUDDELINA', mug: 'SLURKAN', candle: 'STEARINA', clock: 'TICKBERT', shelf: 'HYLLDA',
+  lamp: 'LYSOLINE', plant: 'KRUKBERT', chair: 'SITTULF', pillow: 'KUDDELINA', sofa: 'SOFFRID', bed: 'SOVARNE', table: 'BORDIS', shelf: 'HYLLDA',
 };
 
 export const CHAR_NAME: Record<CharId, string> = {
   ella: 'Lilla Ella', johan: 'Morfar Johan', sandra: 'Mamma Sandra', willy: 'Pappa Willy', julia: 'Moster Julia', kikki: 'Mormor Kikki',
-  ulla: 'Gammelmormor Ulla', janne: 'Gammelmorfar Janne', freddy: 'Farfar Freddy', lena: 'Farmor Lena',
+  ulla: 'Gammelmormor Ulla', janne: 'Gammelmorfar Janne', freddy: 'Farfar Freddy', lena: 'Farmor Lena', albin: 'Albin',
 };
 /** Fits on a name tag: used for the computer drivers and for a player who leaves the name empty. */
 export const CHAR_SHORT: Record<CharId, string> = {
-  ella: 'Ella', johan: 'Johan', sandra: 'Sandra', willy: 'Willy', julia: 'Julia', kikki: 'Kikki', ulla: 'Ulla', janne: 'Janne', freddy: 'Freddy', lena: 'Lena',
+  ella: 'Ella', johan: 'Johan', sandra: 'Sandra', willy: 'Willy', julia: 'Julia', kikki: 'Kikki', ulla: 'Ulla', janne: 'Janne', freddy: 'Freddy', lena: 'Lena', albin: 'Albin',
 };
 
+/** One line each, at most 45 characters. Every line hints at what that driver is good at. */
 export const CHAR_BLURB: Record<CharId, string> = {
-  ella: 'Minst i vagnen. Bestämmer mest.',
-  johan: 'Tomte året om. Kör släde i december.',
-  sandra: 'Har en lista. Följer den nästan.',
-  willy: 'Behöver ingen manual. Behöver ingen broms.',
-  julia: 'Skulle bara titta. Vagnen är full.',
-  kikki: 'Bjuder på bulle. Och på omkörning.',
-  ulla: 'Har kört vagn längst av alla.',
-  janne: 'Kan en genväg. Den är längre.',
-  freddy: 'Klädd för stranden. Kör som en våg.',
-  lena: 'Värmer upp före starten. Och efter.',
+  ella: 'Slinker över mattor och kanter. Bestämmer.',
+  johan: 'Öppnar paket fortast. Yrkesskada.',
+  sandra: 'Varje vara på listan ger mer fart.',
+  willy: 'Flygande start. Manualen ligger kvar.',
+  julia: 'Skulle bara titta. Sladdfarten räcker längst.',
+  kikki: 'Snurrar, rättar till luggen, är på väg igen.',
+  ulla: 'Halkar aldrig. Varken på is eller brunsås.',
+  janne: 'Krockar utan att tappa fart. Eller mössan.',
+  freddy: 'Snubblar ibland. Snubblar alltid framåt.',
+  lena: 'Tar rygg snabbast. Tackar för draget.',
+  albin: 'Laddar sladden på raksträckan. Ren teknik.',
 };
 
 export const CHAR_COLOR: Record<CharId, string> = {
-  ella: '#FF9EC4', johan: '#D62839', sandra: '#3ED6A8', willy: '#3F8EE8', julia: '#9B6BFF', kikki: '#E0567A', ulla: '#C89B6A', janne: '#2F9E6E', freddy: '#FF8A1F', lena: '#3B1B4A',
+  ella: '#FF9EC4', johan: '#D62839', sandra: '#3ED6A8', willy: '#3F8EE8', julia: '#9B6BFF', kikki: '#E0567A', ulla: '#C89B6A', janne: '#2F9E6E', freddy: '#FF8A1F', lena: '#3B1B4A', albin: '#F2B632',
 };

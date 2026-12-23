@@ -19,6 +19,7 @@ export const playland: Theme = {
   slab: 0x7a52d8, pillar: C.mustard, slip: 'gravy', slow: 'balls', shadow: 0.4,
   ceiling: { y: 25, tex: { size: 16, draw: (c, w, h) => { c.fillStyle = '#8e78cf'; c.fillRect(0, 0, w, h); c.fillStyle = '#9a85da'; for (let i = 0; i < 4; i++) c.fillRect(i * w / 4 + 12, 0, w / 4 - 24, h); c.fillStyle = '#fff6e6'; for (const [x, y] of [[.125, .3], [.625, .8]]) { c.beginPath(); c.arc(x * w, y * h, 34, 0, 7); c.fill(); } } } },
   stickers: [[0.02, 'SKOR AV. HJULEN PÅ.'], [0.463, 'KALLE, DIN MAMMA VÄNTAR'], [0.975, 'MAX 3 ÅR']],
+  lod: 36,
   decorate(k) {
     const { b, a, rnd, balls } = k, y0 = 0;
     const pick = () => rnd.pick(SOFT);

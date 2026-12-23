@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { GoodId } from '../../shared/types';
 
 /**
- * The eight products on the shopping list. Origin at the bottom, front towards +z, about 0.8 m tall.
+ * The eight pieces of furniture on the shopping list. Origin at the bottom, front towards +z, about 0.8 m tall.
  * Geometry and material are shared by every call: do not dispose them from the outside.
  */
 const PLUM = 0x4a2560, TOMATO = 0xff5a36, CREAM = 0xfff4e0, MINT = 0x3ed6a8, CORAL = 0xff8a6b,
@@ -96,38 +96,29 @@ const BUILD: Record<GoodId, () => THREE.BufferGeometry[]> = {
       }),
     ];
   },
-  // More bucket than mug.
-  mug: () => [
-    part(cyl(0.25, 0.2, 0.5, 14), (_x, y) => (y > 0.24 ? COFFEE : MINT), { p: [-0.05, 0.25, 0] }),
-    part(cyl(0.242, 0.229, 0.13, 14), (x, _y, z) => (Math.round(Math.atan2(x, z) / (Math.PI / 7) - 0.5) % 2 ? CREAM : PLUM), { p: [-0.05, 0.27, 0] }),
-    part(ring(0.245, 0.028, 4, 14), CREAM, { p: [-0.05, 0.505, 0], r: [Math.PI / 2, 0, 0] }),
-    part(ring(0.13, 0.036, 5, 8, Math.PI * 1.1), MINT, { p: [0.17, 0.27, 0], r: [0, 0, -Math.PI * 0.55] }),
-    part(ring(0.055, 0.02, 4, 5, Math.PI), CREAM, { p: [-0.08, 0.62, 0], r: [0, 0, Math.PI / 2] }),
-    part(ring(0.055, 0.02, 4, 5, Math.PI), CREAM, { p: [-0.08, 0.73, 0], r: [0, 0, -Math.PI / 2] }),
-  ],
-  // Three candles that never agreed on a height.
-  candle: () => [
-    part(cyl(0.12, 0.19, 0.07, 12), PLUM, { p: [0, 0.035, 0] }),
-    part(cyl(0.035, 0.05, 0.36, 7), PLUM, { p: [0, 0.22, 0] }),
-    part(ring(0.23, 0.032, 5, 10, Math.PI), PLUM, { p: [0, 0.36, 0], r: [0, 0, Math.PI] }),
-    ...([[-0.23, 0.15, CORAL], [0, 0.27, CREAM], [0.23, 0.2, MINT]] as const).flatMap(([x, h, c]) => [
-      part(cyl(0.085, 0.055, 0.045, 8), MUSTARD, { p: [x, 0.385, 0] }),
-      part(cyl(0.048, 0.052, h, 8), c, { p: [x, 0.4 + h / 2, 0] }),
-      part(new THREE.OctahedronGeometry(0.05), TOMATO, { p: [x, 0.465 + h, 0], s: [0.75, 1.5, 0.75] }),
-    ]),
-  ],
-  // Twenty past eight, which on this face is a moustache.
-  clock: () => [
-    part(cyl(0.31, 0.31, 0.15, 18), TOMATO, { p: [0, 0.42, 0], r: [Math.PI / 2, 0, 0] }),
-    part(cyl(0.25, 0.25, 0.03, 18), CREAM, { p: [0, 0.42, 0.075], r: [Math.PI / 2, 0, 0] }),
-    ...[0, 1, 2, 3].map(i => part(box(0.03, 0.055, 0.02), CORAL, { p: [Math.sin(i * Math.PI / 2) * 0.205, 0.42 + Math.cos(i * Math.PI / 2) * 0.205, 0.092], r: [0, 0, -i * Math.PI / 2] })),
+  // Two seats, three opinions.
+  sofa: () => [
+    part(box(0.86, 0.17, 0.4), TOMATO, { p: [0, 0.17, 0] }),
+    part(box(0.86, 0.4, 0.13), TOMATO, { p: [0, 0.4, -0.17], r: [-0.12, 0, 0] }),
     ...[-1, 1].flatMap(x => [
-      part(box(0.17, 0.04, 0.02), PLUM, { p: [x * 0.075, 0.375, 0.1], r: [0, 0, -x * 0.5] }),
-      part(ball(0.03, 6, 4), PLUM, { p: [x * 0.085, 0.49, 0.09] }),
-      part(cyl(0.045, 0.03, 0.19, 6), PLUM, { p: [x * 0.18, 0.1, 0], r: [0, 0, x * 0.4] }),
+      part(box(0.13, 0.34, 0.44), CORAL, { p: [x * 0.42, 0.26, 0.01] }), part(cyl(0.085, 0.085, 0.45, 10), CORAL, { p: [x * 0.42, 0.44, 0.01], r: [Math.PI / 2, 0, 0] }),
+      part(box(0.34, 0.1, 0.34), CREAM, { p: [x * 0.178, 0.3, 0.03] }),
+      part(cyl(0.035, 0.025, 0.1, 6), PLUM, { p: [x * 0.38, 0.05, 0.15] }), part(cyl(0.035, 0.025, 0.1, 6), PLUM, { p: [x * 0.38, 0.05, -0.15] }),
     ]),
-    part(ball(0.04, 6, 4), CORAL, { p: [0, 0.425, 0.11] }),
-    part(cyl(0.05, 0.09, 0.07, 8), VIOLET, { p: [0, 0.755, 0] }),
+    part(box(0.2, 0.2, 0.07), MINT, { p: [-0.23, 0.46, -0.02], r: [-0.25, 0, 0.3] }), part(box(0.18, 0.18, 0.07), MUSTARD, { p: [0.23, 0.45, -0.02], r: [-0.25, 0, -0.2] }),
+  ],
+  // Already made. Suspicious.
+  bed: () => [
+    part(box(0.62, 0.52, 0.06), PLUM, { p: [0, 0.32, -0.42] }), part(box(0.62, 0.22, 0.05), PLUM, { p: [0, 0.17, 0.42] }),
+    part(box(0.6, 0.12, 0.82), KRAFT, { p: [0, 0.16, 0] }), part(box(0.56, 0.13, 0.8), CREAM, { p: [0, 0.28, 0] }),
+    part(box(0.62, 0.13, 0.52), VIOLET, { p: [0, 0.3, 0.14] }), part(box(0.63, 0.135, 0.1), MINT, { p: [0, 0.302, -0.09] }),
+    ...[-1, 1].flatMap(x => [part(ball(0.13), CREAM, { p: [x * 0.14, 0.38, -0.27], s: [1, 0.5, 0.75] }), part(cyl(0.04, 0.03, 0.1, 6), PLUM, { p: [x * 0.27, 0.05, -0.38] }), part(cyl(0.04, 0.03, 0.1, 6), PLUM, { p: [x * 0.27, 0.05, 0.38] })]),
+  ],
+  // Four legs, three of them the same length.
+  table: () => [
+    part(cyl(0.44, 0.44, 0.06, 18), MUSTARD, { p: [0, 0.5, 0] }), part(cyl(0.36, 0.36, 0.04, 16), KRAFT, { p: [0, 0.455, 0] }),
+    ...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + 0.6; return part(cyl(0.045, 0.028, 0.46, 6), (_x, y) => (y < -0.22 ? CREAM : PLUM), { p: [Math.sin(a) * 0.29, 0.23, Math.cos(a) * 0.29], r: [-Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2] }); }),
+    part(cyl(0.085, 0.06, 0.13, 8), MINT, { p: [0.05, 0.6, 0] }), part(ball(0.09, 7, 5), TOMATO, { p: [0.05, 0.73, 0] }), part(cyl(0.12, 0.12, 0.02, 10), CREAM, { p: [-0.2, 0.54, 0.1] }),
   ],
   // One screw left over.
   shelf: () => {

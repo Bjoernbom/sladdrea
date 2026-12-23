@@ -22,12 +22,13 @@ try {
   const st = p => p.evaluate(() => window.__sladd.state), until = (p, f, ms, a) => p.waitForFunction(f, a, { timeout: ms });
   const A = await phone('värd', 390, 844), B = await phone('gäst', 844, 390);
   await A.goto(url); await A.getByRole('button', { name: /skapa rum/i }).click();
+  await A.getByText('Skriv ditt namn först.').waitFor({ timeout: 3000 }); must(!(await st(A)).lobby, 'utan namn kommer man inte in'); await A.getByRole('textbox', { name: /ditt namn/i }).fill('Värden'); await A.getByRole('button', { name: /skapa rum/i }).click();
   await until(A, () => window.__sladd.state.lobby, 15000);
   const code = (await st(A)).lobby.code; must(/^[A-Z]{4}$/.test(code), `värden fick rumskod ${code}`);
-  await B.goto(`${url}&rum=${code}`); await B.getByRole('button', { name: /gå med/i }).click();
+  await B.goto(`${url}&rum=${code}`); await B.getByRole('textbox', { name: /ditt namn/i }).fill('Gästen'); await B.getByRole('button', { name: /gå med/i }).click();
   await until(A, () => window.__sladd.state.lobby.players.length === 2, 25000); await until(B, () => window.__sladd.state.lobby?.players.length === 2, 8000);
   must(true, 'gästen gick med via länken och syns hos båda');
-  await A.evaluate(() => window.__sladd.laps(1)); await A.evaluate(t => { window.__sladd.state.lobby.players.forEach(p => (p.vote = t)); }, track);
+  await A.getByText('Turnering', { exact: true }).click(); await until(B, () => window.__sladd.state.lobby.tournament === false, 5000); await A.evaluate(() => window.__sladd.laps(1)); await A.evaluate(t => { window.__sladd.state.lobby.players.forEach(p => (p.vote = t)); }, track);
   await A.screenshot({ path: 'shots/e2e/lobby.png' }); await A.getByRole('button', { name: /^kör/i }).click();
   for (const p of [A, B]) { await until(p, () => window.__sladd.state.time > 0.2, 25000); await p.evaluate(() => window.__sladd.auto(true)); }
   const clock = await Promise.all([A, B].map(p => p.evaluate(() => [window.__sladd.state.time, Date.now()])));

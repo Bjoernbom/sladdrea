@@ -10,6 +10,7 @@ try {
       const Real = window.RTCPeerConnection;
       window.RTCPeerConnection = class extends Real { constructor(o) { super({ ...o, iceTransportPolicy: 'relay' }); } };
     });
+    await c.addInitScript(() => { localStorage.getItem('sladdrea.profil') || localStorage.setItem('sladdrea.profil', JSON.stringify({ name: 'Test' })); });
     return c.newPage();
   };
   const A = await phone(), B = await phone();

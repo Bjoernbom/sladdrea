@@ -24,6 +24,7 @@ export const market: Theme = {
   wall: { profile: [[0.06, 0], [-0.1, 0.36], [0.1, 0.76], [0.42, 0.84], [0.72, 0.6], [0.74, 0]], colors: [0x2a8054, 0x226f48], seg: 1 }, // one endless fir garland
   slab: LOG, pillar: LOG, slip: 'ice', slow: 'rug', shadow: 0.5,
   stickers: [[0.02, 'HEJ FRÅN MORFAR'], [0.465, 'TOMTEN SER DIG'], [0.86, 'GRÖTEN ÄR I MÅL']],
+  lod: 36,
   decorate(k) {
     const { b, a, rnd, track, place } = k, q = track.bounds, mx = (q.minX + q.maxX) / 2, mz = (q.minZ + q.maxZ) / 2;
     const bulb = (x: number, y: number, z: number, r: number, c: number, o = b, seg = 4) => o.lathe(x, y, z, [[0, -r], [r, 0], [0, r * 1.15]], seg, c, { glow: true }); // two cones: there are thousands
@@ -195,16 +196,10 @@ export const market: Theme = {
 
 /** How much light is left when somebody turns it off; the sky and our own lamps follow the fog. */
 const DUSK = new THREE.Color(market.sky).b, left = (scene: THREE.Scene) => { const f = scene.fog as THREE.Fog | null; return f ? Math.min(1, f.color.b / DUSK) : 1; };
-const lamp = (g: Geo, mat: THREE.MeshBasicMaterial) => { const m = new THREE.Mesh(g.build(), mat); m.onBeforeRender = (_r, scene) => { mat.color.setScalar(0.15 + 0.85 * left(scene)); }; return m; };
+const dimmed = (m: THREE.Mesh, mat: THREE.MeshBasicMaterial) => { m.onBeforeRender = (_r, scene) => { mat.color.setScalar(0.15 + 0.85 * left(scene)); }; return m; };
+const lamp = (g: Geo, mat: THREE.MeshBasicMaterial) => dimmed(new THREE.Mesh(g.build(), mat), mat);
 /** Thousands of lamps in one mesh would all be drawn all the time: cut it into squares that can be left out. */
-function sparse(k: Kit, mat: THREE.MeshBasicMaterial) {
-  const g = k.b.glow, cells = new Map<string, { geo: Geo; seen: Map<number, number> }>();
-  for (let i = 0; i < g.idx.length; i += 3) {
-    const v0 = g.idx[i] * 3, key = Math.floor(g.pos[v0] / 72) + ',' + Math.floor(g.pos[v0 + 2] / 72); let c = cells.get(key); if (!c) cells.set(key, c = { geo: new Geo(), seen: new Map() });
-    for (let j = 0; j < 3; j++) { const v = g.idx[i + j]; let n = c.seen.get(v); if (n === undefined) { n = c.geo.n; c.seen.set(v, n); for (const q of ['pos', 'nor', 'col'] as const) c.geo[q].push(g[q][v * 3], g[q][v * 3 + 1], g[q][v * 3 + 2]); } c.geo.idx.push(n); }
-  }
-  for (const c of cells.values()) k.group.add(lamp(c.geo, mat)); k.b.glow = new Geo();
-}
+function sparse(k: Kit, mat: THREE.MeshBasicMaterial) { dimmed(k.patches(k.b.glow.squares(60), mat), mat); k.b.glow = new Geo(); }
 
 /** Small tomtar in the snow just outside the garland. They hop when they feel like it, all in one draw call. */
 function crowd(k: Kit, free: (s: number) => boolean, draw: (o: Builder) => void) {
@@ -214,7 +209,7 @@ function crowd(k: Kit, free: (s: number) => boolean, draw: (o: Builder) => void)
     if (free(s) && k.place.take(x, z, ry, 0.6, 0.5, 0.55)) at.push({ x, z, ry, p: rnd.r(0, 6), s: rnd.r(0.9, 1.15) });
   }
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), im = new THREE.InstancedMesh([...o.solid.values()][0].build(), mat, at.length), m = new THREE.Matrix4(), e = new THREE.Euler(), r = new THREE.Quaternion(), p = new THREE.Vector3(), v = new THREE.Vector3();
-  const hat = [0xffffff, 0xffe2b0, 0xcfe0ff, 0xffd0d8]; at.forEach((_, i) => im.setColorAt(i, new THREE.Color(hat[i % 4]))); im.frustumCulled = false; k.group.add(im);
+  const hat = [0xffffff, 0xffe2b0, 0xcfe0ff, 0xffd0d8]; at.forEach((_, i) => im.setColorAt(i, new THREE.Color(hat[i % 4]))); im.frustumCulled = false; k.group.add(im); k.sift(im, 2.5, 95);
   k.tick.push(t => { at.forEach((c, i) => { const h = Math.max(0, Math.sin(t * 5 + c.p)) * (Math.sin(t * 0.6 + c.p * 2) > 0 ? 1 : 0); r.setFromEuler(e.set(0, c.ry + Math.sin(t * 1.1 + c.p) * 0.3, Math.sin(t * 2.4 + c.p) * 0.08)); im.setMatrixAt(i, m.compose(p.set(c.x, h * 0.45, c.z), r, v.set(c.s, c.s * (1 + h * 0.1), c.s))); }); im.instanceMatrix.needsUpdate = true; });
 }
 

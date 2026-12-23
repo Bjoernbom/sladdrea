@@ -17,6 +17,7 @@ const phone = async () => {
     window.__away = (zombie) => { hide(true); off = true; if (zombie) mute = true; else all.forEach((w) => w.close()); };
     window.__back = () => { off = false; if (mute) { mute = false; all.forEach((w) => { w.onmessage = null; w.send = () => {}; }); } hide(false); };
   });
+  await c.addInitScript(() => { localStorage.getItem('sladdrea.profil') || localStorage.setItem('sladdrea.profil', JSON.stringify({ name: 'Test' })); });
   return c.newPage();
 };
 const st = (p) => p.evaluate(() => { const s = window.__sladd.state; return { code: s.lobby?.code, n: s.lobby?.players.length, racing: s.racing, time: s.time, me: s.me, pos: s.pos }; });

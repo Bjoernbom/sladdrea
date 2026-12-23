@@ -105,21 +105,6 @@ export function rollingBall(b: Builder, r: number, meat: boolean, rnd: Rnd) {
   }
 }
 
-/** Parcel texture: kraft paper, tape cross, winking face. */
-export function parcelTexture() {
-  return texture(256, 256, (c, w, h) => {
-    c.fillStyle = '#dca970'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#a8763f'; c.lineWidth = 14; c.strokeRect(0, 0, w, h);
-    c.fillStyle = css(C.tomato); c.fillRect(w / 2 - 28, 0, 56, h); c.fillRect(0, h / 2 - 28, w, 56);
-    c.save(); c.translate(w / 2, h / 2); c.rotate(-0.1);
-    c.fillStyle = css(C.plum); rr(c, -74, -80, 148, 160, 30); c.fill(); c.fillStyle = css(C.cream); rr(c, -65, -71, 130, 142, 24); c.fill();
-    // a parcel that winks: one open eye, one shut, a crooked smile
-    c.fillStyle = c.strokeStyle = css(C.plum); c.lineWidth = 13; c.lineCap = 'round';
-    c.beginPath(); c.arc(-27, -20, 13, 0, 7); c.fill();
-    c.beginPath(); c.moveTo(12, -18); c.lineTo(42, -24); c.stroke();
-    c.beginPath(); c.arc(2, 6, 32, 0.25, 2.5); c.stroke(); c.restore();
-  }, false);
-}
 export const glowDisc = (hard = false) => texture(128, 128, (c, w) => {
   const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(hard ? 0.55 : 0.35, 'rgba(255,255,255,.55)'); g.addColorStop(hard ? 0.8 : 0.7, 'rgba(255,255,255,.16)'); g.addColorStop(1, 'rgba(255,255,255,0)');

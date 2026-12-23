@@ -20,7 +20,7 @@ export interface RaceHooks {
   countdown(n: 3 | 2 | 1 | 0): void;
 }
 const DT = 1 / 60, DELAY = 0.13, SEND = 1 / 15;
-const GOODS: GoodId[] = ['lamp', 'plant', 'chair', 'pillow', 'mug', 'candle', 'clock', 'shelf'];
+const GOODS: GoodId[] = ['lamp', 'plant', 'chair', 'pillow', 'sofa', 'bed', 'table', 'shelf'];
 const ITEMS: ItemId[] = ['coffee', 'coffee3', 'meatball', 'pillow', 'vacuum', 'rug', 'flatpack', 'bubble', 'lamp', 'rush'];
 const COLS = [-0.6, -0.2, 0.2, 0.6];
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
@@ -32,7 +32,7 @@ interface Runner {
   snaps: Snap[]; vis: KartVisual; view: KartView;
   px: number; py: number; pz: number; ph: number;    // previous step, for render interpolation
   dist: number; s: number; d: number; fin: number | null; gone: boolean;
-  round: number; got: Set<GoodId>; last: string | null;
+  round: number; got: Set<GoodId>; last: string | null; spot: number; // spot = where the last list was completed
 }
 
 export class Race {
@@ -62,10 +62,10 @@ export class Race {
       const own = g.id === meId || (g.bot && host), view = createKartView(g.char), k = new Kart(g.id, g.char, this.track);
       k.assist = g.bot ? 0 : 1;
       k.place(-5 - Math.floor(i / 2) * 4.2 - (i % 2) * 2, i % 2 ? 2.6 : -2.6);
-      view.setLabel(g.id === meId ? null : g.name); this.scene.add(view.root);
+      view.setLabel(g.id === meId || g.bot ? null : g.name); this.scene.add(view.root);
       const vis = this.copy(k);
       this.runners.push({ ...g, kart: own ? k : null, brain: own ? new Bot(k, g.bot ? 0.45 + 0.5 * this.rnd() : 0.8, this.rnd) : null, snaps: [], vis, view,
-        px: k.x, py: k.y, pz: k.z, ph: k.h, dist: k.dist, s: k.s, d: k.d, fin: null, gone: false, round: 0, got: new Set(), last: null });
+        px: k.x, py: k.y, pz: k.z, ph: k.h, dist: k.dist, s: k.s, d: k.d, fin: null, gone: false, round: 0, got: new Set(), last: null, spot: -1 });
     });
     this.me = this.runners.find(r => r.id === meId)!;
     this.world.setBoxes(this.boxes.map(() => true)); this.showGoods();
@@ -74,8 +74,10 @@ export class Race {
   }
 
   private copy(k: KartVisual): KartVisual {
-    return { id: k.id, x: k.x, y: k.y, z: k.z, h: k.h, speed: k.speed, steer: k.steer, drift: k.drift, level: k.level, air: k.air, slope: k.slope, spin: k.spin, boost: k.boost, shield: k.shield, rush: k.rush, trick: k.trick, slowed: k.slowed, goods: k.goods, item: k.item };
+    return { id: k.id, x: k.x, y: k.y, z: k.z, h: k.h, speed: k.speed, steer: k.steer, drift: k.drift, level: k.level, air: k.air, slope: k.slope, spin: k.spin, boost: k.boost, shield: k.shield, rush: k.rush, trick: k.trick, slowed: k.slowed, trip: k.trip, goods: k.goods, item: k.item };
   }
+  /** More shopping lists than this nobody can have completed yet, however fast. Counted by the clock, since positions may be missing after a lost connection. */
+  private maxLists() { return Math.floor(Math.min(this.def.laps + 0.1, this.time * 40 / this.track.length + 1) * this.def.goods.length / 3); }
   private listFor(round: number): GoodId[] {
     const r = rng(this.seed + round * 101), pool = [...GOODS], out: GoodId[] = [];
     while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -98,7 +100,7 @@ export class Race {
         const last = r.snaps[r.snaps.length - 1]; if (last && m.at <= last.t) continue;
         const f = a[9] | 0;
         r.snaps.push({ id: r.id, t: m.at, x: a[1], y: a[2], z: a[3], h: a[4], speed: a[5], steer: a[6], drift: Math.sign(a[7]) as -1 | 0 | 1, level: clamp(a[8] | 0, 0, 3) as 0 | 1 | 2 | 3,
-          air: !!(f & 1), shield: !!(f & 2), rush: !!(f & 4), trick: !!(f & 8), slowed: !!(f & 16), spin: a[10], boost: a[11], dist: a[12], slope: num(a[15]) ? a[15] : 0,
+          air: !!(f & 1), shield: !!(f & 2), rush: !!(f & 4), trick: !!(f & 8), slowed: !!(f & 16), trip: !!(f & 32), spin: a[10], boost: a[11], dist: a[12], slope: num(a[15]) ? a[15] : 0,
           goods: String(a[13] ?? '').slice(0, 3).split('').map(c => GOODS[+c]).filter(Boolean), item: ITEMS[a[14]] ?? null });
         if (r.snaps.length > 12) r.snaps.shift();
       }
@@ -106,6 +108,7 @@ export class Race {
       if (allowed(m.sp.owner) && this.ents.size < 60) this.addEntity({ ...m.sp, id: String(m.sp.id).slice(0, 40), s: ((m.sp.s % this.track.length) + this.track.length) % this.track.length });
     } else if (m.t === 'gone') this.removeEntity(String(m.id), true);
     else if (m.t === 'box' && num(m.i) && m.i in this.boxes) this.boxes[m.i] = this.time + 4;
+    else if (m.t === 'list' && num(m.n)) { const r = allowed(m.id); if (r && r.fin === null && m.n === Math.floor(m.n) && m.n > r.round && m.n <= this.maxLists()) r.round = m.n; }
     else if (m.t === 'dark') { const r = allowed(m.id); if (r) this.lightsOut(r); }
     else if (m.t === 'hit') { const v = allowed(m.id), o = this.runners.find(r => r.id === m.by); if (v) this.report(v, o, m.what); }
     else if (m.t === 'fin' && num(m.time)) { const r = allowed(m.id); if (r && r.fin === null && (!this.host || this.plausible(r, m.time))) { r.fin = m.time; this.firstFin ??= this.time; this.hooks.feed(`${r.name} är i mål!`); } }
@@ -131,7 +134,7 @@ export class Race {
   }
   private lightsOut(by: Runner) {
     this.hooks.feed(`${by.name} släckte ljuset`);
-    for (const r of this.runners) if (r.kart && r !== by && !r.kart.rush) { r.kart.dark = this.def.theme === 'parking' ? 3 : 4; if (r === this.me) { audio.sfx('dark'); this.hooks.banner('VEM SLÄCKTE?', 'bad'); } }
+    for (const r of this.runners) if (r.kart && r !== by && !r.kart.rush) { r.kart.dark = 3; if (r === this.me) { audio.sfx('dark'); this.hooks.banner('VEM SLÄCKTE?', 'bad'); } }
   }
   private addEntity(sp: Spawn) {
     if (this.ents.has(sp.id)) return;
@@ -179,15 +182,17 @@ export class Race {
         this.boxes[id] = this.time + 4; this.hooks.send({ t: 'box', i: id });
         const p = this.track.pos(s, c * w); this.fx.burst('box', p.x, p.y + 1, p.z);
         if (mine) audio.sfx('box');
-        if (!k.item) { const it = drawItem(this.place(r), this.runners.length, this.rnd()); k.item = it; k.itemCount = it === 'coffee3' ? 3 : 1; k.roulette = 1.2; if (mine) audio.sfx('roulette'); if (r.brain) r.brain.itemT = 2 + this.rnd() * 5; }
+        if (!k.item) { const it = drawItem(this.place(r), this.runners.length, this.rnd()); k.item = it; k.itemCount = it === 'coffee3' ? 3 : 1; k.roulette = k.own.open; if (mine) audio.sfx('roulette'); if (r.brain) r.brain.itemT = 2 + this.rnd() * 5; }
       });
     });
     const list = this.listFor(r.round);
     this.def.goods.forEach((g, i) => {
-      const s = g.u * L, good = list[i % 3]; if (r.got.has(good) || Math.abs(this.track.delta(k.s, s)) > 1.5) return;
+      const s = g.u * L, good = list[i % 3], near = Math.abs(this.track.delta(k.s, s)) <= 1.5;
+      if (!near) { if (r.spot === i) r.spot = -1; return; }
+      if (r.spot === i || r.got.has(good)) return;
       const d = g.d * this.track.at(s).w; if (Math.abs(k.d - d) > 1.9) return;
-      r.got.add(good); k.goods = [...r.got]; k.addBoost(0.35);
-      if (r.got.size === 3) { r.got.clear(); r.round++; k.rushT = Math.max(k.rushT, 2.8); if (mine) { audio.sfx('list'); this.hooks.banner('KLIPP! LISTAN ÄR KLAR', 'good'); this.fx.burst('confetti', k.x, k.y + 1.5, k.z); } }
+      r.got.add(good); k.goods = [...r.got]; k.addBoost(k.own.goods);
+      if (r.got.size === 3) { r.got.clear(); r.round++; r.spot = i; this.hooks.send({ t: 'list', id: r.id, n: r.round }); k.rushT = Math.max(k.rushT, 2.8); if (mine) { audio.sfx('list'); this.hooks.banner('LISTAN KLAR! +1 POÄNG', 'good'); this.fx.burst('confetti', k.x, k.y + 1.5, k.z); } }
       else if (mine) audio.sfx('good');
       if (mine) { this.fx.burst('pickup', k.x, k.y + 1, k.z); this.showGoods(); }
     });
@@ -214,6 +219,7 @@ export class Race {
       if (e === 'spin') { audio.sfx('hit'); this.cam.shake = 0.6; navigator.vibrate?.(120); }
       else if (e === 'bump') { audio.sfx('bump'); this.cam.shake = Math.max(this.cam.shake, 0.2); }
       else if (e === 'boost') { audio.sfx('boost'); this.cam.kick = 1; }
+      else if (e === 'stumble') { audio.sfx('bump'); this.hooks.banner('HICK!', 'info'); }
       else if (e === 'draft') this.hooks.banner('DRAGSUG!', 'info');
       else if (e === 'lap') { if (k.lap > this.lastLap && k.lap < this.def.laps) { this.lastLap = k.lap; const last = k.lap === this.def.laps - 1; audio.sfx(last ? 'finallap' : 'lap'); this.hooks.banner(last ? 'SISTA VARVET!' : `VARV ${k.lap + 1}`, 'info'); if (last) audio.tempo(1.13); } }
       else if (e !== 'pad') { audio.sfx(e); if (e.startsWith('charge')) navigator.vibrate?.(12); }
@@ -263,7 +269,7 @@ export class Race {
     this.over = true;
     const goal = this.def.laps * this.track.length;
     for (const r of this.runners) if (r.bot && r.fin === null) r.fin = Math.round((this.time + (goal - r.dist) / 21) * 1000); // still on the way: estimate
-    this.hooks.finished(this.ranking().map((r, i) => ({ id: r.id, name: r.name, char: r.char, bot: r.bot, place: i + 1, time: r.fin })));
+    this.hooks.finished(this.ranking().map((r, i) => ({ id: r.id, name: r.name, char: r.char, bot: r.bot, place: i + 1, time: r.fin, lists: r.round })));
   }
 
   /** time = race clock in seconds (negative before the start). */
@@ -272,7 +278,7 @@ export class Race {
     if (time < 0 && n <= 3 && n < this.count) { this.count = n; this.hooks.countdown(n as 1 | 2 | 3); audio.sfx('count'); }
     if (time >= 0 && this.count > 0) {
       this.count = 0; this.hooks.countdown(0); audio.sfx('go');
-      if (this.held > 0.08 && this.held < 0.95) { this.me.kart!.addBoost(1.1); this.hooks.banner('RIVSTART!', 'good'); }
+      if (this.held > 0.08 && this.held < 0.95) { this.me.kart!.addBoost(this.me.kart!.own.start); this.hooks.banner('RIVSTART!', 'good'); }
     }
     if (time - this.time > 0.5 && this.time > -90 && time > 0) this.catchUp(time);
     this.held = time < 0 && inp.drift ? this.held + dt : time < 0 ? 0 : this.held;
@@ -301,7 +307,7 @@ export class Race {
   private sendState() {
     const r2 = (v: number) => Math.round(v * 100) / 100, k: any[] = [];
     for (const r of this.runners) if (r.kart) {
-      const q = r.kart, f = +q.air | +q.shield << 1 | +q.rush << 2 | +q.trick << 3 | +q.slowed << 4;
+      const q = r.kart, f = +q.air | +q.shield << 1 | +q.rush << 2 | +q.trick << 3 | +q.slowed << 4 | +q.trip << 5;
       k.push([r.id, r2(q.x), r2(q.y), r2(q.z), r2(q.h % (Math.PI * 2)), r2(q.speed), r2(q.steer), q.drift, q.level, f, r2(q.spin), r2(q.boost), r2(q.dist), q.goods.map(g => GOODS.indexOf(g)).join(''), q.item && q.roulette <= 0 ? ITEMS.indexOf(q.item) : -1, r2(q.slope)]);
     }
     this.hooks.send({ t: 'k', at: Math.round(this.time * 1000) / 1000, k }, true);
@@ -368,7 +374,7 @@ export class Race {
     const back = (port ? 7.2 : 6.2) + C.kick * 0.9, up = port ? 4.7 : 3.5, sx = Math.sin(C.h), cz = Math.cos(C.h);
     const j = () => (Math.random() - 0.5) * C.shake;
     this.camera.position.set(v.x - sx * back + j(), C.y + up + j(), v.z - cz * back + j());
-    this.camera.lookAt(v.x + sx * 9, C.y + (port ? 0.2 : 0.8), v.z + cz * 9);
+    this.camera.lookAt(v.x + sx * 9, C.y + (port ? 0.9 : 0.8), v.z + cz * 9);
     const fov = (port ? 72 : 58) + C.kick * 9 + (k.rush ? 4 : 0);
     if (Math.abs(fov - this.camera.fov) > 0.05) { this.camera.fov += (fov - this.camera.fov) * e(8); this.camera.updateProjectionMatrix(); }
   }

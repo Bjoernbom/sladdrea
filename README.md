@@ -5,7 +5,7 @@
 Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**. Spelas direkt i mobilens webbläsare, upp till 8 vagnar, ingen app och inget konto.
 
 1. En trycker **SKAPA RUM** och delar länken, QR-koden eller den fyra bokstäver långa koden.
-2. Alla röstar på bana. Varje röst är en lott.
+2. Alla röstar på bana. Turnering är förvalt: fyra lopp, fyra banor, poängen läggs ihop och prispallen kommer sist. Banor någon röstat på kommer med. Slå av Turnering för ett enda lopp.
 3. Värden trycker **KÖR**. Tomma platser fylls av datorstyrda familjemedlemmar.
 
 ## Styrning
@@ -41,6 +41,6 @@ Värdens telefon håller i rummet. Stänger värden spelet avslutas rummet för 
 ## Utveckling
 
 `npm test` kör fysik-, ban- och nätverkstester. `npm run build && npm run e2e` kör ett onlinerace mellan två klienter (kräver Chrome).
-`node tools/shots.mjs` tar bilder på alla banor. Design och modulkontrakt finns i [DESIGN.md](DESIGN.md).
+`node tools/cup.mjs <adress>` kör en hel turnering på två klienter. `node tools/shots.mjs` tar bilder på alla banor. Design och modulkontrakt finns i [DESIGN.md](DESIGN.md).
 
 Alla namn, figurer, varor, banor, bilder och all musik är egna för spelet. Det har ingen koppling till något verkligt varuhus eller annat spel.

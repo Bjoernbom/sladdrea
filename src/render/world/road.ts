@@ -16,10 +16,25 @@ export interface Theme {
   shadow: number;                    // strength of contact shadows
   ceiling?: { y: number; tex: Tex };
   stickers: [number, string][];      // text on the floor at u
+  zones?: Zone[];                    // the look changes along the lap; in order, each from u until the next one
+  storeys?: boolean;                 // floors above each other: decor only minds the road on its own floor
+  deck?: (x: number, z: number, y: number) => boolean; // true = a floor slab already carries the road here
+  part?: (x: number, y: number, z: number) => string;  // names parts of the building ...
+  hide?: (u: number, part: string) => boolean;         // ... that cannot be seen from u
+  spot?: number;                     // colour of the light projected around the floor arrows
+  /** Outdoor and other wide views: cells further away than this are drawn in a cheaper version and everything outside the picture is left out cell by cell. */
+  lod?: number;
+  cell?: number;                     // side of those cells, 48 unless said otherwise
   decorate(k: Kit): void;
 }
+/** Look of the road from u on. */
+export interface Zone { u: number; road: Tex; shoulder: Tex; edge: number; arrow: number; curb: [number, number]; wall: Theme['wall']; spot?: number }
 export interface Ball { x: number; y: number; z: number; r: number; c: number }
-export interface Kit { track: Track; b: Builder; a: Atlas; rnd: Rnd; place: Placer; balls: Ball[]; group: THREE.Group; tick: ((time: number, dt: number) => void)[]; top: number }
+export interface Kit { track: Track; b: Builder; a: Atlas; rnd: Rnd; place: Placer; balls: Ball[]; group: THREE.Group; tick: ((time: number, dt: number) => void)[]; top: number;
+  /** Lets the cleaners and customers in: call it when the floors and the landmarks have their places. */ crew(): void;
+  /** Static things of a theme's own in one mesh, cut into squares of floor so that those outside the picture are left out. Only with `lod`. */ patches(squares: Geo[], mat: THREE.Material): THREE.Mesh;
+  /** Leaves out instances outside the picture; radius is that of the biggest one, `to` how far away they are drawn. Only with `lod`. */ sift(im: THREE.InstancedMesh, radius: number, to?: number): void;
+  surface(geo: Geo, tex: Tex, glow?: boolean): void } // a floor or ceiling of its own
 export interface Layer { geo: Geo; mat: THREE.Material; order?: number; uv?: boolean }
 
 type F<K extends Feature['kind']> = Extract<Feature, { kind: K }>;
@@ -54,14 +69,21 @@ export function buildRoad(k: Kit, th: Theme) {
   /** Keep offsets from folding over themselves on the inside of tight bends. */
   const safe = (c: { k: number }, d: number) => (d * c.k > 0.96 ? 0.96 / c.k : d);
 
+  // ---- zones ----
+  const zones: Zone[] = th.zones ?? [{ u: 0, road: th.road, shoulder: th.shoulder, edge: th.edge, arrow: th.arrow, curb: th.curb, wall: th.wall, spot: th.spot }];
+  const zoneAt = (s: number) => { const u = wrap(s, L) / L; let z = zones[zones.length - 1]; for (const q of zones) if (q.u <= u) z = q; return z; };
+  const spans = zones.map((z, i) => ({ z, s: z.u * L, len: (i + 1 < zones.length ? zones[i + 1].u : zones[0].u + 1) * L - z.u * L }));
+
   // ---- surface ----
-  const road = layer(mapped(th.road, 1), 1), shoulder = layer(mapped(th.shoulder, 1), 1);
+  const sheets = new Map<Tex, Geo>(), sheet = (t: Tex) => { let g = sheets.get(t); if (!g) sheets.set(t, g = layer(mapped(t, 1), 1)); return g; };
   const reps = (t: Tex) => Math.max(1, Math.round(L / t.size)) / L;
-  strip(road, 0, L, s => safe(track.at(s), -track.at(s).w), s => safe(track.at(s), track.at(s).w), () => 0, white, (al, d) => [d / th.road.size, al * reps(th.road)], 1.5, 2);
-  for (const side of [-1, 1]) {
-    const inner = (s: number) => { const f = track.at(s); return safe(f, side * f.w); };
-    const outer = (s: number) => { const f = track.at(s); return safe(f, side * (f.w + (side > 0 ? f.sr : f.sl) + 0.05)); };
-    strip(shoulder, 0, L, side < 0 ? outer : inner, side < 0 ? inner : outer, () => 0, white, (al, d) => [d / th.shoulder.size, al * reps(th.shoulder)], 1.5);
+  for (const { z, s: s0, len } of spans) {
+    strip(sheet(z.road), s0, len, s => safe(track.at(s), -track.at(s).w), s => safe(track.at(s), track.at(s).w), () => 0, white, (al, d) => [d / z.road.size, al * reps(z.road)], 1.5, 2);
+    for (const side of [-1, 1]) {
+      const inner = (s: number) => { const f = track.at(s); return safe(f, side * f.w); };
+      const outer = (s: number) => { const f = track.at(s); return safe(f, side * (f.w + (side > 0 ? f.sr : f.sl) + 0.05)); };
+      strip(sheet(z.shoulder), s0, len, side < 0 ? outer : inner, side < 0 ? inner : outer, () => 0, white, (al, d) => [d / z.shoulder.size, al * reps(z.shoulder)], 1.5);
+    }
   }
 
   // ---- paint ----
@@ -71,13 +93,14 @@ export function buildRoad(k: Kit, th: Theme) {
     strip(paint, s0, len, s => d0(track.at(s).w), s => d1(track.at(s).w), () => y, col(c), zero, step);
   for (const side of [-1, 1]) {
     const e = (o: number) => (w: number) => side * (w - o);
-    line(0, L, side > 0 ? e(0.42) : e(0.08), side > 0 ? e(0.08) : e(0.42), th.edge);
+    for (const q of spans) line(q.s, q.len, side > 0 ? e(0.42) : e(0.08), side > 0 ? e(0.08) : e(0.42), q.z.edge);
     // striped kerb where the road bends
     for (let s = 0; s < L; s += 2) if (Math.abs(track.at(s + 1).k) > 1 / 45) {
       const i0 = (w: number) => side * (w - 0.08), i1 = (w: number) => side * (w + 0.62);
-      line(s, 2, side > 0 ? i0 : i1, side > 0 ? i1 : i0, th.curb[Math.floor(s / 2) % 2], 0.03, 1);
+      line(s, 2, side > 0 ? i0 : i1, side > 0 ? i1 : i0, zoneAt(s).curb[Math.floor(s / 2) % 2], 0.03, 1);
     }
   }
+  if (spans.length > 1) for (const q of spans) { line(q.s - 0.35, 0.7, w => -w, w => w, C.steel, 0.02, 1); line(q.s - 0.12, 0.24, w => -w, w => w, C.plum, 0.026, 1); } // metal strip between two floors
   // busy = distances where floor paint would collide with something
   const bend = (s: number) => { let q = 0; for (let i = -10; i <= 10; i += 2) q += track.at(s + i).k; return q / 11; };
   const busy = (s: number, pad: number) => {
@@ -92,7 +115,8 @@ export function buildRoad(k: Kit, th: Theme) {
   for (let i = 0, n = Math.round(L / 15); i < n; i++) {
     const s = (i + 0.5) / n * L;
     if (busy(s, 4.5)) continue;
-    const v = arrowShape.map(p => { const f = track.at(s + p[0]); return paint.v(f.x + f.rx * p[1], f.y + 0.015, f.z + f.rz * p[1], 0, 1, 0, col(th.arrow)); });
+    const v = arrowShape.map(p => { const f = track.at(s + p[0]); return paint.v(f.x + f.rx * p[1], f.y + 0.015, f.z + f.rz * p[1], 0, 1, 0, col(zoneAt(s).arrow)); });
+    const lamp = zoneAt(s).spot, fa = track.at(s); if (lamp) b.at(fa.x, fa.y, fa.z, fa.h, () => b.pool(0, 0, 3.6, lamp, 0.3, 0.05));
     for (const t of arrowTris) {
       const [A, B, D] = t.map(q => arrowShape[q]), up = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]);
       up < 0 ? paint.tri(v[t[0]], v[t[1]], v[t[2]]) : paint.tri(v[t[0]], v[t[2]], v[t[1]]);
@@ -111,14 +135,14 @@ export function buildRoad(k: Kit, th: Theme) {
 
   // ---- low walls and the deck under raised parts ----
   const wallMat = own(new THREE.MeshLambertMaterial({ vertexColors: true })), wall: Layer = { geo: new Geo(), mat: wallMat }; layers.push(wall);
-  const pr = th.wall.profile, g = wall.geo, n2 = Math.round(L / 1.5), dark = col(mix(th.slab, C.dark, 0.35)), slab = col(th.slab);
-  const pn = pr.map((_, i) => {
+  const wallOut = Math.max(...zones.map(z => z.wall.profile[z.wall.profile.length - 1][0])), g = wall.geo, n2 = Math.round(L / 1.5), dark = col(mix(th.slab, C.dark, 0.35)), slab = col(th.slab);
+  const normals = new Map(zones.map(z => { const pr = z.wall.profile; return [z.wall, pr.map((_, i) => {
     let x = 0, y = 0;
     for (const j of [i - 1, i]) if (j >= 0 && j < pr.length - 1) { const dx = pr[j + 1][0] - pr[j][0], dy = pr[j + 1][1] - pr[j][1], l = Math.hypot(dx, dy) || 1; x -= dy / l; y += dx / l; }
     const l = Math.hypot(x, y) || 1; return [x / l, y / l];
-  });
+  })]; }));
   for (const side of [-1, 1]) for (let i = 0; i < n2; i++) {
-    const s0 = i / n2 * L, s1 = (i + 1) / n2 * L, F0 = track.at(s0), F1 = track.at(s1), c = col(th.wall.colors[Math.floor(i / th.wall.seg) % th.wall.colors.length]);
+    const s0 = i / n2 * L, s1 = (i + 1) / n2 * L, F0 = track.at(s0), F1 = track.at(s1), tw = zoneAt((s0 + s1) / 2).wall, pr = tw.profile, pn = normals.get(tw)!, c = col(tw.colors[Math.floor(i / tw.seg) % tw.colors.length]);
     const pt = (f: typeof F0, j: number) => {
       const o = safe(f, side * (f.w + (side > 0 ? f.sr : f.sl) + pr[j][0])), k = 0.6 + 0.4 * Math.min(1, pr[j][1] / 0.6);
       return g.v(f.x + f.rx * o, f.y + pr[j][1], f.z + f.rz * o, f.rx * side * pn[j][0], pn[j][1], f.rz * side * pn[j][0], c, k);
@@ -126,7 +150,7 @@ export function buildRoad(k: Kit, th: Theme) {
     const A = pr.map((_, j) => pt(F0, j)), B = pr.map((_, j) => pt(F1, j));
     for (let j = 0; j < pr.length - 1; j++) side > 0
       ? (g.tri(A[j], A[j + 1], B[j]), g.tri(A[j + 1], B[j + 1], B[j])) : (g.tri(A[j], B[j], A[j + 1]), g.tri(A[j + 1], B[j], B[j + 1]));
-    if (Math.max(F0.y, F1.y) > 0.02) {
+    if (Math.max(F0.y, F1.y) > 0.02 && !(th.deck?.(F0.x, F0.z, F0.y) && th.deck(F1.x, F1.z, F1.y))) {
       const ow = pr[pr.length - 1][0] + 0.02, bot = (f: typeof F0) => (f.y < 1.6 ? -0.05 : f.y - 0.5);
       const e = (f: typeof F0) => safe(f, side * (f.w + (side > 0 ? f.sr : f.sl) + ow)), o0 = e(F0), o1 = e(F1), nx = F0.rx * side, nz = F0.rz * side;
       const q = [g.v(F0.x + F0.rx * o0, F0.y + 0.04, F0.z + F0.rz * o0, nx, 0, nz, slab), g.v(F0.x + F0.rx * o0, bot(F0), F0.z + F0.rz * o0, nx, 0, nz, dark),
@@ -141,7 +165,7 @@ export function buildRoad(k: Kit, th: Theme) {
   }
   for (let i = 0, n = Math.round(L / 11); i < n; i++) { // pillars stand outside the deck, never on a road below
     const f = track.at(i / n * L);
-    if (f.y < 2.2) continue;
+    if (f.y < 2.2 || th.deck?.(f.x, f.z, f.y)) continue;
     const ok = [-1, 1].map(side => {
       const o = side * (f.w + (side > 0 ? f.sr : f.sl) + 0.95), x = f.x + f.rx * o, z = f.z + f.rz * o;
       if (!place.take(x, z, f.h, 1.1, 1.1, 0.1)) return false;
@@ -296,12 +320,12 @@ export function buildRoad(k: Kit, th: Theme) {
     if (r.ang < 0.55) continue;
     const side = -r.dir, small = a.arrow(r.dir, C.cream, C.tomato), big = a.arrow(r.dir, C.tomato, C.cream);
     for (let s = r.a + 2; s < r.a + r.len * 0.8; s += 6.5) {
-      const f = track.at(s), o = side * (f.w + (side > 0 ? f.sr : f.sl) + Math.max(1.35, pr[pr.length - 1][0] + 0.4)), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-f.tx - side * f.rx * 0.55, -f.tz - side * f.rz * 0.55);
-      if (!place.take(x, z, ry, 1.7, 0.3, 0.05)) continue;
+      const f = track.at(s), o = side * (f.w + (side > 0 ? f.sr : f.sl) + Math.max(1.35, wallOut + 0.4)), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-f.tx - side * f.rx * 0.55, -f.tz - side * f.rz * 0.55);
+      if (!place.take(x, z, ry, 1.7, 0.3, 0.05, th.storeys ? f.y : undefined)) continue;
       b.at(x, f.y, z, ry, () => { b.box(0, 0, -0.08, 0.16, 1, 0.12, C.plum); b.box(0, 0.75, -0.05, 1.75, 1.75, 0.16, C.plum, { b: 0.05 }); b.sign(0, 1.625, 0.03, 1.5, 1.5, small); });
     }
     const s = r.a - 17, f = track.at(s), o = side * (f.w + (side > 0 ? f.sr : f.sl) + 1.7), x = f.x + f.rx * o, z = f.z + f.rz * o, ry = Math.atan2(-f.tx - side * f.rx * 0.2, -f.tz - side * f.rz * 0.2);
-    if (place.take(x, z, ry, 2.6, 0.6, 0.2)) b.at(x, f.y, z, ry, () => {
+    if (place.take(x, z, ry, 2.6, 0.6, 0.2, th.storeys ? f.y : undefined)) b.at(x, f.y, z, ry, () => {
       for (const q of [-0.9, 0.9]) b.cyl(q, 0, -0.1, 0.09, 0.09, 2.2, C.plum, 6);
       b.box(0, 1.9, -0.1, 2.9, 2.9, 0.22, C.cream, { b: 0.08 }); b.box(0, 2.05, -0.24, 2.6, 2.6, 0.08, C.plum, { b: 0 }); b.sign(0, 3.35, 0.03, 2.5, 2.5, big); b.shadow(0, 0, 2.6, 0.8);
     });

@@ -19,7 +19,7 @@ export const T = {
 };
 
 export interface Input { steer: number; drift: boolean; brake: boolean }
-export type KartEvent = 'hop' | 'land' | 'charge1' | 'charge2' | 'charge3' | 'boost' | 'bump' | 'trick' | 'spin' | 'shieldpop' | 'pad' | 'lap' | 'draft';
+export type KartEvent = 'hop' | 'land' | 'charge1' | 'charge2' | 'charge3' | 'boost' | 'bump' | 'trick' | 'spin' | 'shieldpop' | 'pad' | 'lap' | 'draft' | 'stumble';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -38,7 +38,9 @@ export class Kart implements KartVisual {
   private slide = 0; private stuck = 0; private draftT = 0; private padCd = 0; private bumpCd = 0;
   topSpeed = 1;                           // rubber band for bots
   assist = 0;                             // 1 for people
+  get trip() { return this.steps > 0; }
   private driftT = 0;
+  /** Seconds left of a stumble. */ steps = 0; private stumbleT = 11; private stumbles = 0;
 
   readonly own: ReturnType<typeof traits>; // what this driver is good and bad at
 
@@ -61,13 +63,13 @@ export class Kart implements KartVisual {
   hit(): boolean {
     if (this.rush || this.immune > 0 || this.spin > 0) return false;
     if (this.shield) { this.shield = false; this.immune = 0.7; this.events.push('shieldpop'); return false; }
-    this.spin = T.spinTime; this.immune = T.spinTime + T.immune; this.boost = 0; this.endDrift(false);
+    this.spin = T.spinTime * this.own.spin; this.immune = this.spin + T.immune; this.boost = 0; this.steps = 0; this.endDrift(false);
     this.speed *= 0.35; this.events.push('spin');
     return true;
   }
 
   private endDrift(reward: boolean) {
-    if (reward && this.level > 0) this.addBoost(T.boostTime[this.level - 1]);
+    if (reward && this.level > 0) this.addBoost(T.boostTime[this.level - 1] * (this.level === 3 ? this.own.big : 1));
     this.drift = 0; this.level = 0; this.charge = 0;
   }
 
@@ -82,20 +84,22 @@ export class Kart implements KartVisual {
       if (f.kind === 'post' || f.kind === 'mover' || f.kind === 'ramp') continue;
       if (!tr.inside(f, this.s, this.d)) continue;
       if (f.kind === 'boost') { if (!this.padCd) { this.padCd = 0.5; this.addBoost(0.95); this.events.push('pad'); } }
-      else if (f.kind === 'slip') slip = 1;
+      else if (f.kind === 'slip') slip = this.own.grip ? 0 : 1;
       else if (f.kind === 'slow') slow = true;
       else belt = f.push;
     }
     this.slowed = slow && !this.air && !this.boost && !this.rush;
 
     // --- speed ---
-    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss : 1) * (this.drift ? T.driftSpeed : 1);
+    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss * this.own.rough : 1) * (this.drift ? T.driftSpeed : 1);
     if (this.spin > 0) this.speed *= Math.exp(-1.6 * dt);
     else if (inp.brake) this.speed = Math.max(T.reverse, this.speed - T.brake * dt);
     else {
       const k = this.speed > target ? (this.slowed ? 3.2 : 1.6) : this.boost > 0 || this.rush ? 5 : T.accel * this.own.accel;
       this.speed += (target - this.speed) * (1 - Math.exp(-k * dt));
     }
+
+    if (this.own.stumble) this.stumble(dt);
 
     // --- steering and drift ---
     const see = tr.at(this.s + Math.max(0, this.speed) * 0.12), bend = see.k * this.speed;   // bend > 0 = the road turns right, rad/s at this speed
@@ -130,7 +134,7 @@ export class Kart implements KartVisual {
         yaw = this.drift * (free + (clamp(mid + st * (st > 0 ? T.driftIn : T.driftOut), -0.25, 2.1) - free) * along) + edge;
       } else yaw = this.drift * (T.driftMin + T.driftSpan * into);
       // People charge in bends only: otherwise drifting down a straight would be free speed.
-      if (!this.air) this.charge += dt * this.own.charge * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, 0, 1) : 1);
+      if (!this.air) this.charge += dt * this.own.charge * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, this.own.straight, 1) : 1);
       const lv = this.charge >= T.charge[2] ? 3 : this.charge >= T.charge[1] ? 2 : this.charge >= T.charge[0] ? 1 : 0;
       if (lv > this.level) { this.level = lv; this.events.push(`charge${lv}` as KartEvent); }
     } else yaw = this.steer * T.turn * clamp(Math.abs(this.speed) / 9, 0, 1) * Math.sign(this.speed || 1) * (this.air && !this.hopping ? 0.45 : 1);
@@ -175,10 +179,20 @@ export class Kart implements KartVisual {
     if (this.stuck > 1.6 && this.speed < 3) this.rescue();
   }
 
+  /** Trips to one side, loses a little speed, and catches up with a shove. Never in a bend that needs both hands. */
+  private stumble(dt: number) {
+    if (this.steps > 0 && (this.steps -= dt) <= 0) { this.steps = 0; this.addBoost(1); }
+    if (this.speed < T.vmax * 0.6 || this.air || this.drift || this.spin > 0 || this.boost > 0 || Math.abs(this.steer) > 0.6) return;
+    if ((this.stumbleT -= dt) > 0) return;
+    const side = this.stumbles++ % 2 ? 1 : -1, c = this.track.at(this.s), to = Math.abs(this.d) > c.w * 0.4 ? -Math.sign(this.d) : side; // never into the wall
+    this.stumbleT = 10 + (this.stumbles * 3.7) % 6; this.steps = 0.6; this.speed *= 0.85;
+    this.knock(c.rx * to * 5, c.rz * to * 5); this.events.push('stumble');
+  }
+
   rescue() {
     const c = this.track.at(this.s);
     this.x = c.x; this.z = c.z; this.y = c.y + 1.5; this.h = c.h; this.air = true; this.vy = 0; this.speed = 8; this.stuck = 0; this.immune = 1.5;
-    this.kx = this.kz = this.slide = 0; this.endDrift(false); this.locate();
+    this.kx = this.kz = this.slide = this.steps = 0; this.endDrift(false); this.locate();
   }
 
   locate() {
@@ -199,7 +213,7 @@ export class Kart implements KartVisual {
       if (into > 0.3 && this.speed > 9 && !this.bumpCd) {
         this.bumpCd = 0.4;
         this.events.push('bump'); this.kx = -c.rx * side * 7 * into; this.kz = -c.rz * side * 7 * into;
-        this.speed *= 1 - 0.4 * into * this.own.loss; if (into > 0.7) this.endDrift(false);
+        this.speed *= 1 - 0.4 * into * this.own.loss * this.own.crash; if (into > 0.7) this.endDrift(false);
       } else this.speed *= 0.992;
       const goal = Math.abs(rel) < Math.PI / 2 ? c.h : c.h + Math.PI;   // slide along the wall instead of sticking to it
       this.h += clamp(angDiff(goal, this.h), -1, 1) * 0.16;
@@ -218,7 +232,7 @@ export class Kart implements KartVisual {
       if (f.kind === 'mover' && !this.rush) { this.hit(); this.knock(dx / q * 6, dz / q * 6); }
       else if (this.speed > 6) {
         const head = -(Math.sin(this.h) * dx + Math.cos(this.h) * dz) / q;   // 1 = dead centre
-        if (head > 0.2) { this.speed *= 1 - Math.min(0.75, 0.55 * this.own.loss) * head; this.events.push('bump'); }
+        if (head > 0.2) { this.speed *= 1 - Math.min(0.75, 0.55 * this.own.loss * this.own.crash) * head; this.events.push('bump'); }
         this.knock(dx / q * 6, dz / q * 6);
       }
     }
@@ -243,7 +257,7 @@ export class Kart implements KartVisual {
       return f > 2.5 && f < 11 && Math.abs(dx * ch - dz * sh) < 1.5 && o.speed > 15 && Math.abs(angDiff(o.h, this.h)) < 0.5;
     });
     this.draftT = on ? this.draftT + dt : Math.max(0, this.draftT - 2 * dt);
-    if (this.draftT > 1.3) { this.draftT = 0; this.addBoost(0.8); this.events.push('draft'); }
+    if (this.draftT > this.own.draft) { this.draftT = 0; this.addBoost(0.8); this.events.push('draft'); }
   }
 }
 export { clamp, wrap };

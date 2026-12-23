@@ -21,6 +21,7 @@ export const parking: Theme = {
   wall: { profile: [[-0.1, 0], [0.05, 0.35], [0.28, 0.66], [0.7, 0.8], [1.15, 0.66], [1.6, 0.3], [1.9, -0.05]], colors: [0xf2f5ff, 0xe6ecff, 0xf7f9ff], seg: 2 },
   slab: 0x54628f, pillar: C.plum, slip: 'ice', slow: 'rug', shadow: 0.5,
   stickers: [[0.022, 'VÄLKOMMEN IN I KÖN'], [0.345, 'SANDAT* (*NEJ)'], [0.895, 'BARNVAGN? KUNDVAGN.']],
+  lod: 36,
   decorate(k) {
     const { b, a, rnd, track } = k;
     const car = (c: number, snow: boolean, lit: boolean, far = false) => {

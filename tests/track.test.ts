@@ -22,6 +22,15 @@ describe.each(TRACKS)('bana $id', def => {
       if (Math.abs(a.y - b.y) < 4.5) expect(gap, `överlapp ${a.x.toFixed(0)},${a.z.toFixed(0)} / ${b.x.toFixed(0)},${b.z.toFixed(0)}`).toBeGreaterThan(1.5);
     }
   });
+  it('har fria varor och paket, och inga hinder på insidan av kurvor', () => {
+    const L = t.length, solid = def.features.filter(f => f.kind === 'post' || f.kind === 'mover');
+    for (const f of solid) for (const u of def.boxes) expect(Math.abs(t.delta(f.u * L, u * L)), `${f.look} ${f.u} vid paketen ${u}`).toBeGreaterThan(8);
+    for (const f of solid) for (const g of def.goods) {
+      const w = t.at(g.u * L).w, side = f.kind === 'post' ? Math.abs(f.d - g.d) * w - f.r : 0;
+      expect(Math.max(Math.abs(t.delta(f.u * L, g.u * L)) - 6, side - 2.2), `${f.look} ${f.u} vid varan ${g.u}`).toBeGreaterThan(0);
+    }
+    for (const f of solid) if (f.kind === 'post') expect(f.d * t.at(f.u * L).k, `${f.look} ${f.u} står på insidan`).toBeLessThan(0.016);
+  });
   it('projicerar tillbaka till samma (s, d)', () => {
     for (let s = 3; s < t.length; s += 17) for (const d of [-5, 0, 5]) {
       const w = t.pos(s, d), q = t.project(w.x, w.z, Math.round(s / t.step) % t.n);

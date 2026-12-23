@@ -236,7 +236,7 @@
 .sladdrea .hud { position: absolute; inset: 0; z-index: 20; pointer-events: none; visibility: hidden; }
 .sladdrea .hud.on { visibility: visible; }
 .sladdrea .over { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
-.sladdrea .dark { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 46vmin 58vmin at 50% 56%, #0000 0 38%, #150820B3 66%, #150820F7 100%); }
+.sladdrea .dark { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 46vmin 58vmin at 50% 56%, #0000 0 38%, #15082080 66%, #150820C4 100%); }
 .sladdrea .hud-left { position: absolute; left: calc(var(--l) + 10px); top: calc(var(--t) + 10px); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
 .sladdrea .hud-top { display: flex; align-items: center; gap: 10px; }
 .sladdrea .place { filter: drop-shadow(0 4px 0 #24103077); transform-origin: 20% 50%; }
@@ -416,3 +416,40 @@
 /* Lost connection, ours or the host's */
 .sladdrea .link-status { position: absolute; z-index: 60; left: 50%; top: calc(var(--t) + 8px); transform: translateX(-50%); width: max-content; max-width: min(78%, 420px); padding: 8px 14px; background: var(--cream); color: var(--ink, #241030); border-radius: 6px; box-shadow: 0 3px 0 #0005; font-size: 15px; font-weight: 800; line-height: 1.2; text-align: center; pointer-events: none; }
 @media (orientation: portrait) { .sladdrea:has(.hud.on) .link-status { left: auto; right: calc(var(--r) + 10px); top: calc(var(--t) + 184px); transform: none; max-width: 220px; font-size: 14px; } }
+
+/* A name is needed before anything else */
+.sladdrea .name.missing { border-bottom: 3px solid var(--tomato); background: #FF5A3622; animation: s-shake .35s; }
+@keyframes s-shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+.sladdrea .picks { grid-template-columns: repeat(6, 1fr); gap: 7px; }
+
+/* Tournament */
+.sladdrea .cup-btn { width: 100%; max-width: 440px; } .sladdrea .solo-page h2 { color: var(--cream); font-size: 18px; margin: 4px 0 0; }
+.sladdrea .switches { display: flex; justify-content: space-between; gap: 14px; } .sladdrea .dock .switches:not(:has(> :not([hidden]))) { display: none; }
+.sladdrea .intro em { font-style: normal; font-weight: 900; font-size: 15px; background: var(--tomato); color: var(--ink); padding: 3px 12px; border-radius: 4px; margin-bottom: 7px; }
+.sladdrea .podium { position: relative; width: 100%; max-width: 440px; text-align: center; color: var(--cream); }
+.sladdrea .podium h1 { font-size: 25px; margin: 0 0 8px; }
+.sladdrea .steps { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; padding: 0 10px; }
+.sladdrea .step { min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.sladdrea .step .portrait { width: 64px; border-radius: 12px; } .sladdrea .step.s1 .portrait { width: 82px; }
+.sladdrea .step > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; margin: 4px 0; } .sladdrea .step.me > b { color: var(--mint); }
+.sladdrea .step > span { width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--kraft); color: var(--ink); border-radius: 6px 6px 0 0; font-size: 30px; font-weight: 900; line-height: 1; height: 58px; }
+.sladdrea .step.s1 > span { height: 82px; background: var(--mustard, #F2B632); } .sladdrea .step.s3 > span { font-size: 24px; height: 50px; } .sladdrea .step.s1 { grid-area: 1/2; } .sladdrea .step.s2 { grid-area: 1/1; } .sladdrea .step.s3 { grid-area: 1/3; } .sladdrea .step small { font-size: 14px; margin-top: 3px; }
+.sladdrea .bits { position: absolute; inset: -20px 0 0; overflow: hidden; pointer-events: none; } .sladdrea .bits i { position: absolute; top: -12px; width: 8px; height: 13px; animation: s-bits 2.6s linear infinite; }
+@keyframes s-bits { to { transform: translateY(300px) rotate(560deg); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .sladdrea .podium { grid-column: 2; grid-row: 1; align-self: end; } .sladdrea .podium h1 { font-size: 20px; } .sladdrea .step .portrait { width: 44px; } .sladdrea .step.s1 .portrait { width: 56px; } .sladdrea .step > span { height: 40px; font-size: 24px; } .sladdrea .step.s1 > span { height: 56px; } .sladdrea .step.s3 > span { height: 32px; } .sladdrea .step small { font-size: 12px; margin: 0; } }
+@media (prefers-reduced-motion: reduce) { .sladdrea .bits { display: none; } .sladdrea .name.missing { animation: none; } }
+
+/* Shopping list: a heading, and a clear next step */
+.sladdrea .note::before { content: 'INKÖPSLISTA'; display: block; font-size: 11px; font-weight: 900; letter-spacing: .04em; border-bottom: 2px dashed #3B1B4A55; padding-bottom: 3px; margin-bottom: 3px; }
+.sladdrea .note::after { content: 'Alla tre = 1 poäng'; display: block; font-size: 11px; font-weight: 800; color: #5B3D68; padding-top: 2px; }
+.sladdrea .tag-btn small { white-space: nowrap; } .sladdrea .results .tag-btn { gap: 12px; } .sladdrea .results .tag-btn > span { font-size: clamp(22px, 7vw, 30px); }
+.sladdrea .cup-btn > span { font-size: clamp(22px, 7vw, 30px); } .sladdrea .dock .tag-btn small { font-size: 14px; }
+@media (max-width: 370px) { .sladdrea .tag-btn small { font-size: 13px; } .sladdrea .cup-btn { padding-right: 12px; } }
+
+/* Upright there is little room: the list folds to its pictures a while after each change, so that the signs in the store can be read */
+.sladdrea .hud .feed { transition: top .2s; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .sladdrea .note { transition: width .25s; overflow: hidden; } .sladdrea .note b { white-space: nowrap; }
+  .sladdrea .note:not(.open) { width: 50px; } .sladdrea .note:not(.open) :is(li b), .sladdrea .note:not(.open)::before, .sladdrea .note:not(.open)::after { display: none; }
+  .sladdrea .hud-left:has(.note.open) ~ .feed { top: calc(var(--t) + 244px); }
+}

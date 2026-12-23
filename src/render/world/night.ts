@@ -27,6 +27,7 @@ export const night: Theme = {
   slab: 0x6d48ab, pillar: C.mustard, slip: 'ice', slow: 'rug', shadow: 0.6,
   ceiling: { y: ROOF, tex: { size: 18, draw: (c, w, h) => { c.fillStyle = '#1d0f3d'; c.fillRect(0, 0, w, h); c.fillStyle = '#271650'; for (let i = 0; i < 4; i++) c.fillRect(i * w / 4 + 10, 0, w / 4 - 20, h); c.fillStyle = '#150a2e'; c.fillRect(0, h * .46, w, h * .08); c.fillStyle = '#ffd98a'; for (const [x, y] of [[.12, .2], [.62, .3], [.37, .75], [.87, .85]]) { c.beginPath(); c.arc(x * w, y * h, 7, 0, 7); c.fill(); } } } },
   stickers: [[0.02, 'SLÄCK NÄR DU GÅR'], [0.35, 'SCHH. SOFFAN SOVER.'], [0.875, 'VARFÖR ÄR DU VAKEN?']],
+  lod: 36,
   decorate(k) {
     const { b, a, rnd, track, place } = k, L = track.length, q = track.bounds;
 
@@ -36,7 +37,7 @@ export const night: Theme = {
 
     // Lit things are most of the triangles here, so they are kept per area: what is behind the camera is not drawn.
     const areas = new Map<string, Geo>();
-    const inArea = (x: number, z: number, fn: () => void) => { const id = Math.floor(x / 70) + ',' + Math.floor(z / 70), old = b.glow; let g = areas.get(id); if (!g) areas.set(id, g = new Geo()); b.glow = g; fn(); b.glow = old; };
+    const inArea = (x: number, z: number, fn: () => void) => { const id = Math.floor(x / 80) + ',' + Math.floor(z / 80), old = b.glow; let g = areas.get(id); if (!g) areas.set(id, g = new Geo()); b.glow = g; fn(); b.glow = old; };
 
     // ---- glowing rail on both sides of the road, colour drifting from zone to zone
     const zone = (s: number) => { const t = ((s / L) % 1 + 1) % 1 * 10, i = Math.floor(t); return mix(NEON[i % 5], NEON[(i + 1) % 5], Math.max(0, (t - i) * 3 - 2)); };
@@ -239,9 +240,9 @@ export const night: Theme = {
     wall((X0 + X1) / 2, Z0, 0, X1 - X0, -20); wall((X0 + X1) / 2, Z1, Math.PI, X1 - X0, (X0 + X1) / 2); wall(X0, (Z0 + Z1) / 2, Math.PI / 2, Z1 - Z0, 20); wall(X1, (Z0 + Z1) / 2, -Math.PI / 2, Z1 - Z0, -20);
     const panes = new THREE.Mesh(pane.build(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); k.group.add(panes);
     const cg = cloth.build(); cg.computeVertexNormals(); const clothMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x3a2c48 }); k.group.add(new THREE.Mesh(cg, clothMat));
-    const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), beadMat = new THREE.MeshBasicMaterial(); for (const g of areas.values()) k.group.add(new THREE.Mesh(g.build(), lampMat));
+    const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true }), beadMat = new THREE.MeshBasicMaterial(); k.patches([...areas.values()], lampMat);
     const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), beadMat, beads.length), M = new THREE.Matrix4();
-    beads.forEach((o, i) => im.setColorAt(i, col(o.c))); im.frustumCulled = false; k.group.add(im);
+    beads.forEach((o, i) => im.setColorAt(i, col(o.c))); im.frustumCulled = false; k.group.add(im); k.sift(im, 1, 110);
     let hemi: THREE.HemisphereLight | undefined; // tells how dark somebody has made it
     k.tick.push(t => {
       hemi ??= k.group.children.find(o => o instanceof THREE.HemisphereLight) as THREE.HemisphereLight | undefined; const v = 1 - 0.93 * (1 - (hemi?.intensity ?? night.hemi[2]) / night.hemi[2]); lampMat.color.setScalar(v); beadMat.color.setScalar(v); clothMat.emissiveIntensity = v;

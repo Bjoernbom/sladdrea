@@ -1,6 +1,6 @@
 import './style.css';
 import qrcode from 'qrcode-generator';
-import type { CharId, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
+import type { CharId, CupInfo, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
 import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME } from '../render/icons';
 import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
@@ -9,7 +9,8 @@ import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './d
 import { updateFaces } from './faces';
 
 export interface UiActions {
-  create(): void; join(code: string): void; solo(trackId: string, bots: boolean): void; profile(name: string, char: CharId): void;
+  create(): void; join(code: string): void; solo(trackId: string | null, bots: boolean): void; next(): void; tournament(on: boolean): void; // no track = a tournament
+  profile(name: string, char: CharId): void;
   vote(trackId: string | null): void; fillBots(on: boolean): void; start(): void; leave(): void; backToLobby(): void;
   mute(on: boolean): void; pause(on: boolean): void;
 }
@@ -29,10 +30,10 @@ export class Ui {
   private maps: Record<string, string> = {};
   private isMuted = store.get('ljud') === 'av';
   private inRoom = false;
-  private lastSolo: { track: string; bots: boolean } = { track: TRACKS[0].id, bots: true };
+  private lastSolo: { track: string | null; bots: boolean } = { track: null, bots: true };
   private live: { lobby?: ReturnType<Ui['buildLobby']>; key?: string } = {};
   private h = this.buildHud();
-  private toastTimer = 0; private bannerTimer = 0; private introTimer = 0; private countTimer = 0;
+  private toastTimer = 0; private bannerTimer = 0; private introTimer = 0; private countTimer = 0; private noteTimer = 0;
   private modal: HTMLElement | null = null;
 
   constructor(private root: HTMLElement, private a: UiActions) {
@@ -43,6 +44,8 @@ export class Ui {
       if (/^(Farmor Gull|Lager-Lasse|Algot|Kock-Kajsa|Soff-Sigge|Inredar-Iris|Korv|Bebis-Bosse)$/.test(this.profile.name)) this.profile.name = '';
       this.saveProfile(false);
     }
+    // Before names were required, an empty one was filled in with the driver's. Ask those players once.
+    if (!store.get('namn') && this.profile.name === CHAR_SHORT[this.profile.char]) { this.profile.name = ''; this.saveProfile(false); }
     root.classList.add('sladdrea');
     root.append(this.h.dark, this.hudEl, this.over, this.screen);
     window.addEventListener('keydown', e => {
@@ -126,10 +129,14 @@ export class Ui {
   menu(o: { code?: string; error?: string } = {}) {
     this.inRoom = false;
     const invite = o.code ? cleanCode(o.code) : '';
-    /** Nobody is stopped by an empty name: they borrow the driver's. */
+    /** Everybody races under their own name. */
     const go = (f: () => void) => () => {
-      this.profile.name = cleanName(name.value).trim() || CHAR_SHORT[this.profile.char];
-      this.saveProfile(); (document.activeElement as HTMLElement | null)?.blur?.(); f();
+      this.profile.name = cleanName(name.value).trim();
+      if (!this.profile.name) {
+        name.value = ''; name.classList.remove('missing'); void name.offsetWidth; name.classList.add('missing'); name.placeholder = 'Skriv ditt namn';
+        error.textContent = 'Skriv ditt namn först.'; error.hidden = false; name.focus(); return;
+      }
+      store.set('namn', 'ja'); this.saveProfile(); (document.activeElement as HTMLElement | null)?.blur?.(); f();
     };
 
     const name = el('input', 'name');
@@ -139,6 +146,7 @@ export class Ui {
       if ((e as InputEvent).isComposing) return;
       const v = cleanName(name.value);
       if (v !== name.value) name.value = v;
+      if (v.trim() && name.classList.contains('missing')) { name.classList.remove('missing'); error.hidden = true; }
       this.profile.name = v;
     });
     name.addEventListener('change', () => { this.profile.name = cleanName(name.value).trim(); name.value = this.profile.name; this.saveProfile(); });
@@ -146,7 +154,7 @@ export class Ui {
 
     const big = el('div', 'card-face'), who = el('b', 'who'), blurb = el('span', 'blurb'), stats = el('div', 'traits');
     const picks = CHARS.map(c => {
-      const b = button('pick', () => { if (this.profile.name === CHAR_SHORT[this.profile.char]) this.profile.name = name.value = ''; this.profile.char = c; paint(); this.saveProfile(); }, this.portrait(c));
+      const b = button('pick', () => { this.profile.char = c; paint(); this.saveProfile(); }, this.portrait(c));
       b.setAttribute('role', 'radio'); b.setAttribute('aria-label', CHAR_NAME[c]);
       return b;
     });
@@ -194,11 +202,13 @@ export class Ui {
 
   private solo() {
     this.inRoom = false;
-    const bots = toggle('Med familjen', this.lastSolo.bots, v => { this.lastSolo.bots = v; });
-    const go = (id: string) => { this.lastSolo.track = id; this.a.solo(id, this.lastSolo.bots); };
+    const bots = toggle('Datorförare', this.lastSolo.bots, v => { this.lastSolo.bots = v; });
+    const go = (id: string | null) => { this.lastSolo.track = id; this.a.solo(id, this.lastSolo.bots); };
     this.show('solo',
       el('div', 'bar', this.back('Meny', () => { this.a.leave(); this.menu(); }), bots.root),
-      el('h1', '', 'Välj avdelning'),
+      el('h1', '', 'Kör själv'),
+      button('tag-btn cup-btn', () => go(null), el('span', '', 'TURNERING'), el('small', '', 'Fyra lopp')),
+      el('h2', '', 'Eller ett enda lopp'),
       el('div', 'tracks', ...TRACKS.map(t => this.trackCard(t, () => go(t.id)).root),
         this.trackCard(null, () => go(TRACKS[Math.floor(Math.random() * TRACKS.length)].id)).root));
   }
@@ -256,21 +266,22 @@ export class Ui {
       button('tag-btn small', () => this.share(link), art('', ICON.share), el('span', '', 'DELA'))), qrBtn);
 
     const count = el('span'), players = el('ul', 'players'), notice = el('p', 'notice', 'Ett lopp pågår just nu. Du är med i nästa.');
-    const bots = toggle('Fyll på med familjen', true, v => this.a.fillBots(v));
-    const start = button('tag-btn go', () => this.a.start(), el('span', '', 'KÖR'));
+    const bots = toggle('Datorförare', true, v => this.a.fillBots(v)), cup = toggle('Turnering', true, v => this.a.tournament(v));
+    const startText = el('span', '', 'KÖR'), startInfo = el('small');
+    const start = button('tag-btn go', () => this.a.start(), startText, startInfo);
     const wait = el('p', 'wait');
     let mine: string | null = null;
     const vote = (id: string | null) => { if (id !== mine) this.a.vote(id); };
     const cards = new Map<string | null, ReturnType<Ui['trackCard']>>();
+    cards.set(null, this.trackCard(null, () => vote(null)));   // first: it is what you get without a choice, and must be in view
     for (const t of TRACKS) cards.set(t.id, this.trackCard(t, () => vote(t.id)));
-    cards.set(null, this.trackCard(null, () => vote(null)));
 
     const parts = [
       el('div', 'bar', this.back('Lämna', () => { this.a.leave(); this.menu(); }), this.muteButton()),
       ticket,
       el('section', 'crowd', el('h2', '', 'I kön', count), players),
       el('section', 'voting', el('h2', '', 'Rösta på bana'), el('div', 'tracks', ...[...cards.values()].map(c => c.root))),
-      el('div', 'dock', notice, bots.root, start, wait),
+      el('div', 'dock', notice, el('div', 'switches', cup.root, bots.root), start, wait),
     ];
     let seen = '';
     const update = (s: LobbyState, me: string) => {
@@ -288,8 +299,10 @@ export class Ui {
         c.root.setAttribute('aria-pressed', String(id === mine));
       }
       notice.hidden = !s.racing;
-      bots.root.hidden = start.hidden = !isHost || s.racing;
-      bots.input.checked = s.fillBots;
+      cup.root.hidden = bots.root.hidden = start.hidden = !isHost || s.racing;
+      bots.input.checked = s.fillBots; cup.input.checked = s.tournament; cup.root.hidden ||= !!s.cup;
+      startText.textContent = s.cup ? 'FORTSÄTT' : 'KÖR'; startInfo.textContent = s.cup ? `Lopp ${s.cup.no + 1} av ${s.cup.tracks.length}` : s.tournament ? 'Fyra lopp i rad' : '';
+      startInfo.hidden = !startInfo.textContent;
       wait.hidden = isHost || s.racing;
       wait.textContent = `Väntar på ${cleanName(host?.name) || 'värden'}`;
     };
@@ -344,9 +357,9 @@ export class Ui {
 
   // ---------- race ----------
 
-  intro(t: TrackDef) {
+  intro(t: TrackDef, cup: CupInfo | null = null) {
     this.screen.replaceChildren(); this.live = {};
-    const e = el('div', 'intro', this.map(t.id), el('b', '', t.name), el('span', '', t.tagline), el('small', '', `${t.laps} varv · Hämta de tre varorna på listan`));
+    const e = el('div', 'intro', this.map(t.id), cup && el('em', '', `Lopp ${cup.no} av ${cup.races}`), el('b', '', t.name), el('span', '', t.tagline), el('small', '', `${t.laps} varv · Hämta allt på inköpslistan`));
     this.h.intro.replaceChildren(e);
     clearTimeout(this.introTimer);
     this.introTimer = window.setTimeout(() => e.remove(), 4500);
@@ -438,6 +451,8 @@ export class Ui {
       const li = el('li', x.got ? 'got' : '', art('good', GOOD_ICON[x.good]), el('b', '', GOOD_NAME[x.good]), art('check', ICON.tick));
       return li;
     }));
+    this.h.list.classList.add('open'); clearTimeout(this.noteTimer);
+    this.noteTimer = window.setTimeout(() => this.h.list.classList.remove('open'), list.some(x => x.got) ? 2400 : 9000);
   }
 
   private moveDots(map: HudState['map']) {
@@ -484,27 +499,31 @@ export class Ui {
 
   // ---------- results ----------
 
-  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean }) {
+  results(rows: ResultRow[], me: string, o: { isHost: boolean; solo: boolean; best?: boolean; cup?: CupInfo | null }) {
+    const cup = o.cup, final = !!cup && cup.no >= cup.races, next = cup && !final ? `Lopp ${cup.no + 1} av ${cup.races}` : '';
     const again = !!this.screen.querySelector('.results');
-    const mine = rows.find(r => r.id === me), sorted = [...rows].sort((a, b) => a.place - b.place);
+    const mine = rows.find(r => r.id === me), sorted = [...rows].sort((a, b) => (final ? b.points - a.points : 0) || a.place - b.place), rank = (r: ResultRow) => (final ? sorted.indexOf(r) + 1 : r.place);
     const line = (r: ResultRow) => el('li', r.id === me ? 'me' : '',
-      el('b', 'r-place', String(r.place)), this.portrait(r.char), el('span', 'r-name', cleanName(r.name)),
-      el('span', 'r-time', r.time === null ? 'kom ej fram' : fmtTime(r.time, 2)),
+      el('b', 'r-place', String(rank(r))), this.portrait(r.char), el('span', 'r-name', cleanName(r.name)),
+      el('span', 'r-time', final ? '' : r.time === null ? 'kom ej fram' : fmtTime(r.time, 2)),
       el('span', 'r-gain', `+${r.gained}`), el('b', 'r-total', String(r.points)));
     const receipt = el('section', `receipt ${again ? 'still' : ''}`,
-      el('header', '', el('b', '', 'STORA LAGOM'), el('small', '', 'Kvitto. Spara det, du kommer skryta.')),
-      el('div', 'r-head', el('span', '', 'Plats'), el('span', '', 'Tid'), el('span', '', 'Poäng'), el('span', '', o.solo ? 'Totalt' : 'Kväll')),
+      el('header', '', el('b', '', 'STORA LAGOM'), el('small', '', final ? 'Slutsumma. Inga byten.' : cup ? `Kvitto ${cup.no} av ${cup.races}. Listor ger en poäng.` : 'Kvitto. Spara det, du kommer skryta.')),
+      el('div', 'r-head', el('span', '', 'Plats'), el('span', '', final ? '' : 'Tid'), el('span', '', 'Poäng'), el('span', '', cup || o.solo ? 'Totalt' : 'Kväll')),
       el('ol', '', ...sorted.map(line)),
       el('footer', '', el('span', '', 'Inget öppet köp på placeringar.'), el('i', 'barcode')));
-    const head = mine && el('div', 'my-place', el('b', '', `${mine.place}${ordinal(mine.place)}`),
+    const step = (n: number) => { const r = sorted[n - 1]; return r && el('div', `step s${n} ${r.id === me ? 'me' : ''}`, this.portrait(r.char), el('b', '', cleanName(r.name)), el('span', '', String(n), el('small', '', `${r.points} p`))); };
+    const podium = final && el('div', 'podium', el('h1', '', 'Turneringen är slut'), el('div', 'steps', step(2), step(1), step(3)), el('div', 'bits', ...Array.from({ length: 28 }, (_, i) => { const b = el('i'); b.style.cssText = `left:${(i * 37) % 100}%;animation-delay:${(i * 0.17) % 2.4}s;background:${['#FF5A36', '#3ED6A8', '#F2B632', '#9B6BFF'][i % 4]}`; return b; })));
+    const head = podium || mine && el('div', 'my-place', el('b', '', `${mine.place}${ordinal(mine.place)}`),
       o.best ? el('div', 'stamp', 'NYTT REKORD') : el('span', '', mine.time === null ? 'Kassan hann stänga.' : ['Snabbast i kassan!', 'Nästan först i kön.', 'Pallplats, helt okej.'][mine.place - 1] ?? 'Du hittade ut till slut.'));
     const leave = () => { this.a.leave(); this.menu(); };
     const acts = o.solo
-      ? el('div', 'acts', button('tag-btn', () => this.a.solo(this.lastSolo.track, this.lastSolo.bots), el('span', '', 'KÖR IGEN')),
+      ? el('div', 'acts', next ? button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)) : button('tag-btn', () => this.a.solo(this.lastSolo.track, this.lastSolo.bots), el('span', '', final ? 'NY TURNERING' : 'KÖR IGEN')),
         el('div', 'pair', button('flat-btn', () => { this.a.leave(); this.solo(); }, 'Byt bana'), button('flat-btn', leave, 'Meny')))
       : o.isHost
-        ? el('div', 'acts', button('tag-btn', () => this.a.backToLobby(), el('span', '', 'TILL LOBBYN')))
-        : el('div', 'acts', el('p', 'wait', 'Väntar på värden'), button('flat-btn', leave, 'Lämna'));
+        ? next ? el('div', 'acts', button('tag-btn', () => this.a.next(), el('span', '', 'NÄSTA LOPP'), el('small', '', next)), button('flat-btn', () => this.a.backToLobby(), 'Avsluta turneringen'))
+          : el('div', 'acts', button('tag-btn', () => this.a.backToLobby(), el('span', '', 'TILL LOBBYN')))
+        : el('div', 'acts', el('p', 'wait', next ? `${next} startar när värden trycker` : 'Väntar på värden'), button('flat-btn', leave, 'Lämna'));
     const top = this.screen.querySelector('.receipt-scroll')?.scrollTop ?? 0;
     this.hudOff();
     const scroll = el('div', 'receipt-scroll', receipt);
