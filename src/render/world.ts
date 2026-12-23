@@ -70,6 +70,7 @@ export function buildWorld(track: Track): WorldView {
   const lamps: THREE.MeshBasicMaterial[] = [], surfaces: { geo: Geo; mat: THREE.Material }[] = [];
   const surface: Kit['surface'] = (geo, tex, shine) => {
     const map = own(texture(tex.px ?? 512, tex.px ?? 512, tex.draw)), mat = own(shine ? new THREE.MeshBasicMaterial({ map, vertexColors: true }) : new THREE.MeshLambertMaterial({ map, vertexColors: true }));
+    if (tex.over) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -tex.over, polygonOffsetUnits: -tex.over * 2, alphaTest: 0.5 });
     if (mat instanceof THREE.MeshBasicMaterial) lamps.push(mat); surfaces.push({ geo, mat });
   };
   const sifted: { im: THREE.InstancedMesh; m: Float32Array; c: Float32Array | null; r: number; to: number }[] = [];

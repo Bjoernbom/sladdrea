@@ -4,7 +4,9 @@ import type { Feature } from '../../shared/types';
 import { wrap, type Track } from '../../sim/track';
 import { C, Geo, col, css, mix, rr, texture, type Atlas, type Builder, type Ctx2D, type Placer, type Rnd } from './kit';
 
-export interface Tex { size: number; draw: (c: Ctx2D, w: number, h: number) => void; px?: number }
+export interface Tex { size: number; draw: (c: Ctx2D, w: number, h: number) => void; px?: number; /** Width in pixels when it is not square. */ pw?: number;
+  /** A road surface that is a column of a shared picture: from u part[0] in the middle of the road to part[1] at its edge, mirrored on the other side. */ sheet?: Tex; part?: [number, number];
+  /** For `surface`: printed on top of the road, this many steps up, and where the picture is transparent the floor shows. */ over?: number }
 export interface Theme {
   sky: number; near: number; far: number;
   hemi: [number, number, number]; sun: [number, number, number, number, number]; // colour, intensity, direction
@@ -57,7 +59,7 @@ export function buildRoad(k: Kit, th: Theme) {
   const layer = (mat: THREE.Material, order = 0, uv = true) => { const l: Layer = { geo: new Geo(), mat: own(mat), order, uv }; layers.push(l); return l.geo; };
   const lift = (n: number) => ({ polygonOffset: true, polygonOffsetFactor: -n, polygonOffsetUnits: -n * 2 });
   const mapped = (t: Tex, n: number) => {
-    const m = own(texture(t.px ?? 512, t.px ?? 512, t.draw));
+    const m = own(texture(t.pw ?? t.px ?? 512, t.px ?? 512, t.draw));
     return new THREE.MeshLambertMaterial({ map: m, vertexColors: true, ...lift(n) });
   };
   const white = col(0xffffff);
@@ -87,7 +89,8 @@ export function buildRoad(k: Kit, th: Theme) {
   const sheets = new Map<Tex, Geo>(), sheet = (t: Tex) => { let g = sheets.get(t); if (!g) sheets.set(t, g = layer(mapped(t, 1), 1)); return g; };
   const reps = (t: Tex) => Math.max(1, Math.round(L / t.size)) / L;
   for (const { z, s: s0, len } of spans) {
-    strip(sheet(z.road), s0, len, s => safe(track.at(s), -track.at(s).w), s => safe(track.at(s), track.at(s).w), () => 0, white, (al, d) => [d / z.road.size, al * reps(z.road)], 1.5, 2);
+    const part = z.road.part;
+    strip(sheet(z.road.sheet ?? z.road), s0, len, s => safe(track.at(s), -track.at(s).w), s => safe(track.at(s), track.at(s).w), () => 0, white, (al, d, t) => [part ? part[0] + (part[1] - part[0]) * Math.abs(t * 2 - 1) : d / z.road.size, al * reps(z.road)], 1.5, 2);
     for (const side of [-1, 1]) {
       const inner = (s: number) => { const f = track.at(s); return safe(f, side * f.w); };
       const outer = (s: number) => { const f = track.at(s); return safe(f, side * (f.w + (side > 0 ? f.sr : f.sl) + 0.05)); };
