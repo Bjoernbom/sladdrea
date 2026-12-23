@@ -13,6 +13,7 @@ describe.each(TRACKS)('gångarna på $id', def => {
   it('listan visar nästa plats som ligger framför', () => {
     for (let slot = 0; slot < 3; slot++) {
       expect(nextAisle(def, L, slot, -5, total)?.aisle).toBe(all[slot]);                       // from the starting grid
+      expect(nextAisle(def, L, slot, 0, total)?.aisle).toBe(all[slot]);                        // race.ts counts from the line: what stands among the carts is not the next one
       expect(nextAisle(def, L, slot, at(slot) - 1, total)?.aisle).toBe(all[slot]);
       expect(nextAisle(def, L, slot, at(slot) + 3, total)?.aisle).toBe(all[slot + 3]);         // missed: the other one
       expect(nextAisle(def, L, slot, at(slot + 3) + 3, total)?.aisle).toBe(all[slot]);         // and then round again

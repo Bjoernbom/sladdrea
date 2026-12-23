@@ -489,6 +489,7 @@ export class Ui {
     let key = '';
     for (const x of s.list) key += x.good + (x.got ? '1' : '0') + x.aisle + (x.next ? '*' : '');
     if (ch('list', key)) this.paintList(s.list);
+    if (ch('near', s.near)) this.hudEl.classList.toggle('near', s.near);
     if (ch('wrong', s.wrongWay)) h.wrong.hidden = !s.wrongWay;
     if (ch('event', s.event?.kind)) { h.event.hidden = !s.event; if (s.event) { h.event.dataset.kind = s.event.kind; h.event.children[0].textContent = EVENT[s.event.kind]; } }
     if (s.event && ch('eventLeft', Math.round(s.event.left * 40))) (h.event.children[1] as HTMLElement).style.transform = `scaleX(${Math.round(s.event.left * 40) / 40})`;

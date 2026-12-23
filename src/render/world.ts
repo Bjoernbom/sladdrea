@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { GoodId, ThemeId, TrackDef } from '../shared/types';
 import type { Track } from '../sim/track';
 import { goodMesh } from './world/goods';
-import { Atlas, Builder, C, Geo, Placer, SIZES, col, seeded, texture, css } from './world/kit';
+import { Atlas, Builder, C, Geo, Placer, SIZES, col, seeded, picture, texture, css } from './world/kit';
 import { glowDisc, mover, post, rollingBall } from './world/props';
 import { furnitureBoxes } from './world/furniture';
 import { staff } from './world/staff';
@@ -71,7 +71,7 @@ export function buildWorld(track: Track): WorldView {
   const own = <T extends { dispose(): void }>(x: T) => { trash.push(x); return x; };
   const lamps: THREE.MeshBasicMaterial[] = [], surfaces: { geo: Geo; mat: THREE.Material }[] = [];
   const surface: Kit['surface'] = (geo, tex, shine) => {
-    const map = own(texture(tex.px ?? 512, tex.px ?? 512, tex.draw)), mat = own(shine ? new THREE.MeshBasicMaterial({ map, vertexColors: true }) : new THREE.MeshLambertMaterial({ map, vertexColors: true }));
+    const map = own(tex.image ? picture(tex.image) : texture(tex.px ?? 512, tex.px ?? 512, tex.draw)), mat = own(shine ? new THREE.MeshBasicMaterial({ map, vertexColors: true }) : new THREE.MeshLambertMaterial({ map, vertexColors: true }));
     if (tex.over) Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -tex.over, polygonOffsetUnits: -tex.over * 2, alphaTest: 0.5 });
     if (mat instanceof THREE.MeshBasicMaterial) lamps.push(mat); surfaces.push({ geo, mat });
   };

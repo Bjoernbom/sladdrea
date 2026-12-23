@@ -7,7 +7,7 @@ import { potPlant } from './props';
 import { BUMPER, CARPET, CHECK, CONCRETE, DOORMAT, FAB, HAZARD, LOWCEIL, PATH, PLANKS, STEELRAIL, TERRAZZO, WALLS, edges, squares, storeKit } from './storekit';
 import type { Kit, Tex, Theme, Zone } from './road';
 import { floor, room } from './floors';
-import { rooms } from './rooms';
+import { ROSE, rooms } from './rooms';
 import { aisleAt, aisleBeside } from '../../sim/aisles';
 
 /** Metres. The upper floor covers the back of the building; the front is one tall hall. */
@@ -66,7 +66,7 @@ function build(k: Kit) {
     zones: store.zones!,
     doors: [
       { u: 0.149, name: 'VARDAGSRUM', tag: 'HELA RUMMET', price: '9 995:-', bg: C.tomato, fg: C.cream, paper: 0x1f8f80, behind: 0xf0d9a8 },
-      { u: 0.205, name: 'SOVRUM', tag: 'SÖMN INGÅR EJ', price: '4 995:-', bg: C.violet, fg: C.cream, paper: 0xf6b9b0, behind: 0x1f8f80 },
+      { u: 0.205, name: 'SOVRUM', tag: 'SÖMN INGÅR EJ', price: '4 995:-', bg: ROSE, fg: C.plum, paper: 0xf6b9b0, behind: 0x1f8f80 },
       { u: 0.252, name: 'KÖK', tag: 'DISK INGÅR', price: '7 995:-', bg: 0x2f7f72, fg: C.cream, paper: 0xf0d9a8, behind: 0xf6b9b0 },
       { u: 0.281, name: 'BARNRUM', tag: 'BARN INGÅR EJ', price: '2 995:-', bg: C.mustard, fg: C.plum, paper: 0xb9a3e6, behind: 0xf0d9a8, bunk: true },
       { u: U.balcony, name: 'BADRUM', tag: 'BARA ANKAN', price: '49:-', bg: 0x2f7f72, fg: C.cream, paper: 0x8fc9b4, behind: 0x503a8e },
@@ -157,7 +157,7 @@ function build(k: Kit) {
   }
 
   // the same names on the floor, where a phone always shows them
-  for (const [u, t, bg, fg] of [[0.595, 'TEXTIL', C.violet, C.cream], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum]] as const) mat(u, t, bg, fg);
+  for (const [u, t, bg, fg] of [[0.595, 'TEXTIL', ROSE, C.plum], [0.628, 'LAMPOR', C.mustard, C.plum], [0.69, 'SMÅTT & GOTT', C.coral, C.plum]] as const) mat(u, t, bg, fg);
 
   // ---- both sides of the road, by department ----
   let n = 0;

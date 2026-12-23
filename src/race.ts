@@ -98,9 +98,11 @@ export class Race {
     while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return out;
   }
+  private onGrid = true;
   private showGoods() {
     const l = this.listFor(this.me.round);
-    this.world.setGoods(this.def.goods.map((_, i) => (this.me.got.has(l[i % 3]) ? null : l[i % 3])));
+    const L = this.track.length; this.onGrid = this.me.kart!.dist < 0;   // what stands among the carts on the grid waits until they have left, and cannot be fetched there
+    this.world.setGoods(this.def.goods.map((g, i) => (this.me.got.has(l[i % 3]) || (this.onGrid && g.u * L > L - 30) ? null : l[i % 3])));
   }
   ranking() { return [...this.runners].filter(r => !r.gone).sort((a, b) => (a.fin ?? 1e9) - (b.fin ?? 1e9) || b.dist - a.dist); }
   private place(r: Runner) { return this.ranking().indexOf(r) + 1; }
@@ -285,8 +287,9 @@ export class Race {
         if (!k.item) this.giveItem(r);
       });
     });
+    if (mine && this.onGrid && k.dist >= 0) this.showGoods();
     const list = this.listFor(r.round);
-    this.def.goods.forEach((g, i) => {
+    if (k.dist >= 0) this.def.goods.forEach((g, i) => {
       const s = g.u * L, good = list[i % 3], near = Math.abs(this.track.delta(k.s, s)) <= 1.5;
       if (!near) { if (r.spot === i) r.spot = -1; return; }
       if (r.spot === i || r.got.has(good)) return;
@@ -601,10 +604,10 @@ export class Race {
   }
 
   /** The shopping list with the aisle of the next place that has each thing. */
-  private slip(r: Runner): HudState['list'] {
-    const L = this.track.length, list = this.listFor(r.round).map((good, i) => ({ good, got: r.got.has(good), at: r.got.has(good) || r.fin !== null ? null : nextAisle(this.def, L, i, r.kart!.dist, this.def.laps * L, r.spot) }));
+  private slip(r: Runner): Pick<HudState, 'list' | 'near'> {
+    const L = this.track.length, list = this.listFor(r.round).map((good, i) => ({ good, got: r.got.has(good), at: r.got.has(good) || r.fin !== null ? null : nextAisle(this.def, L, i, Math.max(0, r.kart!.dist), this.def.laps * L, r.spot) }));
     const first = Math.min(...list.map(q => q.at?.left ?? Infinity));
-    return list.map(({ good, got, at }) => ({ good, got, aisle: at?.aisle ?? null, next: !!at && at.left === first }));
+    return { list: list.map(({ good, got, at }) => ({ good, got, aisle: at?.aisle ?? null, next: !!at && at.left === first })), near: r.kart!.dist > 0 && first < 60 };
   }
   hud(): HudState {
     const k = this.me.kart!, r = this.me, lv = [0, ...T.charge, T.charge[2]];
@@ -613,7 +616,7 @@ export class Race {
       place: this.place(r), count: this.runners.filter(q => !q.gone).length, lap: Math.min(this.def.laps, k.lap + 1), laps: this.def.laps,
       timeMs: Math.max(0, r.fin ?? this.time * 1000), item: k.item, itemCount: k.itemCount, rolling: k.roulette > 0,
       driftLevel: k.level, driftCharge: k.drift ? (k.level === 3 ? 1 : clamp((k.charge - lv[k.level]) / (lv[k.level + 1] - lv[k.level]), 0, 1)) : 0,
-      list: this.slip(r), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
+      ...this.slip(r), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
       charged: k.charged && r.fin === null ? r.char : null, notice: clamp(k.noticeT / 0.4, 0, 1),
       event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time) && !q.met.has(r.id) && (q.h.kind !== 'dorr' || (!q.used.has(r.id) && this.reach(q.h)))).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
       map: this.runners.filter(q => !q.gone).map(q => ({ id: q.id, u: q.s / this.track.length, x: q.vis.x, z: q.vis.z, char: q.char, me: q === r })),

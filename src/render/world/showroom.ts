@@ -5,7 +5,7 @@ import { along, inJump, lineRoad, outerWalls } from './common';
 import { potPlant } from './props';
 import type { Theme, Zone } from './road';
 import { room } from './floors';
-import { rooms } from './rooms';
+import { ROSE, rooms } from './rooms';
 import { BUMPER, CARPET, FAB, PATH, PLANKS, TERRAZZO, WALLS, edges, squares, storeKit } from './storekit';
 
 const H = 5, ROOF = 15.5, AREA = { x0: 124, x1: 256, z0: -92, z1: 148 };   // the mezzanine covers the far end of the house
@@ -33,7 +33,7 @@ export const showroom: Theme = {
       zones: ZONES,
       doors: [
         { u: 0.06, name: 'VARDAGSRUM', tag: 'HELA RUMMET', price: '9 995:-', bg: C.tomato, fg: C.cream, paper: 0x1f8f80, behind: 0xf0d9a8 },
-        { u: 0.133, name: 'SOVRUM', tag: 'SÖMN INGÅR EJ', price: '4 995:-', bg: C.violet, fg: C.cream, paper: 0xf6b9b0, behind: 0x1f8f80 },
+        { u: 0.133, name: 'SOVRUM', tag: 'SÖMN INGÅR EJ', price: '4 995:-', bg: ROSE, fg: C.plum, paper: 0xf6b9b0, behind: 0x1f8f80 },
         { u: 0.196, name: 'KÖK', tag: 'DISK INGÅR', price: '7 995:-', bg: 0x2f7f72, fg: C.cream, paper: 0xf0d9a8, behind: 0xf6b9b0 },
         { u: 0.262, name: 'LAMPOR', tag: 'DE FLESTA LYSER', price: '149:-', bg: C.mustard, fg: C.plum, paper: 0x6d5a94, behind: 0xf0d9a8 },
         { u: 0.383, name: 'BARNRUM', tag: 'BARN INGÅR EJ', price: '2 995:-', bg: C.mustard, fg: C.plum, paper: 0xb9a3e6, behind: 0x8fc9b4, bunk: true },

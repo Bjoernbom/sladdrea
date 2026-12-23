@@ -2,7 +2,7 @@ import { KIOSK, WALKER, carHome } from './store';
 
 /** A picture of the podium outside the tills and the prizes for the family chat. */
 type Top = { name: string; points: number; portrait?: string; color: string };
-const W = 1080, H = 1350, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const W = 1080, FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const load = (src: string) => new Promise<HTMLImageElement | null>(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
@@ -10,6 +10,7 @@ const load = (src: string) => new Promise<HTMLImageElement | null>(ok => { const
 const PAD = 50, roomy = (svg: string) => svg.replace(/width="(\d+)" height="(\d+)" viewBox="[^"]*"/, (_, w, h) => `width="${(+w + 2 * PAD) * 3}" height="${(+h + 2 * PAD) * 3}" viewBox="${-PAD} ${-PAD} ${+w + 2 * PAD} ${+h + 2 * PAD}"`);
 
 async function draw(top: Top[], fetched: number, prizes: { title: string; name: string; why: string }[]) {
+  const H = Math.min(1350, Math.max(1080, 960 + Math.min(8, prizes.length) * 88));
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
   const text = (s: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = 'center', max = W - 120) => {
     g.fillStyle = color; g.textAlign = align; g.font = `900 ${size}px ${FONT}`; g.fillText(s, x, y, max);

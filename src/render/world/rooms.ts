@@ -5,6 +5,8 @@ import type { Kit, Zone } from './road';
 import { FAB, type StoreKit } from './storekit';
 import { aisleAt } from '../../sim/aisles';
 
+/** Violet on the floor means the rug that slows. What is only printed there has this instead. */
+export const ROSE = 0xec9fae;
 const TEAL = 0x2f7f72, PINK = 0xe56a8c, LOW = 6.1;   // LOW = nothing over the road below this
 /** A doorway: where, name, what the tag says, its price, colour of the sign and its text, wallpaper of the room one comes into and of the one behind. */
 export interface Door { u: number; name: string; tag: string; price: string; bg: number; fg: number; paper: number; behind: number; bunk?: boolean }
@@ -64,6 +66,7 @@ export function rooms(k: Kit, kit: StoreKit, plan: Plan) {
 
   // Prints keep clear of everything one must see, of each other and of the walls between the rooms.
   const taken: [number, number][] = [[-7, 7]], hold = (s: number, before: number, after: number) => { taken.push([s - before, s + after]); };
+  for (const s of k.mats) hold(s, 3.4, 3.4);   // the numbers of the shopping list were painted first
   for (const f of def.features) { const s = f.u * L; if (f.kind === 'boost') hold(s, 4, 4); else if (f.kind === 'post') continue; else if (f.kind === 'mover') hold(s, 2.5, 2.5); else hold(s, 1.5, f.len + 1.5); }
   for (const u of def.boxes) hold(u * L, 3, 3);
   for (const z of plan.zones) hold(z.u * L, 0.5, 0.5);
@@ -103,7 +106,7 @@ export function rooms(k: Kit, kit: StoreKit, plan: Plan) {
       b.box(-1.5, LOW + 0.25, 0.36, 9.5, 2.45, 0.12, C.cream, { b: 0 }); b.sign(-1.5, LOW + 1.475, 0.44, 9.2, 2.24, name);
       b.at(6.1, LOW + 1.62, 0.62, 0, () => { b.prism(0, 0, 0, [[-1.85, -1.55], [1.85, -1.55], [1.85, 1.35], [1.1, 2.1], [-1.1, 2.1], [-1.85, 1.35]], 0.18, C.cream, { rz: -0.07 }); b.cyl(0.12, 1.75, 0.06, 0.24, 0.24, 0.08, C.plum, 10, { rx: Math.PI / 2 }); b.sign(0, -0.08, 0.12, 3.4, 2.75, tag, { rz: -0.07 }); });
     });
-    const at = spot(s + 6, 4.1, 10, true); if (at !== null) lay(at, 3.9, -7.1, 7.1, name);
+    const at = spot(s + 6, 4.1, 16, true); if (at !== null) lay(at, 3.9, -7.1, 7.1, name);
   }
   b.signs = own;
 
@@ -133,5 +136,5 @@ export function rooms(k: Kit, kit: StoreKit, plan: Plan) {
     const p = place.beside(s, side, 2.2, 1.9, 0.3, 0.5); if (!p) continue; const c = 0xc9503a;
     b.at(p.x, p.y, p.z, p.ry, () => { b.box(0, 0.1, 0.1, 2.5, 0.95, 1.8, mix(c, C.plum, 0.25), { b: 0 }); b.box(0, 0.5, -0.72, 2.5, 2, 0.5, c, { b: 0 }); b.box(0, 1.02, 0.15, 2.3, 0.4, 1.5, mix(c, C.cream, 0.18), { b: 0.12 }); if (i % 2) b.box(0.2, 1.4, -0.25, 1, 0.9, 0.35, FAB[1 + (i * 3) % 6], { b: 0.12, rx: -0.25, rz: 0.15 }); });
   } }
-  k.surface(g, { size: 1, px: 2048, over: 2, draw: c => c.drawImage(a.el, 0, 0) }, true);
+  k.surface(g, { size: 1, px: 2048, over: 2, image: a.el, draw: () => {} }, true);
 }

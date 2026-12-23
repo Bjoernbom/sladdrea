@@ -148,3 +148,5 @@
   .sladdrea .front { height: 270px; } .sladdrea .sheet.explain { max-width: 560px; } }
 @media (prefers-reduced-motion: reduce) { .sladdrea .wings i { animation-play-state: paused; } }
 @media (orientation: landscape) and (max-height: 345px) { .sladdrea .sheet.explain { gap: 5px; padding-bottom: 8px; } .sladdrea .explain .pic { height: 54px; margin: 2px 0; } .sladdrea .explain .hex { display: none; } .sladdrea .explain .spare span { height: 22px; } .sladdrea .explain .tag-btn { min-height: 48px; } .sladdrea .explain li b { font-size: 13px; } .sladdrea .explain li > span:not(.pic) { font-size: 12px; } .sladdrea .explain .nr { font-size: 20px; } }
+
+.sladdrea .players .me .name-btn:focus-visible { outline-color: var(--ink); outline-offset: 0; }

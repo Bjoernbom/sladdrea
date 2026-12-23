@@ -6,7 +6,8 @@ import { C, Geo, col, css, mix, rr, texture, type Atlas, type Builder, type Ctx2
 
 export interface Tex { size: number; draw: (c: Ctx2D, w: number, h: number) => void; px?: number; /** Width in pixels when it is not square. */ pw?: number;
   /** A road surface that is a column of a shared picture: from u part[0] in the middle of the road to part[1] at its edge, mirrored on the other side. */ sheet?: Tex; part?: [number, number];
-  /** For `surface`: printed on top of the road, this many steps up, and where the picture is transparent the floor shows. */ over?: number }
+  /** For `surface`: printed on top of the road, this many steps up, and where the picture is transparent the floor shows. */ over?: number;
+  /** For `surface`: a finished picture to use as it is. */ image?: HTMLCanvasElement }
 export interface Theme {
   sky: number; near: number; far: number;
   hemi: [number, number, number]; sun: [number, number, number, number, number]; // colour, intensity, direction

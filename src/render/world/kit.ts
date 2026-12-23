@@ -81,7 +81,10 @@ export function canvas(w: number, h: number, draw: (c: Ctx2D, w: number, h: numb
   return el;
 }
 export function texture(w: number, h: number, draw: (c: Ctx2D, w: number, h: number) => void, repeat = true) {
-  const t = new THREE.CanvasTexture(canvas(w, h, draw));
+  return picture(canvas(w, h, draw), repeat);
+}
+export function picture(c: HTMLCanvasElement, repeat = true) {
+  const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;

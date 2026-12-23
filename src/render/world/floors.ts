@@ -4,7 +4,7 @@ import { C, type Ctx2D } from './kit';
 import { BUMPER, CARPET } from './storekit';
 import type { Tex, Zone } from './road';
 
-const HALF = 7.5, W = 512, H = 1024, GUTTER = 14;   // metres from the middle to the edge; pixels of a column
+const HALF = 7.5, W = 320, H = 640, GUTTER = 9;   // metres from the middle to the edge; pixels of a column
 interface Floor { size: number; paint: (c: Ctx2D, size: number) => void }   // painted in metres, x = 0 in the middle of the road; repeats every `size` metres along it
 const pick = (a: string[], i: number, j: number) => a[(((i * 7 + j * 5 + i * j * 3) % a.length) + a.length) % a.length];
 const back = (c: Ctx2D, color: string, size: number) => { c.fillStyle = color; c.fillRect(-1, 0, HALF + 2, size); };

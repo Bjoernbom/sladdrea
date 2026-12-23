@@ -551,3 +551,19 @@
 }
 /* a phone on its side is low: the slip must not reach the steering thumb */
 @media (orientation: landscape) and (max-height: 380px) { .sladdrea .slip { --rowh: 32px; } .sladdrea .note { padding-top: 7px; } .sladdrea .note::before, .sladdrea .note::after { display: none; } }
+
+/* The number over the goods is just ahead: everything that would lie on top of it gives way */
+.sladdrea .hud .feed { transition: top .2s, opacity .15s; }
+.sladdrea .hud.near .feed { opacity: 0; }
+@media (orientation: portrait) {
+  .sladdrea .hud.near .banner-slot, .sladdrea .hud.near .banner-slot:has(.info) { top: 43%; }
+  .sladdrea .trick-btn .item-hint { max-width: 176px; } .sladdrea .trick-btn .item-hint b { white-space: nowrap; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .sladdrea .hud.near .note.open { width: 82px; } .sladdrea .hud.near .note.open :is(em, i), .sladdrea .hud.near .note.open::before, .sladdrea .hud.near .note.open::after { display: none; }
+  .sladdrea .hud.near .note.open .later { font-size: 0; } .sladdrea .hud.near .note.open .later::after { content: '–'; font-size: 21px; padding-left: 9px; }
+  .sladdrea .ticket .big-code { font-size: clamp(36px, 11vw, 54px); letter-spacing: .02em; }
+}
+@media (orientation: landscape) { .sladdrea .hud.near .banner-slot:has(.info) { top: 38%; } }
+/* the loudspeaker keeps off the drift gauge */
+@media (orientation: landscape) and (max-height: 500px) { .sladdrea .pa { left: calc(var(--l) + 150px); right: calc(var(--r) + 246px); padding: 0; } .sladdrea .pa p { max-width: 100%; } }
