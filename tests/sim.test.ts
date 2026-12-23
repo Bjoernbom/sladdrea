@@ -7,10 +7,10 @@ import { TRACKS } from '../src/tracks';
 
 const DT = 1 / 60, none = { steer: 0, drift: false, brake: false };
 const run = (k: Kart, inp: any, sec: number) => { for (let i = 0; i < sec * 60; i++) k.step(inp, DT, i * DT); };
-const fresh = (i = 0) => { const k = new Kart('a', 'ella', new Track(TRACKS[i])); k.place(2, 0); return k; };
+const fresh = (i = 0) => { const k = new Kart('a', 'sandra', new Track(TRACKS[i])); k.place(2, 0); return k; };
 
 /** Drift freely on a huge open floor. */
-const open = () => { const k = new Kart('a', 'ella', new Track({ ...TRACKS[0], features: [], halfW: 400, shoulder: 0, points: [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: Math.sin(i * Math.PI / 4) * 2000, z: Math.cos(i * Math.PI / 4) * 2000 })) })); k.place(0, 0); run(k, none, 4); k.events = []; return k; };
+const open = () => { const k = new Kart('a', 'sandra', new Track({ ...TRACKS[0], features: [], halfW: 400, shoulder: 0, points: [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: Math.sin(i * Math.PI / 4) * 2000, z: Math.cos(i * Math.PI / 4) * 2000 })) })); k.place(0, 0); run(k, none, 4); k.events = []; return k; };
 
 describe('sladd', () => {
   it('hopp + styrning låser riktningen, laddar tre nivåer och ger boost när man släpper', () => {
@@ -65,7 +65,7 @@ describe('sladd för människor', () => {
     let tried = 0;
     for (const def of TRACKS) { const tr = new Track(def); for (let s = 0; s < tr.length; s += 10) {
       const side = Math.sign(tr.at(s).k); if ([0, 6, 12, 18, 24].some(q => tr.at(s + q).k * side < 0.022)) continue;
-      const k = new Kart('a', 'ella', tr); k.assist = 1; k.place(s, 0); k.speed = 22; const go = (st: number, sec: number) => run(k, { steer: st * side, drift: true, brake: false }, sec);
+      const k = new Kart('a', 'sandra', tr); k.assist = 1; k.place(s, 0); k.speed = 22; const go = (st: number, sec: number) => run(k, { steer: st * side, drift: true, brake: false }, sec);
       for (let i = 0; i < 30 && !k.drift; i++) go(0.7, 1 / 60); if (k.drift !== side) continue;
       go(0.7, 0.1); go(-0.7, 0.15); expect(k.drift, `${def.id} ${s}`).toBe(side); tried++;
     } }
@@ -88,7 +88,7 @@ describe('träffar', () => {
 describe.each(TRACKS)('$id', def => {
   it('datorförare tar sig i mål på rimlig tid utan att fastna', () => {
     const tr = new Track(def), r = rng(7);
-    const ks = [0.95, 0.7, 0.5].map((sk, i) => { const k = new Kart('b' + i, 'ella', tr); k.place(-6 - i * 4, i * 3 - 3); return { k, b: new Bot(k, sk, r), drift: 0, boost: 0, bump: 0, resc: 0, t: 0 }; });
+    const ks = [0.95, 0.7, 0.5].map((sk, i) => { const k = new Kart('b' + i, 'sandra', tr); k.place(-6 - i * 4, i * 3 - 3); return { k, b: new Bot(k, sk, r), drift: 0, boost: 0, bump: 0, resc: 0, t: 0 }; });
     let t = 0;
     for (; t < 240 && ks.some(q => !q.t); t += DT) for (const q of ks) {
       if (q.t) continue;

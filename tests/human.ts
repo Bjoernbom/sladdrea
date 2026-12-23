@@ -1,3 +1,4 @@
+import type { CharId } from '../src/shared/types';
 import { Kart, T, clamp } from '../src/sim/kart';
 import { Track, angDiff } from '../src/sim/track';
 import { rng } from '../src/sim/items';
@@ -11,8 +12,8 @@ export const PEOPLE: Person[] = [
   { name: 'utan sladd', delay: 0.26, gain: 2.2, slew: 7, noise: 0.13, look: 0.65, bang: false, jitter: 0, drifts: false },
 ];
 const DT = 1 / 60;
-export function drive(tr: Track, p: Person, seed: number, laps = 2) {
-  const k = new Kart('h', 'ella', tr), r = rng(seed); k.place(-5, 0); (k as any).assist = 1;
+export function drive(tr: Track, p: Person, seed: number, laps = 2, char: CharId = 'sandra') {
+  const k = new Kart('h', char, tr), r = rng(seed); k.place(-5, 0); (k as any).assist = 1;
   const seen: { s: number; d: number; x: number; z: number; h: number }[] = [];
   let thumb = 0, wob = 0, hold = false, wait = 0, t = 0, bumps = 0, posts = 0, off = 0, started = 0, good = 0, lvl = 0, clean = true, was = 0, dir = 0, turns = 0, sumD = 0, n = 0, top = 0, inDrift = 0, rescues = 0, lastDist = 0;
   for (; t < 200 && k.dist < tr.length * laps; t += DT) {
@@ -51,7 +52,7 @@ export function drive(tr: Track, p: Person, seed: number, laps = 2) {
   }
   return { t: t / laps, bumps: bumps / laps, posts: posts / laps, off: 100 * off / t, started: started / laps, good: started ? 100 * good / started : 0, turns: turns / t, mid: sumD / n, inDrift: 100 * inDrift / t, done: lastDist >= tr.length * laps };
 }
-export function average(tr: Track, p: Person, seeds = 6) {
-  const a = Array.from({ length: seeds }, (_, i) => drive(tr, p, 11 + i * 37)), m = (f: (x: typeof a[0]) => number) => a.reduce((s, x) => s + f(x), 0) / seeds;
+export function average(tr: Track, p: Person, seeds = 6, char: CharId = 'sandra') {
+  const a = Array.from({ length: seeds }, (_, i) => drive(tr, p, 11 + i * 37, 2, char)), m = (f: (x: typeof a[0]) => number) => a.reduce((s, x) => s + f(x), 0) / seeds;
   return { t: m(x => x.t), bumps: m(x => x.bumps), posts: m(x => x.posts), off: m(x => x.off), started: m(x => x.started), good: m(x => x.good), turns: m(x => x.turns), mid: m(x => x.mid), inDrift: m(x => x.inDrift), done: a.every(x => x.done) };
 }

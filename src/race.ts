@@ -1,3 +1,4 @@
+import { traits } from './sim/stats';
 import * as THREE from 'three';
 import type { CharId, Controls, EntityVisual, GoodId, HudState, ItemId, KartVisual, ResultRow, TrackDef } from './shared/types';
 import { Kart, T, clamp } from './sim/kart';
@@ -235,7 +236,7 @@ export class Race {
       k.step(c, DT, t);
       if (k.roulette > 0) { k.roulette -= DT; if (k.roulette <= 0 && r === this.me) audio.sfx('gotitem'); }
       if (auto && k.item && k.roulette <= 0 && (r.brain!.itemT -= DT) < 0 && r.fin === null) { this.useItem(r); r.brain!.itemT = 1.5 + this.rnd() * 3; }
-      for (const o of this.runners) if (o !== r && !o.gone) k.collide(o.kart ?? o.vis);
+      for (const o of this.runners) if (o !== r && !o.gone) k.collide(o.kart ?? o.vis, traits(o.char).mass);
       k.draft(this.runners.filter(o => o !== r && !o.gone).map(o => o.kart ?? o.vis), DT);
       if (r.fin === null) this.interact(r);
       r.dist = k.dist; r.s = k.s; r.d = k.d;

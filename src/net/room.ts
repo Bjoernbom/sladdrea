@@ -3,6 +3,8 @@ import { NetError, type NetRoom } from '../shared/types';
 import { ALPHABET, openWs } from './ws';
 
 const HEALTH_TIMEOUT = 2500;
+/** Room server on another address, for a page that only serves files (GitHub Pages). See cloud/. */
+const RELAY = String(import.meta.env?.VITE_RELAY ?? '').trim();
 const here = (file: string) => new URL(file, document.baseURI);
 
 /** Upper-cases and keeps the first four valid letters. Shorter input gives a shorter string. */
@@ -26,14 +28,29 @@ async function pick(): Promise<'ws' | 'p2p'> {
   }
 }
 
-async function open(code?: string): Promise<NetRoom> {
-  if (await pick() === 'ws') {
-    const url = here('ws');
-    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-    return openWs(url.href, code);
-  }
+async function p2pRoom(code?: string): Promise<NetRoom> {
   const p2p = await import('./p2p').catch(() => { throw new NetError('network'); });
   return code === undefined ? p2p.hostP2p() : p2p.joinP2p(code);
+}
+
+const relayUrl = (base: string | URL, code?: string) => {
+  const url = new URL('ws', base);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  if (code === undefined) url.searchParams.set('ny', '1'); else url.searchParams.set('rum', code);
+  return url.href;
+};
+
+async function open(code?: string): Promise<NetRoom> {
+  const forced = new URLSearchParams(location.search).get('net');
+  if (RELAY && !forced) {
+    try { return await openWs(relayUrl(RELAY.endsWith('/') ? RELAY : RELAY + '/', code), code); }
+    catch (e) {
+      // Server out of reach or out of quota: the host opened a direct room instead, so look there too.
+      if (e instanceof NetError && e.code === 'full') throw e;
+      try { return await p2pRoom(code); } catch { throw e; }
+    }
+  }
+  return await pick() === 'ws' ? openWs(relayUrl(here('./'), code), code) : p2pRoom(code);
 }
 
 export function createRoom(): Promise<NetRoom> {

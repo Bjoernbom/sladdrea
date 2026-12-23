@@ -33,6 +33,7 @@ npm run dev
 ## Lägga ut spelet
 
 - **Egen server:** `npm run build && npm start`, eller `Dockerfile`. Spelet använder då den inbyggda rumsservern (WebSocket).
+- **Gratis rumsserver för den publicerade sidan:** `cd cloud && npm install && npm run login && npm run deploy` (Cloudflares gratisnivå). Lägg adressen i repovariabeln `RELAY_URL`. Utan den kopplas telefonerna direkt till varandra, vilket inte fungerar mellan alla nät. `node tools/relay.mjs <adress>` testar servern.
 - **Statisk sida, till exempel GitHub Pages:** spelarna kopplas direkt till varandra (WebRTC). PeerJS öppna mäklare används för att hitta rummet. Sätt repo-variabeln `PAGES` till `true` och välj GitHub Actions som källa under Pages.
 
 Värdens telefon håller i rummet. Stänger värden spelet avslutas rummet för alla.

@@ -1,5 +1,6 @@
 import type { CharId, GoodId, ItemId, KartVisual } from '../shared/types';
 import { Track, angDiff, wrap } from './track';
+import { traits } from './stats';
 
 /** All driving feel lives here. Metres, seconds, radians. */
 export const T = {
@@ -39,7 +40,9 @@ export class Kart implements KartVisual {
   assist = 0;                             // 1 for people
   private driftT = 0;
 
-  constructor(public id: string, public char: CharId, public track: Track) {}
+  readonly own: ReturnType<typeof traits>; // what this driver is good and bad at
+
+  constructor(public id: string, public char: CharId, public track: Track) { this.own = traits(char); }
 
   place(s: number, d: number) {
     const p = this.track.pos(s, d);
@@ -86,11 +89,11 @@ export class Kart implements KartVisual {
     this.slowed = slow && !this.air && !this.boost && !this.rush;
 
     // --- speed ---
-    const target = T.vmax * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? T.slowMul : 1) * (this.drift ? T.driftSpeed : 1);
+    const target = T.vmax * this.own.speed * this.topSpeed * (this.boost > 0 ? T.boostMul : 1) * (this.rush ? T.rushMul : 1) * (this.slowed ? 1 - (1 - T.slowMul) * this.own.loss : 1) * (this.drift ? T.driftSpeed : 1);
     if (this.spin > 0) this.speed *= Math.exp(-1.6 * dt);
     else if (inp.brake) this.speed = Math.max(T.reverse, this.speed - T.brake * dt);
     else {
-      const k = this.speed > target ? (this.slowed ? 3.2 : 1.6) : this.boost > 0 || this.rush ? 5 : T.accel;
+      const k = this.speed > target ? (this.slowed ? 3.2 : 1.6) : this.boost > 0 || this.rush ? 5 : T.accel * this.own.accel;
       this.speed += (target - this.speed) * (1 - Math.exp(-k * dt));
     }
 
@@ -127,7 +130,7 @@ export class Kart implements KartVisual {
         yaw = this.drift * (free + (clamp(mid + st * (st > 0 ? T.driftIn : T.driftOut), -0.25, 2.1) - free) * along) + edge;
       } else yaw = this.drift * (T.driftMin + T.driftSpan * into);
       // People charge in bends only: otherwise drifting down a straight would be free speed.
-      if (!this.air) this.charge += dt * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, 0, 1) : 1);
+      if (!this.air) this.charge += dt * this.own.charge * (0.55 + 0.75 * into) * (this.assist ? clamp(bend * this.drift / 0.35, 0, 1) : 1);
       const lv = this.charge >= T.charge[2] ? 3 : this.charge >= T.charge[1] ? 2 : this.charge >= T.charge[0] ? 1 : 0;
       if (lv > this.level) { this.level = lv; this.events.push(`charge${lv}` as KartEvent); }
     } else yaw = this.steer * T.turn * clamp(Math.abs(this.speed) / 9, 0, 1) * Math.sign(this.speed || 1) * (this.air && !this.hopping ? 0.45 : 1);
@@ -196,7 +199,7 @@ export class Kart implements KartVisual {
       if (into > 0.3 && this.speed > 9 && !this.bumpCd) {
         this.bumpCd = 0.4;
         this.events.push('bump'); this.kx = -c.rx * side * 7 * into; this.kz = -c.rz * side * 7 * into;
-        this.speed *= 1 - 0.4 * into; if (into > 0.7) this.endDrift(false);
+        this.speed *= 1 - 0.4 * into * this.own.loss; if (into > 0.7) this.endDrift(false);
       } else this.speed *= 0.992;
       const goal = Math.abs(rel) < Math.PI / 2 ? c.h : c.h + Math.PI;   // slide along the wall instead of sticking to it
       this.h += clamp(angDiff(goal, this.h), -1, 1) * 0.16;
@@ -215,7 +218,7 @@ export class Kart implements KartVisual {
       if (f.kind === 'mover' && !this.rush) { this.hit(); this.knock(dx / q * 6, dz / q * 6); }
       else if (this.speed > 6) {
         const head = -(Math.sin(this.h) * dx + Math.cos(this.h) * dz) / q;   // 1 = dead centre
-        if (head > 0.2) { this.speed *= 1 - 0.55 * head; this.events.push('bump'); }
+        if (head > 0.2) { this.speed *= 1 - Math.min(0.75, 0.55 * this.own.loss) * head; this.events.push('bump'); }
         this.knock(dx / q * 6, dz / q * 6);
       }
     }
@@ -223,12 +226,13 @@ export class Kart implements KartVisual {
   knock(x: number, z: number) { this.kx += x; this.kz += z; const m = Math.hypot(this.kx, this.kz); if (m > 12) { this.kx *= 12 / m; this.kz *= 12 / m; } }
 
   /** Push away from another kart. Each client moves only the karts it owns. */
-  collide(o: { x: number; y: number; z: number; rush: boolean; speed: number }) {
+  collide(o: { x: number; y: number; z: number; rush: boolean; speed: number }, mass = 1) {
     const dx = this.x - o.x, dz = this.z - o.z, q = Math.hypot(dx, dz), min = T.radius * 1.85;
     if (q >= min || q < 0.001 || Math.abs(this.y - o.y) > 1.6) return;
-    this.x += dx / q * (min - q) * 0.5; this.z += dz / q * (min - q) * 0.5;
+    const give = mass / (mass + this.own.mass);           // equal carts give way half each
+    this.x += dx / q * (min - q) * give; this.z += dz / q * (min - q) * give;
     if (o.rush && !this.rush) this.hit(); else if (Math.hypot(this.kx, this.kz) < 2) this.events.push('bump');
-    this.knock(dx / q * 3.5, dz / q * 3.5);
+    this.knock(dx / q * 7 * give, dz / q * 7 * give);
   }
 
   /** Slipstream: stay close behind somebody for a while and get pulled past. */

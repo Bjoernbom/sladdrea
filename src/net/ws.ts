@@ -6,6 +6,7 @@ export const MAX_PLAYERS = 8;
 export const MAX_BYTES = 16000;       // one serialized game message; leaves room for the envelope under 16 KB
 export const JOIN_TIMEOUT = 12000;
 const FAST_BACKLOG = 32 * 1024;
+const ALIVE_MS = 15000;
 const SILENT_MS = 10000;              // the server speaks every 3 s
 
 export const isObj = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null;
@@ -69,6 +70,7 @@ const noop = () => {};
 class WsRoom extends RoomBase {
   private seen = Date.now();
   private tick = Date.now();
+  private said = Date.now();
   private timer: ReturnType<typeof setInterval>;
 
   constructor(private ws: WebSocket, readonly isHost: boolean, code: string, id: NetId, host: NetId) {
@@ -82,6 +84,7 @@ class WsRoom extends RoomBase {
       if (now - this.tick > 4000) this.seen = now; // we were asleep, not the server
       this.tick = now;
       if (now - this.seen > SILENT_MS) this.end('network');
+      else if (now - this.said > ALIVE_MS && ws.readyState === 1) { this.said = now; ws.send('{"t":"hb"}'); } // a quiet lobby is not a dead one
     }, 1000);
   }
 

@@ -2,6 +2,7 @@ import './style.css';
 import qrcode from 'qrcode-generator';
 import type { CharId, GoodId, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
 import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME } from '../render/icons';
+import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
 import { ARC, CART, ICON, LOGO } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
@@ -143,7 +144,7 @@ export class Ui {
     name.addEventListener('change', () => { this.profile.name = cleanName(name.value).trim(); name.value = this.profile.name; this.saveProfile(); });
     name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
 
-    const big = el('div', 'card-face'), who = el('b', 'who'), blurb = el('span', 'blurb');
+    const big = el('div', 'card-face'), who = el('b', 'who'), blurb = el('span', 'blurb'), stats = el('div', 'traits');
     const picks = CHARS.map(c => {
       const b = button('pick', () => { if (this.profile.name === CHAR_SHORT[this.profile.char]) this.profile.name = name.value = ''; this.profile.char = c; paint(); this.saveProfile(); }, this.portrait(c));
       b.setAttribute('role', 'radio'); b.setAttribute('aria-label', CHAR_NAME[c]);
@@ -153,6 +154,10 @@ export class Ui {
       const c = this.profile.char;
       big.replaceChildren(this.portrait(c, 'xl'));
       who.textContent = CHAR_NAME[c]; blurb.textContent = CHAR_BLURB[c];
+      stats.replaceChildren(...(Object.keys(STAT_NAME) as (keyof Stats)[]).map(k => {
+        const e = el('span', '', el('b', '', STAT_NAME[k]), el('span', 'dots', ...[1, 2, 3, 4, 5].map(i => el('i', i <= STATS[c][k] ? 'on' : ''))));
+        e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${STAT_NAME[k]} ${STATS[c][k]} av 5`); return e;
+      }));
       picks.forEach((b, i) => b.setAttribute('aria-checked', String(CHARS[i] === c)));
     };
     paint();
@@ -161,7 +166,7 @@ export class Ui {
     const card = el('section', 'club',
       el('header', '', el('b', '', 'KUNDKORT'), el('span', '', 'Stora Lagom')),
       el('div', 'club-row', big, el('div', 'club-text', name, who, blurb)),
-      grid);
+      stats, grid);
 
     const error = el('p', 'error', o.error ?? ''); error.setAttribute('role', 'alert'); error.hidden = !o.error;
     let acts: HTMLElement;

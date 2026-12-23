@@ -407,3 +407,9 @@
 @media (max-height: 720px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .sladdrea .online { gap: 11px; } .sladdrea .online .craft-btn { min-height: 48px; } }
 .sladdrea .tag-btn span { white-space: nowrap; }
 @media (orientation: landscape) and (max-height: 500px) { .sladdrea .lobby-page .track .map { height: 42px; padding: 4px; } .sladdrea .lobby-page .track.random .map svg { height: 34px; } .sladdrea .lobby-page .track-text { padding: 3px 4px 5px; } }
+/* What each driver is good at */
+.sladdrea .traits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 4px 14px 8px; }
+.sladdrea .traits > span { min-width: 0; } .sladdrea .traits b { display: block; font-size: 13px; line-height: 1.15; }
+.sladdrea .dots { display: flex; gap: 3px; margin-top: 3px; } .sladdrea .dots i { flex: 1; height: 8px; border-radius: 2px; background: #3B1B4A26; } .sladdrea .dots i.on { background: var(--tomato); }
+@media (max-height: 720px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .sladdrea .traits { padding: 2px 14px 4px; } .sladdrea .dots i { height: 6px; } .sladdrea .blurb { min-height: 0; } }
+@media (max-height: 720px) and (orientation: portrait) { .sladdrea .logo-box { width: 30vh; } .sladdrea .club-row { padding-bottom: 0; } }

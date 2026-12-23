@@ -1,0 +1,7 @@
+{
+  "name": "sladdrea-rum",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "login": "wrangler login", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

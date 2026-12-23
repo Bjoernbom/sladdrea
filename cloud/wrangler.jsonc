@@ -1,0 +1,11 @@
+{
+  // The room server for the published game. Free plan: npm install && npm run login && npm run deploy
+  "name": "sladdrea",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }], // SQLite classes are the ones in the free plan
+  "vars": { "ORIGINS": "https://bjoernbom.github.io" }             // pages that may use it, comma separated. localhost always may
+}
