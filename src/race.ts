@@ -32,7 +32,7 @@ const THINGS: EntityVisual['type'][] = ['meatball', 'pillow', 'vacuum', 'rug', '
 /** How many metres away the tricks reach, and how long they last. */
 const REACH = { garn: 60, semester: 35, motion: 28 }, LAST = { tangle: 2.2, wobble: 3, notice: 3.5, receipt: 14, ghost: 5 };
 /** Shouted when it begins. */
-const CALL: Record<HappeningKind, string> = { rea: 'BLIXTREA!', boll: 'JÄTTEKÖTTBULLE!', dorr: 'PERSONALDÖRREN ÄR ÖPPEN!', paket: 'ETT PAKET TILL ALLA!', bona: 'NYBONAT GOLV!' };
+const CALL: Record<HappeningKind, string> = { rea: 'BLIXTREA!', boll: 'AKTA KÖTTBULLEN!', dorr: 'GENVÄG! KÖR GENOM DÖRREN!', paket: 'DU FICK ETT PAKET!', bona: 'HALT GOLV!' };
 const COLS = [-0.6, -0.2, 0.2, 0.6];
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 
@@ -43,7 +43,7 @@ interface Runner {
   snaps: Snap[]; vis: KartVisual; view: KartView;
   px: number; py: number; pz: number; ph: number;    // previous step, for render interpolation
   dist: number; s: number; d: number; fin: number | null; gone: boolean;
-  round: number; got: Set<GoodId>; last: string | null; tricks: number; trickT: number; receipt: number; tally: Tally; was: { spin: boolean; level: number; boost: number; low: number }; spot: number; // spot = where the last list was completed
+  round: number; got: Set<GoodId>; last: string | null; tricks: number; trickT: number; receipt: number; tally: Tally; was: { spin: boolean; level: number; boost: number; low: number }; spot: number; leapt?: number; // spot = where the last list was completed
 }
 
 export class Race {
@@ -119,6 +119,7 @@ export class Race {
           air: !!(f & 1), shield: !!(f & 2), rush: !!(f & 4), trick: !!(f & 8), slowed: !!(f & 16), trip: !!(f & 32), charged: !!(f & 64), spell: SPELLS[a[16]] ?? null, spin: a[10], boost: a[11], dist: a[12], slope: num(a[15]) ? a[15] : 0,
           goods: String(a[13] ?? '').slice(0, 3).split('').map(c => GOODS[+c]).filter(Boolean), item: ITEMS[a[14]] ?? null });
         if (r.snaps.length > 12) r.snaps.shift();
+        if (performance.now() - this.drawn > 500) { const L = this.track.length; r.dist = a[12]; r.s = ((r.dist % L) + L) % L; }   // hidden page: nobody else moves them along
       }
     } else if (m.t === 'spawn' && m.sp && ['x', 'z', 'h', 's', 'd'].every(k => num(m.sp[k])) && ['x', 'z'].every(k => Math.abs(m.sp[k]) < 5000) && Math.abs(m.sp.d) < 40 && THINGS.includes(m.sp.type)) {
       if (allowed(m.sp.owner) && this.ents.size < 90) this.addEntity({ ...m.sp, id: String(m.sp.id).slice(0, 40), s: ((m.sp.s % this.track.length) + this.track.length) % this.track.length });
@@ -333,8 +334,10 @@ export class Race {
   // ---------------------------------------------------------------- what the store is up to
   /** Host only: is it time for something? */
   private happen() {
-    const on = this.ranking().filter(r => r.fin === null), first = on[0]; if (this.planned >= WHEN.length || !first || this.time < 8) return;
-    if (first.dist < WHEN[this.planned] * this.def.laps * this.track.length || this.ranking().some(r => r.fin !== null)) return;
+    const on = this.ranking().filter(r => r.fin === null), first = on[0]; if (performance.now() < this.holdUntil) return;   // running to catch up: the others would hear of it too late
+    if (this.planned >= WHEN.length || !first || this.time < 8) return;
+    const far = first.dist / (this.def.laps * this.track.length); if (far > WHEN[this.planned] + 0.12) { this.planned++; return; }   // missed it: leave the last stretch alone
+    if (far < WHEN[this.planned] || this.ranking().some(r => r.fin !== null)) return;
     if (this.happens.some(q => this.time < q.h.at + LASTS[q.h.kind] + 3)) return;
     this.force(this.plan[this.planned++]);
   }
@@ -342,25 +345,42 @@ export class Race {
   force(kind: HappeningKind) {
     const on = this.ranking().filter(r => r.fin === null), at = Math.round((this.time + WARN) * 100) / 100; if (!on.length) return;
     let s = on[0].dist + 24 * WARN + BALL.ahead, d = this.rnd() * 2 - 1;
-    if (kind === 'dorr') { const p = doorPlace(this.track, on[Math.floor(on.length * 0.6)].dist + 24 * WARN + 35, this.rnd() < 0.5 ? -0.8 : 0.8); if (p) ({ s, d } = p); else kind = 'rea'; }
+    if (kind === 'dorr') {
+      // In front of those who are behind, but not of the leader, and nobody may be carried across the finishing line.
+      const L = this.track.length, side = this.rnd() < 0.5 ? -1 : 1, goal = this.def.laps * L, fits = (from: number) => {
+        const p = doorPlace(this.track, from, side); if (!p) return null; const at = from + ((((p.s - from) % L) + L) % L);
+        return (on.length < 2 || at < on[0].dist + 24 * WARN) && on.every(r => { const n = Math.ceil((r.dist - at) / L), next = at + n * L; return next > goal || next + DOOR.jump < goal; }) ? p : null;
+      };
+      let p: ReturnType<typeof fits> = null; for (let i = Math.floor(on.length * 0.6); i < on.length && !p; i++) p = fits(on[i].dist + 24 * WARN + 35);
+      if (p) ({ s, d } = p); else kind = 'rea';
+    }
     const h: Happening = { kind, at, s: Math.round((((s % this.track.length) + this.track.length) % this.track.length) * 100) / 100, d: Math.round(d * 100) / 100 };
     this.hooks.send({ t: 'event', ...h }); this.announce(h);
   }
   private announce(h: Happening) {
-    if (this.time > h.at + LASTS[h.kind]) return;   // we were away
+    if (Math.max(this.time, this.until) > h.at + LASTS[h.kind]) return;   // we were away
     const view = createHappeningView(h, this.track); this.scene.add(view.root);
     this.happens.push({ h, view, begun: false, near: new Map(), used: new Set() });
     if (this.me.fin === null) { audio.sfx('warn'); this.hooks.pa(h.kind); }
   }
+  private warmed: HappeningView[] = [];
+  /** Puts the looks of what may happen in the scene while the pictures are prepared, so that nothing stutters later. */
+  warm(prepare: () => void) {
+    this.warmed = [...new Set<HappeningKind>([...this.plan, 'rea'])].map(kind => createHappeningView({ kind, at: 1e4, s: 40, d: 0 }, this.track));
+    for (const v of this.warmed) this.scene.add(v.root); prepare(); for (const v of this.warmed) this.scene.remove(v.root);
+  }
   private happening(kind: HappeningKind) { return this.happens.find(q => q.h.kind === kind && live(q.h, this.time)); }
+  /** Can we get to the door before it closes? */
+  private reach(h: Happening) { const g = this.track.delta(this.me.kart!.s, h.s); return g > 0 && g < 24 * (h.at + LASTS.dorr - Math.max(this.time, h.at)); }
   /** Before the carts move: what is in force right now. */
   private stepHappenings() {
     if (this.host && !this.over) this.happen();
     for (const q of [...this.happens]) {
       if (this.time > q.h.at + LASTS[q.h.kind] + 1) { this.scene.remove(q.view.root); q.view.dispose(); this.happens.splice(this.happens.indexOf(q), 1); continue; }
       if (q.begun || this.time < q.h.at) continue;
-      q.begun = true; const fresh = this.time < q.h.at + 1;
-      if (this.me.fin === null) { this.hooks.banner(CALL[q.h.kind], q.h.kind === 'boll' ? 'bad' : 'good'); if (fresh) audio.sfx(q.h.kind === 'boll' ? 'warn' : 'list'); }
+      q.begun = true; const now = Math.max(this.time, this.until), fresh = now < q.h.at + 1, miss = q.h.kind === 'dorr' && !this.reach(q.h);
+      if (this.me.fin === null && now < q.h.at + LASTS[q.h.kind]) {
+        this.hooks.banner(miss ? 'GENVÄG FÖR DEM BAKOM!' : q.h.kind === 'paket' && this.me.kart!.item ? 'FULL VAGN: EXTRA FART!' : CALL[q.h.kind], miss ? 'info' : q.h.kind === 'boll' ? 'bad' : 'good'); if (fresh) audio.sfx(q.h.kind === 'boll' ? 'warn' : 'list'); }
       if (q.h.kind !== 'paket' || this.time > q.h.at + LASTS.paket) continue;
       for (const r of this.runners) if (r.kart && r.fin === null) { if (r.kart.item) r.kart.addBoost(1); else this.giveItem(r); this.fx.burst('gift', r.vis.x, r.vis.y + 1.6, r.vis.z); }
     }
@@ -385,7 +405,7 @@ export class Race {
       dorr.used.add(r.id); this.fx.burst('super', k.x, k.y + 1.2, k.z, 0x9b6bff); k.warp(dorr.h.s + DOOR.jump, k.d);
       r.px = k.x; r.py = k.y; r.pz = k.z; r.ph = k.h; this.fx.burst('super', k.x, k.y + 1.2, k.z, 0x9b6bff);
       if (mine) { this.cam.y = k.y; this.cam.h = k.h; this.cam.kick = 1; audio.sfx('super'); this.hooks.banner('GENOM LAGRET!', 'good'); }
-      else if (Math.hypot(k.x - this.me.vis.x, k.z - this.me.vis.z) < 60) this.hooks.feed(`${r.name} tog personaldörren`);
+      else if (Math.hypot(k.x - this.me.vis.x, k.z - this.me.vis.z) < 60) this.hooks.feed(`${r.name} tog genvägen`);
     }
   }
 
@@ -396,14 +416,13 @@ export class Race {
     this.stepHappenings();
     for (const { e } of this.ents.values()) e.step(DT, id => this.find(id));
     for (const [id, q] of this.ents) if (q.e.dead) this.removeEntity(id, false);
-    const boll = this.happening('boll'), goal = this.happening('dorr')?.h, danger: { x: number; z: number; s: number; d: number; r?: number }[] = [...this.ents.values()].filter(q => !q.e.moving && q.e.type !== 'ramp' && !(q.e.type === 'gift' && q.e.age > GIFT.soft)).map(q => q.e);
-    if (boll) danger.push({ ...ballAt(boll.h, t, this.track), r: BALL.r });
+    const boll = this.happening('boll'), goal = this.happening('dorr')?.h, ball = boll && { s: ballAt(boll.h, t, this.track).s, r: BALL.r, speed: BALL.speed, dAt: (sec: number) => ballAt(boll.h, t + sec, this.track).d }, danger = [...this.ents.values()].filter(q => !q.e.moving && q.e.type !== 'ramp' && !(q.e.type === 'gift' && q.e.age > GIFT.soft)).map(q => q.e);
     for (const r of this.runners) {
       const k = r.kart; if (!k) continue;
       r.px = k.x; r.py = k.y; r.pz = k.z; r.ph = k.h;
       const auto = r !== this.me || r.fin !== null || this.autopilot;
       if (r.bot && hum > -1e8) k.topSpeed = clamp(0.89 + (hum - k.dist) / 900, 0.8, 1);
-      const c = auto ? r.brain!.think(DT, t, danger, goal) : inp;
+      const c = auto ? r.brain!.think(DT, t, danger, goal, ball) : inp;
       k.step(c, DT, t);
       if (k.roulette > 0) { k.roulette -= DT; if (k.roulette <= 0 && r === this.me) audio.sfx('gotitem'); }
       if (auto && k.item && k.roulette <= 0 && (r.brain!.itemT -= DT) < 0 && r.fin === null) { this.useItem(r); r.brain!.itemT = 1.5 + this.rnd() * 3; }
@@ -481,7 +500,9 @@ export class Race {
   }
   private held = 0;
   /** Phone was locked or in another app: run the missed time without drawing. Our own cart waits politely. */
+  private until = -99; private drawn = 0;   // where a catch-up is heading, and when we last drew a picture
   catchUp(time: number) {
+    this.until = time;
     if (this.host && this.time > 0 && time - this.time > 2) this.holdUntil = Math.max(this.holdUntil, performance.now() + 4000); // somebody may have finished meanwhile
     const from = Math.max(0, this.time, time - 60); let n = Math.floor((time - from) / DT);
     for (let t = from; n-- > 0; ) { t += DT; this.time = t; this.step({ steer: 0, drift: false, brake: this.me.kart!.speed > 0.5, item: false, trick: false }); }
@@ -500,6 +521,7 @@ export class Race {
   }
 
   private present(dt: number) {
+    this.drawn = performance.now();
     const a = this.acc / DT;
     for (const r of this.runners) {
       if (r.gone) continue;
@@ -540,7 +562,11 @@ export class Race {
     const S = r.snaps; if (!S.length) return;
     const t = this.time - DELAY; let i = S.length - 1; while (i > 0 && S[i].t > t) i--;
     const a = S[i], b = S[i + 1]; let v: KartVisual;
-    if (b && t >= a.t) {
+    const leap = (p: Snap, q: Snap) => q.dist - p.dist > (q.t - p.t) * 45 + 30;   // through the staff door: not along a straight line between the two
+    if (i > 0 && leap(S[i - 1], a) && r.leapt !== a.t) {
+      r.leapt = a.t; if (this.happening('dorr')) { for (const p of [S[i - 1], a]) this.fx.burst('super', p.x, p.y + 1.2, p.z, 0x9b6bff); if (Math.hypot(a.x - this.me.vis.x, a.z - this.me.vis.z) < 60) this.hooks.feed(`${r.name} tog genvägen`); }
+    }
+    if (b && !leap(a, b) && t >= a.t) {
       const f = (t - a.t) / (b.t - a.t), m = (p: number, q: number) => p + (q - p) * f;
       v = { ...a, x: m(a.x, b.x), y: m(a.y, b.y), z: m(a.z, b.z), h: a.h + angDiff(b.h, a.h) * f, speed: m(a.speed, b.speed), steer: m(a.steer, b.steer) }; r.dist = m(a.dist, b.dist);
     } else { const e = clamp(t - a.t, 0, 0.3); v = { ...a, x: a.x + Math.sin(a.h) * a.speed * e, z: a.z + Math.cos(a.h) * a.speed * e }; r.dist = a.dist + a.speed * e; }
@@ -575,14 +601,14 @@ export class Race {
       driftLevel: k.level, driftCharge: k.drift ? (k.level === 3 ? 1 : clamp((k.charge - lv[k.level]) / (lv[k.level + 1] - lv[k.level]), 0, 1)) : 0,
       list: list.map(good => ({ good, got: r.got.has(good) })), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
       charged: k.charged && r.fin === null ? r.char : null, notice: clamp(k.noticeT / 0.4, 0, 1),
-      event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time)).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
+      event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time) && (q.h.kind !== 'dorr' || (!q.used.has(r.id) && this.reach(q.h)))).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
       map: this.runners.filter(q => !q.gone).map(q => ({ id: q.id, u: q.s / this.track.length, x: q.vis.x, z: q.vis.z, char: q.char, me: q === r })),
     };
   }
   dispose() {
     audio.engine(null); audio.tempo(1); this.fx.dispose();
     for (const id of [...this.ents.keys()]) this.removeEntity(id, false);
-    for (const q of this.happens) { this.scene.remove(q.view.root); q.view.dispose(); } this.happens = [];
+    for (const q of this.happens) { this.scene.remove(q.view.root); q.view.dispose(); } this.happens = []; for (const v of this.warmed) v.dispose();
     for (const r of this.runners) { this.scene.remove(r.view.root); r.view.dispose(); }
     this.world.dispose(); this.scene.clear();
   }

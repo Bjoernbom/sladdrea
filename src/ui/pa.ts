@@ -76,7 +76,7 @@ export const PA: Record<Moment, readonly string[]> = {
   ],
   rea: [
     'Blixtrea! Alla får extra fart. Den som ligger sist får mest rabatt.',
-    'Åtta sekunders rea. Störst rabatt till den som är längst från kassan.',
+    'Tio sekunders rea. Störst rabatt till den som är längst från kassan.',
     'Priserna faller och farten stiger. Sist i kön får bäst pris.',
   ],
   boll: [
@@ -85,19 +85,19 @@ export const PA: Record<Moment, readonly string[]> = {
     'Köket beklagar. Portionen blev lite väl stor och rullar nu åt ert håll.',
   ],
   dorr: [
-    'Personaldörren står öppen. Vi låtsas att vi inte ser. Skynda er.',
-    'Någon har glömt att låsa personaldörren. Den leder längre fram.',
-    'Genväg genom lagret, en kort stund. Endast personal. Eller ni.',
+    'Personaldörren står öppen. Kör igenom, så kommer ni längre fram.',
+    'Någon glömde låsa personaldörren. Kör igenom den, det är en genväg.',
+    'Genväg genom personaldörren, en kort stund. Endast personal. Eller ni.',
   ],
   paket: [
-    'Ett paket till varje kund. Använd det inte mot varandra. Tack på förhand.',
-    'Alla får ett paket. Vi tar inget ansvar för vad ni gör med det.',
-    'Lagret ska tömmas. Varsågoda, ett paket var.',
+    'Ett paket till varje kund. Har du redan ett får du fart i stället.',
+    'Vi delar ut paket. Den som redan har fullt får en knuff framåt.',
+    'Lagret ska tömmas. Paket till tomma händer, fart till fulla.',
   ],
   bona: [
     'Golvet är nybonat. Det blänker. Sladda hellre än att svänga.',
-    'Nybonat golv! Den som sladdar laddar snabbare. Den som bromsar åker ändå.',
-    'Vi har just bonat golvet. Det var kanske inte rätt tillfälle.',
+    'Nybonat golv! Det är svårt att svänga. Sladda, så får du fart snabbare.',
+    'Vi har just bonat golvet. Det är jättehalt. Sladda er fram.',
   ],
   idle: [
     'Det är lugnt i varuhuset. Misstänkt lugnt.',

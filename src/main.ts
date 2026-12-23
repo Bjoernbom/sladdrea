@@ -225,7 +225,7 @@ function load(trackId: string, seed: number, grid: GridEntry[], laps?: number, c
       room?.send({ t: 'results', rows: out, cup: info, awards: won }); pushLobby(); showResults(out, info, won);
     },
   });
-  resize(); renderer.compile(race.scene, race.camera); renderer.render(race.scene, race.camera);
+  resize(); { const r = race; r.warm(() => renderer.compile(r.scene, r.camera)); } renderer.render(race.scene, race.camera);
   ui.intro(def, cup); ui.hud(true, maps[def.id]); input.enable(true); audio.music(def.theme);
 }
 function showResults(rows: ResultRow[], cup: CupInfo | null, won: Award[] = []) {

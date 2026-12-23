@@ -11,7 +11,7 @@ import { sharePodium } from './share';
 import { nearMiss } from '../nearmiss';
 
 /** What to do about it, in two words. */
-const EVENT: Record<HappeningKind, string> = { rea: 'Extra fart', boll: 'Väj för bullen', dorr: 'Kör in i dörren', paket: '', bona: 'Halt! Sladda' };
+const EVENT: Record<HappeningKind, string> = { rea: 'Extra fart', boll: 'Akta köttbullen', dorr: 'Genväg: genom dörren', paket: '', bona: 'Halt golv: sladda' };
 
 export interface UiActions {
   create(): void; join(code: string): void; solo(trackId: string | null, bots: boolean): void; next(): void; tournament(on: boolean): void; // no track = a tournament

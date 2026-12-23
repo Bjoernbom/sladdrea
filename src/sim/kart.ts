@@ -110,7 +110,7 @@ export class Kart implements KartVisual {
       else if (f.kind === 'slow') slow = true;
       else belt = f.push;
     }
-    if (this.polish && !this.own.grip && !this.air && !this.rush) slip = Math.max(slip, this.polish);
+    if (this.polish && !this.own.grip && !this.air && !this.rush) slip = Math.max(slip, this.drift ? this.polish : this.polish * 0.45);   // steering must still get you round
     this.slowed = slow && !this.air && !this.boost && !this.rush && !this.ghostT;
 
     // --- speed ---
