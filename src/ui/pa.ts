@@ -140,6 +140,7 @@ function swedish(s: SpeechSynthesis) {
 }
 
 function speak(text: string, muted: () => boolean) {
+  if (navigator.webdriver) return;   // our own test runs would talk out loud in the room
   try {
     hush();
     const s = window.speechSynthesis, voice = s && !muted() ? swedish(s) : undefined;
