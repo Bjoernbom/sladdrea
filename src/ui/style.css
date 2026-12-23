@@ -69,7 +69,6 @@
 /* ---------- menu ---------- */
 .sladdrea .menu-page { justify-content: space-evenly; align-items: center; gap: 10px; }
 .sladdrea .menu-page > .mute { position: absolute; top: calc(var(--t) + 12px); right: calc(var(--r) + 14px); }
-.sladdrea .logo-box { width: min(78vw, 41vh, 400px); text-align: center; }
 .sladdrea .logo { display: block; aspect-ratio: 400/236; }
 .sladdrea .motto { white-space: nowrap; color: var(--cream); font-size: 16px; margin-top: 2px; }
 /* The driver is chosen on a loyalty card. */
@@ -310,11 +309,11 @@
   .sladdrea .arc { margin-left: -68px; }
 }
 @media (max-height: 720px) and (orientation: portrait) {
-  .sladdrea .logo-box { width: 33vh; } .sladdrea .motto { font-size: 14px; }
+  .sladdrea .motto { font-size: 14px; }
   .sladdrea .card-face { width: 84px; } .sladdrea .pick .portrait { aspect-ratio: 1.500; } .sladdrea .club-row { padding-top: 8px; }
   .sladdrea .acts { gap: 11px; } .sladdrea .menu-page .tag-btn { min-height: 60px; } .sladdrea .join > * { height: 50px; min-height: 50px; }
   .sladdrea .picks { padding-bottom: 12px; } .sladdrea .menu-page { gap: 6px; }
-  .sladdrea .menu-page:has(.error:not([hidden])) .logo-box { width: 24vh; } .sladdrea .menu-page:has(.error:not([hidden])) .motto { display: none; }
+  .sladdrea .menu-page:has(.error:not([hidden])) .motto { display: none; }
   .sladdrea .lobby-page { gap: 10px; } .sladdrea .bar { margin: -8px 0; } .sladdrea .ticket { padding-block: 8px; } .sladdrea .qr { width: 108px; height: 108px; }
   .sladdrea .players { gap: 6px 4px; } .sladdrea .players .portrait { width: 38px; margin-bottom: 2px; } .sladdrea .lobby-page h2 { margin-bottom: 5px; font-size: 16px; }
   .sladdrea .lobby-page .track .map { height: 56px; }
@@ -326,7 +325,6 @@
 /* ---------- landscape ---------- */
 @media (orientation: landscape) {
   .sladdrea .menu-page { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 400px); grid-template-rows: auto auto; justify-content: center; align-content: safe center; align-items: center; gap: 8px 36px; }
-  .sladdrea .logo-box { width: min(100%, 44vh); justify-self: center; align-self: end; }
   .sladdrea .club { grid-column: 2; grid-row: 1/3; } .sladdrea .menu-page .acts { grid-column: 1; align-self: start; }
   .sladdrea .menu-page > .mute { top: calc(var(--t) + 10px); right: auto; left: calc(var(--l) + 12px); }
   .sladdrea .pick .portrait { aspect-ratio: 1.300; }
@@ -349,7 +347,7 @@
   .sladdrea .card-face { width: 88px; } .sladdrea .club-row { padding-top: 9px; } .sladdrea .club header { padding: 4px 14px; }
   .sladdrea .motto { font-size: 14px; margin: 0; }
   .sladdrea .players { grid-template-columns: 1fr 1fr; gap: 9px 10px; } .sladdrea .players li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 8px; text-align: left; align-items: center; } .sladdrea .players .portrait { width: 38px; margin: 0; grid-row: 1/3; } .sladdrea .players b { align-self: end; } .sladdrea .players small { align-self: start; font-size: 12.500px; white-space: nowrap; }
-  .sladdrea .menu-page:has(.error:not([hidden])) .motto { display: none; } .sladdrea .menu-page:has(.error:not([hidden])) .logo-box { width: 32vh; }
+  .sladdrea .menu-page:has(.error:not([hidden])) .motto { display: none; }
   .sladdrea .receipt { padding-top: 8px; } .sladdrea .receipt header { padding-bottom: 4px; } .sladdrea .receipt header b { font-size: 18px; } .sladdrea .receipt header small { display: none; } .sladdrea .r-head { padding-top: 4px; } .sladdrea .receipt li { min-height: 35px; } .sladdrea .receipt li .portrait { width: 29px; }
   .sladdrea .lobby-page .track .map { height: 58px; padding: 5px; }
   .sladdrea .big-code { font-size: 38px; margin-bottom: 4px; } .sladdrea .ticket { padding: 8px 12px 12px; }
@@ -367,7 +365,7 @@
 
 /* ---------- big screens ---------- */
 @media (min-width: 900px) and (min-height: 600px) {
-  .sladdrea .menu-page { grid-template-columns: 440px 480px; gap: 20px 70px; } .sladdrea .logo-box { width: 440px; } .sladdrea .motto { font-size: 21px; }
+  .sladdrea .menu-page { grid-template-columns: 440px 480px; gap: 20px 70px; } .sladdrea .motto { font-size: 21px; }
   .sladdrea .club, .sladdrea .acts { max-width: 480px; } .sladdrea .card-face { width: 150px; } .sladdrea .name { font-size: 28px; height: 54px; } .sladdrea .who { font-size: 21px; } .sladdrea .blurb { font-size: 17px; }
   .sladdrea .lobby-page { align-content: center; grid-template-rows: auto auto auto; gap: 22px 32px; } .sladdrea .players { grid-template-columns: repeat(2, 1fr); gap: 14px; } .sladdrea .players li { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 12px; text-align: left; align-items: center; } .sladdrea .players .portrait { width: 56px; margin: 0; grid-row: 1/3; } .sladdrea .players b { font-size: 16px; align-self: end; } .sladdrea .players small { font-size: 15px; align-self: start; }
   .sladdrea .lobby-page .track .map { height: 120px; padding: 12px; } .sladdrea .lobby-page .track-text b { font-size: 17px; } .sladdrea .qr { width: 190px; height: 190px; }
@@ -412,7 +410,7 @@
 .sladdrea .traits > span { min-width: 0; } .sladdrea .traits b { display: block; font-size: 13px; line-height: 1.15; }
 .sladdrea .dots { display: flex; gap: 3px; margin-top: 3px; } .sladdrea .dots i { flex: 1; height: 8px; border-radius: 2px; background: #3B1B4A26; } .sladdrea .dots i.on { background: var(--tomato); }
 @media (max-height: 720px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) { .sladdrea .traits { padding: 2px 14px 4px; } .sladdrea .dots i { height: 6px; } .sladdrea .blurb { min-height: 0; } }
-@media (max-height: 720px) and (orientation: portrait) { .sladdrea .logo-box { width: 30vh; } .sladdrea .club-row { padding-bottom: 0; } }
+@media (max-height: 720px) and (orientation: portrait) { .sladdrea .club-row { padding-bottom: 0; } }
 /* Lost connection, ours or the host's */
 .sladdrea .link-status { position: absolute; z-index: 60; left: 50%; top: calc(var(--t) + 8px); transform: translateX(-50%); width: max-content; max-width: min(78%, 420px); padding: 8px 14px; background: var(--cream); color: var(--ink, #241030); border-radius: 6px; box-shadow: 0 3px 0 #0005; font-size: 15px; font-weight: 800; line-height: 1.2; text-align: center; pointer-events: none; }
 @media (orientation: portrait) { .sladdrea:has(.hud.on) .link-status { left: auto; right: calc(var(--r) + 10px); top: calc(var(--t) + 184px); transform: none; max-width: 220px; font-size: 14px; } }
@@ -429,14 +427,9 @@
 .sladdrea .podium { position: relative; width: 100%; max-width: 440px; text-align: center; color: var(--cream); }
 .sladdrea .podium h1 { font-size: 25px; margin: 0 0 8px; }
 .sladdrea .steps { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; gap: 6px; padding: 0 10px; }
-.sladdrea .step { min-width: 0; display: flex; flex-direction: column; align-items: center; }
-.sladdrea .step .portrait { width: 64px; border-radius: 12px; } .sladdrea .step.s1 .portrait { width: 82px; }
-.sladdrea .step > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; margin: 4px 0; } .sladdrea .step.me > b { color: var(--mint); }
-.sladdrea .step > span { width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--kraft); color: var(--ink); border-radius: 6px 6px 0 0; font-size: 30px; font-weight: 900; line-height: 1; height: 58px; }
-.sladdrea .step.s1 > span { height: 82px; background: var(--mustard, #F2B632); } .sladdrea .step.s3 > span { font-size: 24px; height: 50px; } .sladdrea .step.s1 { grid-area: 1/2; } .sladdrea .step.s2 { grid-area: 1/1; } .sladdrea .step.s3 { grid-area: 1/3; } .sladdrea .step small { font-size: 14px; margin-top: 3px; }
 .sladdrea .bits { position: absolute; inset: -20px 0 0; overflow: hidden; pointer-events: none; } .sladdrea .bits i { position: absolute; top: -12px; width: 8px; height: 13px; animation: s-bits 2.6s linear infinite; }
 @keyframes s-bits { to { transform: translateY(300px) rotate(560deg); opacity: 0; } }
-@media (orientation: landscape) and (max-height: 500px) { .sladdrea .podium { grid-column: 2; grid-row: 1; align-self: end; } .sladdrea .podium h1 { font-size: 20px; } .sladdrea .step .portrait { width: 44px; } .sladdrea .step.s1 .portrait { width: 56px; } .sladdrea .step > span { height: 40px; font-size: 24px; } .sladdrea .step.s1 > span { height: 56px; } .sladdrea .step.s3 > span { height: 32px; } .sladdrea .step small { font-size: 12px; margin: 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .sladdrea .podium { grid-column: 2; grid-row: 1; align-self: end; } .sladdrea .podium h1 { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .sladdrea .bits { display: none; } .sladdrea .name.missing { animation: none; } }
 
 /* Shopping list: a heading, and a clear next step */
@@ -500,19 +493,11 @@
 .sladdrea .item-btn:not(.empty):not(.rolling) { box-shadow: 0 0 0 4px var(--plum), 0 0 0 8px var(--tomato), 0 9px 0 6px #24103088; }
 .sladdrea .item-verb { position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); padding: 2px 8px 3px; border-radius: 4px; background: var(--tomato); color: var(--ink); font-size: 14px; font-weight: 900; white-space: nowrap; }
 .sladdrea .item-verb:empty { display: none; }
-.sladdrea .explain ul { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; text-align: left; }
-.sladdrea .explain li { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 14px; align-items: center; } .sladdrea .explain li > :first-child { width: 58px; height: 58px; display: grid; place-items: center; padding: 5px; }
-.sladdrea .explain li b { display: block; font-size: 17px; } .sladdrea .explain li div span { font-size: 15px; line-height: 1.25; }
-.sladdrea .explain svg { width: 100%; height: 100%; display: block; }
-.sladdrea .ex-box { background: var(--tomato); border: 5px solid #DFAE76; font-size: 38px; font-weight: 900; color: var(--cream); }
 .sladdrea .ex-item { background: var(--cream); border-radius: 10px; box-shadow: 0 0 0 3px var(--tomato); } .sladdrea .ex-good { background: var(--cream); border-radius: 50%; box-shadow: 0 0 0 5px var(--mint); } .sladdrea .ex-super { background: var(--mint); border-radius: 50%; }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .sladdrea .results-page { overflow-y: auto; }
   .sladdrea .modal { padding: 10px 20px; }
-  .sladdrea .sheet.explain, .sladdrea .explain .sheet { max-width: 660px; gap: 10px; } .sladdrea .explain h1 { margin: 0; font-size: 26px; }
-  .sladdrea .explain ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; } .sladdrea .explain li { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; } .sladdrea .explain li > :first-child { width: 44px; height: 44px; }
-  .sladdrea .explain li b { font-size: 15px; } .sladdrea .explain li div span { font-size: 13px; }
 }
 
 /* ---------- what the store is up to, and how close it was ---------- */
