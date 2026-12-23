@@ -1,13 +1,15 @@
 import './style.css';
+import './store.css';
 import qrcode from 'qrcode-generator';
 import type { Award, CharId, CupInfo, GoodId, HappeningKind, HudState, LobbyState, PlayerInfo, ResultRow, TrackDef } from '../shared/types';
-import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME, ITEM_ICON, SUPER_ICON } from '../render/icons';
+import { CHAR_BLURB, CHAR_COLOR, CHAR_NAME, CHAR_SHORT, GOOD_ICON, GOOD_NAME } from '../render/icons';
 import { STATS, STAT_NAME, type Stats } from '../sim/stats';
 import { TRACKS } from '../tracks/index';
 import { ARC, CART, ICON, LOGO } from './art';
 import { art, button, cleanName, el, fmtTime, ordinal, store, toggle } from './dom';
 import { updateFaces, updateTrick } from './faces';
 import { sharePodium } from './share';
+import { ASIGN, CARTS, DOOR, DOOR_FRONT, HEXKEY, KIOSK, PIN, PLAN, SCREWS, STAND, STEP, WAITING, WALK, WALKER, carHome } from './store';
 import { nearMiss } from '../nearmiss';
 
 /** What to do about it, in two words. */
@@ -114,7 +116,7 @@ export class Ui {
     const s = el('div', `screen ${name}`, el('div', 'floor'), el('div', `page ${name.split(' ')[0]}-page`, ...kids));
     this.screen.replaceChildren(s);
     this.closeModal();
-    if (name !== 'results') this.hudOff();
+    if (!name.startsWith('results')) this.hudOff();
     return s;
   }
 
@@ -197,17 +199,24 @@ export class Ui {
         button('tag-btn', go(() => this.solo()), el('span', '', 'SPELA SJÄLV')),
         el('div', 'online', button('craft-btn', go(() => this.a.create()), 'SKAPA RUM MED VÄNNER'), el('div', 'join', code, join)));
     }
-    this.show(invite ? 'menu invite' : 'menu', el('div', 'logo-box', art('logo', LOGO), el('p', 'motto', 'Allt ska ut. Genom kurvan.')), card, acts, button('flat-btn help', () => this.explain(), 'Så funkar det'), this.muteButton());
+    this.show(invite ? 'menu invite' : 'menu', this.entrance(), card, acts, button('flat-btn help', () => this.explain(), 'Så funkar det'), this.muteButton());
   }
 
-  /** The three things everybody asks about. */
+  /** The front of the store at dusk, with the name on the roof. */
+  private entrance() {
+    const door = el('div', 'door', art('door-in', DOOR), el('div', 'wings', el('i'), el('i'), el('i'), el('i')), art('door-front', DOOR_FRONT)); door.setAttribute('aria-hidden', 'true');
+    return el('div', 'front', el('div', 'shop', el('i'), el('i')), el('div', 'ground'),
+      el('div', 'front-in', el('div', 'sign', art('logo', LOGO), el('p', 'motto', 'Allt ska ut. Genom kurvan.')), art('carts', CARTS), art('asign', ASIGN), art('stand', STAND), door));
+  }
+
+  /** The three things everybody asks about, as the leaflet in the parcel. */
   explain(then?: () => void) {
-    const row = (pic: HTMLElement, title: string, text: string) => el('li', '', pic, el('div', '', el('b', '', title), el('span', '', text)));
-    this.openModal('explain', el('h1', '', 'Så funkar det'), el('ul', '',
-      row(el('span', 'ex-box', '?'), 'Paket med frågetecken', 'Kör igenom. Du får en hemlig sak.'),
-      row(art('ex-item', ITEM_ICON.meatball), 'Rutan nere till höger', 'Där ligger saken. Tryck på rutan för att skjuta, släppa eller använda den.'),
-      row(art('ex-good', GOOD_ICON.sofa), 'Grön ring: PÅ LISTAN', 'Hämta de tre sakerna på inköpslistan. Då får du 1 poäng och ditt supertrick.'),
-      row(art('ex-super', SUPER_ICON[this.profile.char]), 'Knappen SUPER', 'Dyker upp när listan är klar. Tryck när det passar.')),
+    const step = (i: number, title: string, text: string) => el('li', '', el('i', 'nr', String(i)), art('pic', STEP[i - 1]), el('b', '', title), el('span', '', text));
+    this.openModal('explain', el('header', '', el('h1', '', 'Så funkar det'), art('hex', HEXKEY), el('span', 'spare', art('', SCREWS), el('small', '', 'En blir över.'))), el('ol', '',
+      step(1, 'Paket med frågetecken', 'Kör igenom. Du får en hemlig sak.'),
+      step(2, 'Rutan nere till höger', 'Där ligger saken. Tryck för att använda den.'),
+      step(3, 'Grön ring: PÅ LISTAN', 'Hämta alla tre. Då får du 1 poäng och ditt supertrick.'),
+      step(4, 'Knappen SUPER', 'Dyker upp när listan är klar. Tryck när det passar.')),
       button('tag-btn', () => { store.set('forklarat', 'ja'); this.closeModal(); then?.(); }, el('span', '', 'JAG FATTAR')));
   }
 
@@ -222,17 +231,25 @@ export class Ui {
       el('h1', '', 'Kör själv'),
       button('tag-btn cup-btn', () => go(null), el('span', '', 'TURNERING'), el('small', '', 'Fyra lopp')),
       el('h2', '', 'Eller ett enda lopp'),
-      el('div', 'tracks', ...TRACKS.map(t => this.trackCard(t, () => go(t.id)).root),
-        this.trackCard(null, () => go(TRACKS[Math.floor(Math.random() * TRACKS.length)].id)).root));
+      this.storeMap(TRACKS.map(t => this.trackCard(t, () => go(t.id)).root).concat(
+        this.trackCard(null, () => go(TRACKS[Math.floor(Math.random() * TRACKS.length)].id)).root)));
   }
 
-  /** Track label like a shelf sign. null = "Slumpa". */
+  /** The map at the entrance: the rooms in order, and between the rows a walk that takes its time. */
+  private storeMap(rooms: HTMLElement[]) {
+    const walk = (cls: string, i: number) => { const e = el('i', `walk ${cls}`, art('', WALK[i % WALK.length])); e.setAttribute('aria-hidden', 'true'); return e; };
+    const kids: HTMLElement[] = [];
+    rooms.forEach((r, i) => { if (i && i % 2 === 0) kids.push(walk('w2', i / 2)); if (i && i % 3 === 0) kids.push(walk('w3', i / 3)); if (rooms[i + 1]) r.classList.add(...[i % 2 < 1 && 'on2', i % 3 < 2 && 'on3'].filter(x => !!x) as string[]); kids.push(r); });
+    return el('div', 'store-map', el('p', 'here', art('', PIN), el('b', '', 'DU ÄR HÄR'), el('i')), el('div', 'tracks', ...kids), el('p', 'exit', el('i'), el('b', '', 'UTGÅNG'), el('span', '', 'via allt annat')));
+  }
+
+  /** Track as a room on the map. null = "Slumpa". */
   private trackCard(t: TrackDef | null, on: () => void) {
     const votes = el('span', 'votes');
     const level = t && el('span', 'level', ...[1, 2, 3].map(i => el('i', i <= t.difficulty ? 'on' : '')));
     if (level) { level.setAttribute('role', 'img'); level.setAttribute('aria-label', `Svårighet ${t!.difficulty} av 3`); }
     const root = button(`track ${t ? t.theme : 'random'}`, on,
-      t ? this.map(t.id) : art('map', ICON.dice),
+      t ? this.map(t.id) : art('map', ICON.dice), t && art('plan', PLAN[t.id] ?? ''),
       el('span', 'track-text', el('b', '', t ? t.name : 'Slumpa'), el('small', '', t ? t.tagline : 'Personalen väljer.')), level, votes);
     return { root, votes };
   }
@@ -290,10 +307,10 @@ export class Ui {
     for (const t of TRACKS) cards.set(t.id, this.trackCard(t, () => vote(t.id)));
 
     const parts = [
-      el('div', 'bar', this.back('Lämna', () => { this.a.leave(); this.menu(); }), this.muteButton()),
+      el('div', 'bar', this.back('Lämna', () => { this.a.leave(); this.menu(); }), art('waiting', WAITING), this.muteButton()),
       ticket,
       el('section', 'crowd', el('h2', '', 'I kön', count), players),
-      el('section', 'voting', el('h2', '', 'Rösta på bana'), el('div', 'tracks', ...[...cards.values()].map(c => c.root))),
+      el('section', 'voting', el('h2', '', 'Rösta på bana'), this.storeMap([...cards.values()].map(c => c.root))),
       el('div', 'dock', notice, el('div', 'switches', cup.root, bots.root), start, wait),
     ];
     let seen = '';
@@ -304,7 +321,7 @@ export class Ui {
       const host = s.players.find(p => p.host), isHost = host?.id === me, humans = s.players.filter(p => !p.bot);
       mine = s.players.find(p => p.id === me)?.vote ?? null;
       count.textContent = `${humans.length} av 8`;
-      players.replaceChildren(...s.players.map(p => this.playerRow(p, me)));
+      players.replaceChildren(...s.players.map((p, i) => this.playerRow(p, me, i + 1)));
       for (const [id, c] of cards) {
         const v = humans.filter(p => (cards.has(p.vote) ? p.vote : null) === id);
         c.votes.replaceChildren(...v.map(p => this.portrait(p.char, 'xs')));
@@ -322,8 +339,9 @@ export class Ui {
     return { parts, update };
   }
 
-  private playerRow(p: PlayerInfo, me: string) {
-    const li = el('li', `${p.bot || p.away ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, this.portrait(p.char),
+  /** A queue ticket each. */
+  private playerRow(p: PlayerInfo, me: string, nr: number) {
+    const li = el('li', `${p.bot || p.away ? 'bot' : ''} ${p.id === me ? 'me' : ''}`, el('i', 'q-nr', String(nr)), this.portrait(p.char),
       p.id === me ? this.nameButton(cleanName(p.name)) : el('b', '', cleanName(p.name)),
       el('small', '', p.bot ? 'Datorn kör' : p.away ? 'Snart tillbaka' : p.host ? `Värd, ${p.points} p` : `${p.points} p`));
     return li;
@@ -559,10 +577,11 @@ export class Ui {
       el('div', 'r-head', el('span', '', 'Plats'), el('span', '', final ? '' : 'Tid'), el('span', '', 'Poäng'), el('span', '', cup || o.solo ? 'Totalt' : 'Kväll')),
       el('ol', '', ...sorted.map(line)),
       el('footer', '', el('span', '', 'Inget öppet köp på placeringar.'), el('i', 'barcode')));
-    const step = (n: number) => { const r = sorted[n - 1]; return r && el('div', `step s${n} ${r.id === me ? 'me' : ''}`, this.portrait(r.char), el('b', '', cleanName(r.name)), el('span', '', String(n), el('small', '', `${r.points} p`))); };
+    const fetched = rows.reduce((n, r) => n + r.lists * 3, 0), prop = final ? [carHome(fetched), KIOSK, WALKER] : [];   // outside the tills: the car home, the kiosk, the cart
+    const step = (n: number) => { const r = sorted[n - 1]; return r && el('div', `step s${n} ${r.id === me ? 'me' : ''}`, this.portrait(r.char), el('b', '', cleanName(r.name)), el('span', '', art('prop', prop[n - 1]), el('em', '', String(n), el('small', '', `${r.points} p`)))); };
     const podium = final && el('div', 'podium', el('h1', '', 'Turneringen är slut'), el('div', 'steps', step(2), step(1), step(3)), el('div', 'bits', ...Array.from({ length: 28 }, (_, i) => { const b = el('i'); b.style.cssText = `left:${(i * 37) % 100}%;animation-delay:${(i * 0.17) % 2.4}s;background:${['#FF5A36', '#3ED6A8', '#F2B632', '#9B6BFF'][i % 4]}`; return b; })));
     const prizes = final && o.awards?.length ? el('section', 'prizes', el('h2', '', 'Kvällens priser'), el('ul', '', ...o.awards.flatMap(w => { const r = rows.find(q => q.id === w.id); return r ? [el('li', r.id === me ? 'me' : '', this.portrait(r.char), el('div', '', el('b', '', w.title), el('span', '', `${cleanName(r.name)}. ${w.why}`)))] : []; }))) : null;
-    const shareBtn = () => button('craft-btn', () => void sharePodium(sorted.slice(0, 3).map(r => ({ name: cleanName(r.name), points: r.points, portrait: this.portraits[r.char], color: CHAR_COLOR[r.char] })),
+    const shareBtn = () => button('craft-btn', () => void sharePodium(sorted.slice(0, 3).map(r => ({ name: cleanName(r.name), points: r.points, portrait: this.portraits[r.char], color: CHAR_COLOR[r.char] })), fetched,
       (o.awards ?? []).flatMap(w => { const r = rows.find(q => q.id === w.id); return r ? [{ title: w.title, name: cleanName(r.name), why: w.why }] : []; })).then(t => t && this.toast(t)), 'DELA BILDEN');
     const head = podium || mine && el('div', 'my-place', el('b', '', `${mine.place}${ordinal(mine.place)}`),
       o.best ? el('div', 'stamp', 'NYTT REKORD') : el('span', '', mine.time === null ? 'Kassan hann stänga.' : ['Snabbast i kassan!', 'Nästan först i kön.', 'Pallplats, helt okej.'][mine.place - 1] ?? 'Du hittade ut till slut.'));
@@ -579,7 +598,7 @@ export class Ui {
     const top = this.screen.querySelector('.receipt-scroll')?.scrollTop ?? 0;
     this.hudOff();
     const scroll = el('div', 'receipt-scroll', prizes, receipt);
-    this.show('results', nearly ? el('div', 'res-head', head ?? null, nearly) : head ?? null, scroll, acts);
+    this.show(final ? 'results final' : 'results', nearly ? el('div', 'res-head', head ?? null, nearly) : head ?? null, scroll, acts);
     if (again) scroll.scrollTop = top;
     else if (!prizes) { // make sure my own line is on the visible part of the receipt
       const m = scroll.querySelector<HTMLElement>('li.me');
