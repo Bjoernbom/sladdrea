@@ -514,3 +514,18 @@
   .sladdrea .explain ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; } .sladdrea .explain li { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; } .sladdrea .explain li > :first-child { width: 44px; height: 44px; }
   .sladdrea .explain li b { font-size: 15px; } .sladdrea .explain li div span { font-size: 13px; }
 }
+
+/* ---------- what the store is up to, and how close it was ---------- */
+.sladdrea .event { position: absolute; right: calc(var(--r) + 10px); top: calc(var(--t) + 172px); width: 124px; padding: 5px 9px 7px; border-radius: 5px; background: #241030E0; color: var(--cream); text-align: center; animation: s-in .2s ease-out; }
+.sladdrea .event[hidden] { display: none; }
+.sladdrea .event b { display: block; font-size: 15px; line-height: 1.15; }
+.sladdrea .event i { display: block; height: 5px; margin-top: 5px; border-radius: 3px; background: var(--mustard, #F2B632); transform-origin: left; }
+.sladdrea .event[data-kind="boll"] i { background: var(--tomato); }
+.sladdrea .res-head { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.sladdrea .nearly { padding: 7px 16px 8px; max-width: 100%; text-align: center; background: var(--mustard, #F2B632); color: var(--ink, #241030); border-radius: 5px; transform: rotate(-1.5deg); box-shadow: 0 4px 0 #24103088; animation: s-in .3s .35s ease-out backwards; overflow-wrap: anywhere; }
+.sladdrea .nearly b { display: block; font-size: 20px; line-height: 1.15; } .sladdrea .nearly span { display: block; font-size: 15px; line-height: 1.25; margin-top: 1px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .sladdrea .event { right: auto; left: calc(var(--l) + 152px); top: calc(var(--t) + 62px); }
+  .sladdrea .res-head { grid-column: 2; grid-row: 1; align-self: end; align-items: flex-start; } .sladdrea .nearly { text-align: left; padding: 5px 12px 6px; } .sladdrea .nearly b { font-size: 17px; } .sladdrea .nearly span { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .sladdrea .nearly, .sladdrea .event { animation: none; } }

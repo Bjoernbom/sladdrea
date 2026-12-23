@@ -12,7 +12,7 @@ import { createRoom, hasSeat, joinRoom, normalizeCode, resumeRoom } from './net/
 import { Ui } from './ui/ui';
 import { ControlsInput } from './ui/controls';
 import { announce } from './ui/pa';
-import { addTally, awards } from './awards'; import type { Tally } from './shared/types';
+import { addTally, awards } from './awards'; import type { HappeningKind, Tally } from './shared/types';
 
 const CHARS = Object.keys(CHAR_NAME) as CharId[], MAX = 8, RACES = 4, POINTS = [12, 9, 7, 5, 4, 3, 2, 1];
 const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
@@ -230,10 +230,10 @@ function load(trackId: string, seed: number, grid: GridEntry[], laps?: number, c
 }
 function showResults(rows: ResultRow[], cup: CupInfo | null, won: Award[] = []) {
   if (!race) return;
-  let best = false; const mine = rows.find(r => r.id === me), key = 'sladdrea.best.' + race.def.id;
-  if (mine?.time) try { const old = +(localStorage.getItem(key) ?? 0); if (!old || mine.time < old) { best = !!old; localStorage.setItem(key, String(mine.time)); } } catch { /* private mode */ }
+  let best = false, before: number | null = null; const mine = rows.find(r => r.id === me), key = 'sladdrea.best.' + race.def.id;
+  if (mine?.time) try { const old = +(localStorage.getItem(key) ?? 0); before = old || null; if (!old || mine.time < old) { best = !!old; localStorage.setItem(key, String(mine.time)); } } catch { /* private mode */ }
   race.over = true; showing = true; input.enable(false); ui.hud(false); audio.music('results');
-  ui.results(rows, me, { isHost: !!room?.isHost, solo: !!solo, best, cup, awards: won });
+  ui.results(rows, me, { isHost: !!room?.isHost, solo: !!solo, best, before, cup, awards: won });
 }
 function endRace() { race?.dispose(); race = null; goAt = Infinity; showing = false; paused = false; input.enable(false); ui.hud(false); audio.engine(null); }
 function toLobby() { if (race) endRace(); if (lobby) { ui.lobby(lobby, me); audio.music('menu'); } }
@@ -297,5 +297,6 @@ let lastInput: Controls = { steer: 0, drift: false, brake: false, item: false, t
   laps(n: number) { testLaps = n; },
   solo(track: string | null) { solo = { track, bots: true, cup: null }; me = 'me'; startSolo(); },
   charge() { const k = race?.runners.find(r => r.id === me)?.kart; if (k && race) { k.charged = true; race.runners.find(r => r.id === me)!.round++; race.freeTrick(); } },
+  happen(kind: HappeningKind) { race?.force(kind); },
   auto(on: boolean) { if (race) race.autopilot = on; },
 };
