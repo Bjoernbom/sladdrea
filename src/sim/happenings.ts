@@ -43,14 +43,20 @@ const clearAhead = (tr: Track, s: number, d: number) => tr.def.features.every(f 
   if (f.kind !== 'post' && f.kind !== 'mover') return true;
   const g = tr.delta(s, f.u * tr.length); return g < -4 || g > 42 || (f.kind === 'post' && Math.abs(f.d * tr.at(f.u * tr.length).w - d) > f.r + 2.5);
 });
+/** And nothing in the way of those who aim for it: no rug that slows, nothing that crosses the road. */
+const clearBefore = (tr: Track, s: number, d: number) => tr.def.features.every(f => {
+  const w = tr.at(f.u * tr.length).w, g = tr.delta(f.u * tr.length, s);
+  if (f.kind === 'slow') return g < 0 || g > f.len + 40 || Math.abs(f.d * w - d) > f.width / 2 + DOOR.half;
+  if (f.kind === 'mover') return g < 0 || g > 28; return f.kind !== 'post' || g < 0 || g > 28 || Math.abs(f.d * w - d) > f.r + 2.2;
+});
 /** How much the road turns in the metres before s, radians, + = to the right. */
 const turnBefore = (tr: Track, s: number, m = 40) => { let t = 0; for (let q = 0; q < m; q += 2) t += tr.at(s - q).k * 2; return t; };
 /** The first good place for the door from s on: calm floor at both ends, a free lane after the exit, and never on the outside of a bend, where nobody gets to it. Null if there is none. side = -1 or 1. */
 export function doorPlace(tr: Track, from: number, side: number): { s: number; d: number } | null {
-  for (const room of [9, 5]) for (let q = 0; q < tr.length * 0.4; q += 3) {
+  for (const [room, before] of [[9, true], [5, true], [5, false]] as const) for (let q = 0; q < tr.length * 0.4; q += 3) {
     const s = wrap(from + q, tr.length), out = s + DOOR.jump, turn = turnBefore(tr, s); if (!free(tr, s, room) || !free(tr, out, 5)) continue;
     const m = 0.75 * Math.max(0, Math.min(tr.at(s).w, tr.at(out).w) - DOOR.half - 0.6);
-    for (const w of Math.abs(turn) > 0.2 ? [Math.sign(turn)] : [side, -side]) if (clearAhead(tr, out, w * m)) return { s, d: w * m };
+    for (const w of Math.abs(turn) > 0.2 ? [Math.sign(turn)] : [side, -side]) if (clearAhead(tr, out, w * m) && (!before || clearBefore(tr, s, w * m))) return { s, d: w * m };
   }
   return null;
 }

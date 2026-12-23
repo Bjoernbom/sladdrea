@@ -207,7 +207,7 @@ function load(trackId: string, seed: number, grid: GridEntry[], laps?: number, c
   race?.dispose(); goAt = Infinity; hostGoAt = null; paused = false; showing = false; raceSeed = seed;
   const base = trackById(trackId), def = laps && laps >= 1 && laps <= 9 ? { ...base, laps: Math.floor(laps) } : base, host = !!solo || !!room?.isHost;
   race = new Race(def, seed, grid.slice(0, MAX).map(g => ({ id: String(g.id), name: clean(g.name), char: cleanChar(g.char), bot: !!g.bot })), me, host, {
-    send: (m, fast) => room?.send(fast ? m : { ...(m as object), rs: seed }, { fast }), banner: (t, tone) => ui.banner(t, tone), feed: t => ui.feed(t), countdown: n => ui.countdown(n),
+    send: (m, fast) => room?.send(fast ? m : { ...(m as object), rs: seed }, { fast }), banner: (t, tone, hold) => ui.banner(t, tone, hold), feed: t => ui.feed(t), countdown: n => ui.countdown(n),
     pa: (moment, name) => announce(moment, { say: t => { audio.sfx('pa'); ui.pa(t); }, name }),
     finished(rows, tally) {
       const cup = solo ? solo.cup : lobby?.cup ?? null; if (cup) { cup.no++; addTally(cup.tally ??= {}, tally); }

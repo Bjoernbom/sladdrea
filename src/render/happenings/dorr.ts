@@ -32,7 +32,7 @@ export function dorr(h: Happening, track: Track): HappeningView {
     const g = c.createRadialGradient(w / 2, 122, 4, w / 2, 122, 60); g.addColorStop(0, '#fff4ff'); g.addColorStop(0.55, '#c9a8ff'); g.addColorStop(1, css(C.violet)); c.fillStyle = g; c.beginPath(); c.arc(w / 2, 122, 58, 0, 7); c.fill();
     c.fillStyle = css(C.tomato); rr(c, dir > 0 ? 18 : w - 52, 216, 34, 68, 12); c.fill();
   });
-  const sign = atlas.rect('sign', 640, 150, (c, w, k) => { c.fillStyle = css(C.plum); c.fillRect(-2, -2, w + 4, k + 4); c.strokeStyle = css(C.violet); c.lineWidth = 9; rr(c, 11, 11, w - 22, k - 22, 22); c.stroke(); c.fillStyle = css(C.cream); fitText(c, 'PERSONAL', w / 2, k * 0.55, w - 64, 104); });
+  const sign = atlas.rect('sign', 640, 150, (c, w, k) => { c.fillStyle = css(C.plum); c.fillRect(-2, -2, w + 4, k + 4); c.strokeStyle = css(C.mint); c.lineWidth = 9; rr(c, 11, 11, w - 22, k - 22, 22); c.stroke(); c.fillStyle = css(C.cream); fitText(c, 'GENVÄG', w / 2, k * 0.55, w - 64, 104); });
   const back = atlas.rect('back', 640, 150, (c, w, k) => { c.fillStyle = css(C.cream); c.fillRect(-2, -2, w + 4, k + 4); c.strokeStyle = css(C.plum); c.lineWidth = 9; rr(c, 11, 11, w - 22, k - 22, 22); c.stroke(); c.fillStyle = css(C.plum); c.font = `900 96px ${FONT}`; fitText(c, 'UT HÄR', w / 2, k * 0.55, w - 90, 100); });
 
   // Both doors are built with the front towards +z; the way in is turned round to face the traffic.

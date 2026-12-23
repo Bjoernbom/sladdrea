@@ -22,8 +22,8 @@ void main() {
   float wet = pow(1.0 - up, 4.0), sweep = (fract((vRoad.x + d * 0.8) / 30.0 - uTime * 0.7) - 0.5) * 30.0, band = max(1.0 - smoothstep(0.75, 0.95, abs(sweep)), 1.0 - smoothstep(0.2, 0.36, abs(sweep - 1.7)));
   float white = (streak * 0.62 * smoothstep(0.75, 0.2, up) + 0.2 * wet + band * 0.5) * smoothstep(0.0, 0.6, vRoad.z - abs(d));
   float foam = smoothstep(wave - 0.3, wave + 0.1, rel) * (1.0 - smoothstep(wave + 0.5, wave + 2.4, rel)) * smoothstep(-20.0, -16.0, rel);
-  float dim = 0.13; white = clamp(white, 0.0, 0.72);
-  a = on * max(white, dim) ; c = mix(vec3(0.09, 0.03, 0.16), vec3(1.0, 0.985, 0.95), smoothstep(dim * 0.5, dim * 1.6, white)); a = max(a, foam * 0.85 * (1.0 - smoothstep(50.0, 62.0, rel))); c = mix(c, vec3(1.0), foam);
+  float dim = 0.27; white = clamp(white, 0.0, 0.72);
+  a = on * max(white, dim) ; c = mix(vec3(0.10, 0.38, 0.62), vec3(1.0, 0.985, 0.95), smoothstep(dim * 0.7, dim * 1.6, white)); a = max(a, foam * 0.85 * (1.0 - smoothstep(50.0, 62.0, rel))); c = mix(c, vec3(1.0), foam);
 }`, { paint: true, offset: 4 }));
   const strip = new LapRibbon(track, 1.5, BACK, AHEAD, shine, (_al, w) => [-w, -w / 3, w / 3, w]); bin.own(strip.mesh.geometry); root.add(strip.mesh);
 

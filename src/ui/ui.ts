@@ -436,7 +436,7 @@ export class Ui {
     const h = this.h;
     if (on) { this.typed?.(); this.closeModal(); }   // nothing may cover the race
     this.hudEl.classList.toggle('on', on);
-    h.was = {}; h.wrong.hidden = h.event.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
+    this.heldUntil = 0; h.was = {}; h.wrong.hidden = h.event.hidden = h.notice.hidden = true; h.pa.replaceChildren(); updateTrick(null); h.dark.style.opacity = '0';
     if (!on) {
       clearTimeout(this.bannerTimer); clearTimeout(this.introTimer);
       h.intro.replaceChildren(); h.count.replaceChildren(); h.banner.replaceChildren(); h.feed.replaceChildren();
@@ -517,7 +517,10 @@ export class Ui {
     if (h.dots.size > map.length) for (const [id, d] of h.dots) if (!map.some(m => m.id === id)) { d.e.remove(); h.dots.delete(id); }
   }
 
-  banner(text: string, tone: 'good' | 'bad' | 'info' = 'info') {
+  private heldUntil = 0;
+  banner(text: string, tone: 'good' | 'bad' | 'info' = 'info', hold = false) {
+    if (!hold && performance.now() < this.heldUntil) return;
+    if (hold) this.heldUntil = performance.now() + 1400;
     this.h.banner.replaceChildren(el('div', `banner ${tone}`, text));
     clearTimeout(this.bannerTimer);
     this.bannerTimer = window.setTimeout(() => this.h.banner.replaceChildren(), tone === 'info' ? 1000 : 1800);

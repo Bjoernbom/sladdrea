@@ -19,7 +19,7 @@ export interface GridEntry { id: string; name: string; char: CharId; bot: boolea
 export interface RaceHooks {
   send(msg: any, fast?: boolean): void;
   finished(rows: Omit<ResultRow, 'gained' | 'points'>[], tally: Record<string, Tally>): void;  // host/solo only
-  banner(text: string, tone?: 'good' | 'bad' | 'info'): void;
+  banner(text: string, tone?: 'good' | 'bad' | 'info', hold?: boolean): void;   // hold: others may not push it away at once
   feed(text: string): void;
   countdown(n: 3 | 2 | 1 | 0): void;
   pa(moment: Moment, name?: string): void;   // the store loudspeaker
@@ -60,8 +60,8 @@ export class Race {
   private cam = { h: 0, x: 0, y: 0, z: 0, shake: 0, kick: 0 };
   private rnd: () => number; private firstFin: number | null = null; private reported = false;
   private flash = 0; private wrongT = 0; private lastLap = 0;
-  /** What the store is up to. Never more than one at a time. */
-  private happens: { h: Happening; view: HappeningView; begun: boolean; near: Map<string, number>; used: Set<string> }[] = []; private plan: HappeningKind[]; private planned = 0;
+  /** What the store is up to. Never more than one at a time. met = has the meatball behind them. */
+  private happens: { h: Happening; view: HappeningView; begun: boolean; near: Map<string, number>; used: Set<string>; met: Set<string> }[] = []; private plan: HappeningKind[]; private planned = 0;
   time = -99;
 
   constructor(readonly def: TrackDef, private seed: number, grid: GridEntry[], private meId: string, private host: boolean, private hooks: RaceHooks) {
@@ -334,7 +334,7 @@ export class Race {
   // ---------------------------------------------------------------- what the store is up to
   /** Host only: is it time for something? */
   private happen() {
-    const on = this.ranking().filter(r => r.fin === null), first = on[0]; if (performance.now() < this.holdUntil) return;   // running to catch up: the others would hear of it too late
+    const on = this.ranking().filter(r => r.fin === null), first = on[0]; if (performance.now() < this.holdUntil || this.until - this.time > 0.3) return;   // running to catch up: the others would hear of it too late
     if (this.planned >= WHEN.length || !first || this.time < 8) return;
     const far = first.dist / (this.def.laps * this.track.length); if (far > WHEN[this.planned] + 0.12) { this.planned++; return; }   // missed it: leave the last stretch alone
     if (far < WHEN[this.planned] || this.ranking().some(r => r.fin !== null)) return;
@@ -352,7 +352,7 @@ export class Race {
         return (on.length < 2 || at < on[0].dist + 24 * WARN) && on.every(r => { const n = Math.ceil((r.dist - at) / L), next = at + n * L; return next > goal || next + DOOR.jump < goal; }) ? p : null;
       };
       let p: ReturnType<typeof fits> = null; for (let i = Math.floor(on.length * 0.6); i < on.length && !p; i++) p = fits(on[i].dist + 24 * WARN + 35);
-      if (p) ({ s, d } = p); else kind = 'rea';
+      if (p) ({ s, d } = p); else kind = this.spare();
     }
     const h: Happening = { kind, at, s: Math.round((((s % this.track.length) + this.track.length) % this.track.length) * 100) / 100, d: Math.round(d * 100) / 100 };
     this.hooks.send({ t: 'event', ...h }); this.announce(h);
@@ -360,13 +360,19 @@ export class Race {
   private announce(h: Happening) {
     if (Math.max(this.time, this.until) > h.at + LASTS[h.kind]) return;   // we were away
     const view = createHappeningView(h, this.track); this.scene.add(view.root);
-    this.happens.push({ h, view, begun: false, near: new Map(), used: new Set() });
-    if (this.me.fin === null) { audio.sfx('warn'); this.hooks.pa(h.kind); }
+    this.happens.push({ h, view, begun: false, near: new Map(), used: new Set(), met: new Set() });
+    if (this.me.fin === null) {
+      audio.sfx('warn'); this.hooks.pa(h.kind); const miss = h.kind === 'dorr' && !this.reach(h);
+      // Where one has to aim, the shout comes now and is gone in time for the thing itself. The other two are called out when they begin.
+      if (h.kind !== 'rea' && h.kind !== 'paket') this.hooks.banner(miss ? 'GENVÄG FÖR DEM BAKOM!' : CALL[h.kind], miss ? 'info' : h.kind === 'dorr' ? 'good' : 'bad', true);
+    }
   }
+  /** Instead of a door that fits nowhere: something that this race has not planned. */
+  private spare() { return HAPPENINGS.find(k => k !== 'dorr' && !this.plan.includes(k))!; }
   private warmed: HappeningView[] = [];
   /** Puts the looks of what may happen in the scene while the pictures are prepared, so that nothing stutters later. */
   warm(prepare: () => void) {
-    this.warmed = [...new Set<HappeningKind>([...this.plan, 'rea'])].map(kind => createHappeningView({ kind, at: 1e4, s: 40, d: 0 }, this.track));
+    this.warmed = [...new Set<HappeningKind>([...this.plan, this.spare()])].map(kind => createHappeningView({ kind, at: 1e4, s: 40, d: 0 }, this.track));
     for (const v of this.warmed) this.scene.add(v.root); prepare(); for (const v of this.warmed) this.scene.remove(v.root);
   }
   private happening(kind: HappeningKind) { return this.happens.find(q => q.h.kind === kind && live(q.h, this.time)); }
@@ -378,9 +384,9 @@ export class Race {
     for (const q of [...this.happens]) {
       if (this.time > q.h.at + LASTS[q.h.kind] + 1) { this.scene.remove(q.view.root); q.view.dispose(); this.happens.splice(this.happens.indexOf(q), 1); continue; }
       if (q.begun || this.time < q.h.at) continue;
-      q.begun = true; const now = Math.max(this.time, this.until), fresh = now < q.h.at + 1, miss = q.h.kind === 'dorr' && !this.reach(q.h);
+      q.begun = true; const now = Math.max(this.time, this.until), fresh = now < q.h.at + 1;
       if (this.me.fin === null && now < q.h.at + LASTS[q.h.kind]) {
-        this.hooks.banner(miss ? 'GENVÄG FÖR DEM BAKOM!' : q.h.kind === 'paket' && this.me.kart!.item ? 'FULL VAGN: EXTRA FART!' : CALL[q.h.kind], miss ? 'info' : q.h.kind === 'boll' ? 'bad' : 'good'); if (fresh) audio.sfx(q.h.kind === 'boll' ? 'warn' : 'list'); }
+        if (q.h.kind === 'rea' || q.h.kind === 'paket') this.hooks.banner(q.h.kind === 'paket' && this.me.kart!.item ? 'FULL VAGN: EXTRA FART!' : CALL[q.h.kind], 'good', true); if (fresh) audio.sfx(q.h.kind === 'boll' ? 'warn' : 'list'); }
       if (q.h.kind !== 'paket' || this.time > q.h.at + LASTS.paket) continue;
       for (const r of this.runners) if (r.kart && r.fin === null) { if (r.kart.item) r.kart.addBoost(1); else this.giveItem(r); this.fx.burst('gift', r.vis.x, r.vis.y + 1.6, r.vis.z); }
     }
@@ -397,14 +403,15 @@ export class Race {
       const b = ballAt(boll.h, this.time, this.track), gap = this.track.delta(k.s, b.s), side = Math.abs(k.d - b.d), level = Math.abs(k.y - b.y) < BALL.r * 1.6, was = boll.near.get(r.id) ?? 0;
       if (level && k.ghostT <= 0 && Math.hypot(k.x - b.x, k.z - b.z) < BALL.r + 0.7) {
         boll.used.add(r.id); const out = Math.sign(k.d - b.d) || 1, c = this.track.at(k.s);
-        if (k.hit()) { k.knock(c.rx * out * 9, c.rz * out * 9); if (mine) this.hooks.banner('PLATT SOM EN PLÄTT', 'bad'); }
-      } else if (was > 0 && gap <= 0 && gap > -8 && level && side < BALL.r + 0.7 + BALL.dodge && !boll.used.has(r.id)) { boll.used.add(r.id); k.addBoost(1.2); if (mine) this.hooks.banner('NÄRA ÖGAT!', 'good'); }
+        if (k.hit()) { k.knock(c.rx * out * 9, c.rz * out * 9); if (mine) this.hooks.banner('PLATT SOM EN PLÄTT', 'bad', true); }
+      } else if (k.ghostT <= 0 && was > 0 && gap <= 0 && gap > -8 && level && side < BALL.r + 0.7 + BALL.dodge && !boll.used.has(r.id)) { boll.used.add(r.id); k.addBoost(1.2); if (mine) this.hooks.banner('NÄRA ÖGAT!', 'good'); }
+      if (was > 0 && gap <= 0) boll.met.add(r.id);
       boll.near.set(r.id, Math.abs(gap) < 30 ? gap : 0);
     }
     if (dorr && !dorr.used.has(r.id) && k.spin <= 0 && k.speed > 3 && Math.abs(this.track.delta(k.s, dorr.h.s)) < 1.2 && Math.abs(k.d - dorr.h.d) < DOOR.half && Math.abs(k.y - this.track.ground(k.s, k.d)) < 3) {
       dorr.used.add(r.id); this.fx.burst('super', k.x, k.y + 1.2, k.z, 0x9b6bff); k.warp(dorr.h.s + DOOR.jump, k.d);
       r.px = k.x; r.py = k.y; r.pz = k.z; r.ph = k.h; this.fx.burst('super', k.x, k.y + 1.2, k.z, 0x9b6bff);
-      if (mine) { this.cam.y = k.y; this.cam.h = k.h; this.cam.kick = 1; audio.sfx('super'); this.hooks.banner('GENOM LAGRET!', 'good'); }
+      if (mine) { this.cam.y = k.y; this.cam.h = k.h; this.cam.kick = 1; audio.sfx('super'); this.hooks.banner('GENOM LAGRET!', 'good', true); }
       else if (Math.hypot(k.x - this.me.vis.x, k.z - this.me.vis.z) < 60) this.hooks.feed(`${r.name} tog genvägen`);
     }
   }
@@ -458,7 +465,7 @@ export class Race {
     if (!r.bot) this.firstFin ??= this.time;
     if (r !== this.me) return;
     const p = this.place(r); r.kart!.dark = 0; audio.sfx('finish'); audio.tempo(1); this.fx.burst('confetti', r.kart!.x, r.kart!.y + 2, r.kart!.z);
-    this.hooks.pa('finish', r.name); this.hooks.banner(p === 1 ? 'FÖRST I KASSAN!' : `${p}:A I KASSAN`, p <= 3 ? 'good' : 'info');
+    this.hooks.pa('finish', r.name); this.hooks.banner(p === 1 ? 'FÖRST I KASSAN!' : `${p}:A I KASSAN`, p <= 3 ? 'good' : 'info', true);
   }
   /** Without a connection the host cannot know who has finished. */
   holdUntil = 0;
@@ -601,7 +608,7 @@ export class Race {
       driftLevel: k.level, driftCharge: k.drift ? (k.level === 3 ? 1 : clamp((k.charge - lv[k.level]) / (lv[k.level + 1] - lv[k.level]), 0, 1)) : 0,
       list: list.map(good => ({ good, got: r.got.has(good) })), wrongWay: this.wrongT > 0.8, dark: this.flash, speed: Math.abs(k.speed) / 24,
       charged: k.charged && r.fin === null ? r.char : null, notice: clamp(k.noticeT / 0.4, 0, 1),
-      event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time) && (q.h.kind !== 'dorr' || (!q.used.has(r.id) && this.reach(q.h)))).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
+      event: this.happens.filter(q => r.fin === null && q.h.kind !== 'paket' && live(q.h, this.time) && !q.met.has(r.id) && (q.h.kind !== 'dorr' || (!q.used.has(r.id) && this.reach(q.h)))).map(q => ({ kind: q.h.kind, left: 1 - (this.time - q.h.at) / LASTS[q.h.kind] }))[0] ?? null,
       map: this.runners.filter(q => !q.gone).map(q => ({ id: q.id, u: q.s / this.track.length, x: q.vis.x, z: q.vis.z, char: q.char, me: q === r })),
     };
   }
