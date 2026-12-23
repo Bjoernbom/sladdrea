@@ -1,10 +1,10 @@
 // Real multi-touch on a phone-sized page: steer with the left thumb, hold SLADD with the right.
 import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { spawn } from 'node:child_process';
 const PORT = 5392, srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
-const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal'] });
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal'] }), slow = !!process.env.CHROME_BIN;   // a cloud machine draws on the CPU: one phone at a time, normal density
 try {
-  await Promise.all([[390, 844], [844, 390]].map(async ([width, height]) => {
-    const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), p = await c.newPage(), cdp = await c.newCDPSession(p);
+  const phone = async ([width, height]) => {
+    const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: slow ? 1 : 2 }), p = await c.newPage(), cdp = await c.newCDPSession(p);
     await p.goto(`http://localhost:${PORT}/`); await p.waitForFunction(() => window.__sladd); await p.evaluate(() => window.__sladd.solo('parkeringskaos'));
     await p.waitForFunction(() => window.__sladd.state.time > 0.1, null, { timeout: 20000 });
     // Let the autopilot take the cart to the first long left bend: a drift only charges in a bend.
@@ -24,5 +24,6 @@ try {
     const before = await p.evaluate(() => window.__sladd.state.hud.speed); await t('touchEnd', [R]); await p.waitForTimeout(350);   // SLADD is let go, the thumb stays
     const a = await p.evaluate(() => window.__sladd.state.hud); await t('touchEnd', []);
     console.log(`${width}x${height}: sladdnivå ${level}, fart ${before.toFixed(2)} -> ${a.speed.toFixed(2)}, laddning släppt: ${a.driftLevel === 0}`); if (!level || a.driftLevel || a.speed <= 1.05) process.exitCode = 1;
-  }));
+  }, sizes = [[390, 844], [844, 390]];
+  if (slow) for (const s of sizes) await phone(s); else await Promise.all(sizes.map(phone));
 } finally { await b.close(); srv.kill(); }
