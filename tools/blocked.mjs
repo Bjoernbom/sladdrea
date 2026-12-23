@@ -1,8 +1,8 @@
 // Join from a network where a direct browser to browser path is impossible (strict NAT, mobile network, firewall).
 // Usage: node tools/blocked.mjs <address> [ws|p2p|auto]
-import { chromium } from 'playwright';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs';
 const net = process.argv[3] ?? 'ws', url = `${process.argv[2]}?${net === 'auto' ? 'a=1' : `net=${net}`}`; // auto = as players get it
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ ...chrome });
 try {
   const phone = async () => {
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

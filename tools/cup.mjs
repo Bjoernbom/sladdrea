@@ -1,9 +1,9 @@
 // A whole tournament on two phones: four one-lap races, points add up, podium at the end, and no driver names anywhere on the way.
 // Usage: node tools/cup.mjs <address>
-import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { mkdirSync } from 'node:fs';
 const url = `${process.argv[2]}?a=1`, OWN = /Rymling|Tonåring|Projektled|Genväg|Inredaren|Skruvmäst|Bulldrott|Garnligan|Kvittogubb|Semesterfar|Motionär|Tomten/; mkdirSync('shots/cup', { recursive: true });
 const must = (ok, m) => { if (!ok) throw new Error(m); console.log('ok  ', m); }, errors = [];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const phone = async (name, width, height) => {
   const c = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(n => localStorage.setItem('sladdrea.profil', JSON.stringify({ name: n })), name); return p;

@@ -1,7 +1,7 @@
 // What the store is up to, between two phones: do both see the same thing, and does it end? Also the page after the race. Usage: node tools/happen.mjs <address> [kinds]
-import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { mkdirSync } from 'node:fs';
 const url = `${process.argv[2]}?a=1`, WHERE = { rea: 'varuhuset', boll: 'visningsrundan', dorr: 'vaxthuset', paket: 'kottbullekroken', bona: 'nattoppet' }, LASTS = { rea: 10, boll: 18, dorr: 14, paket: 2, bona: 7 }; mkdirSync('shots/happen', { recursive: true }); let bad = 0; const errors = [];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const phone = async (name, size) => { const c = await browser.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 1.5 }), p = await c.newPage(); p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   await p.addInitScript(o => localStorage.setItem('sladdrea.profil', JSON.stringify(o)), { name, char: name === 'Anna' ? 'bulle' : 'projekt' }); return p; };
 const until = (p, f, ms = 30000, a) => p.waitForFunction(f, a, { timeout: ms }), st = p => p.evaluate(() => window.__sladd.state);

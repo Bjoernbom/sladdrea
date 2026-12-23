@@ -1,8 +1,8 @@
 // Buttons and dialogs on small phones, upright and sideways. Usage: node tools/screens.mjs <address>
-import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { mkdirSync } from 'node:fs';
 const url = `${process.argv[2]}?a=1`; mkdirSync('shots/screens', { recursive: true }); let bad = 0; const errors = [];
 const say = (ok, t) => { console.log(ok ? 'ok  ' : 'FEL ', t); if (!ok) bad++; };
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const inside = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim().slice(0, 24), ok: r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 2 }; }), sel);
 await Promise.all([[320, 568], [375, 667], [390, 844], [568, 320], [667, 375], [750, 342], [844, 390]].map(async ([w, h]) => {
   const n = `${w}x${h}`, c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage(); p.on('pageerror', e => errors.push(`${n}: ${e.message}`));

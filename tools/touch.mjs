@@ -1,7 +1,7 @@
 // Real multi-touch on a phone-sized page: steer with the left thumb, hold SLADD with the right.
-import { chromium } from 'playwright'; import { spawn } from 'node:child_process';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { spawn } from 'node:child_process';
 const PORT = 5392, srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] });
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal'] });
 try {
   await Promise.all([[390, 844], [844, 390]].map(async ([width, height]) => {
     const c = await b.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), p = await c.newPage(), cdp = await c.newCDPSession(p);

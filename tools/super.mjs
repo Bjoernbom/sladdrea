@@ -1,7 +1,7 @@
 // Every super trick between two phones: is it seen, does it hit the right one, and does it end? Usage: node tools/super.mjs <address>
-import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { mkdirSync } from 'node:fs';
 const url = `${process.argv[2]}?a=1`; mkdirSync('shots/super', { recursive: true }); let bad = 0; const errors = [];
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const phone = async (name, char) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage(); p.on('pageerror', e => errors.push(`${char}: ${e.message}`));
   await p.addInitScript(o => localStorage.setItem('sladdrea.profil', JSON.stringify(o)), { name, char }); return p; };
 const until = (p, f, ms = 25000, a) => p.waitForFunction(f, a, { timeout: ms }), st = p => p.evaluate(() => window.__sladd.state);

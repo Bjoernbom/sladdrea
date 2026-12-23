@@ -1,8 +1,8 @@
 // Leaves the browser and comes back, the way a phone does it: the connection dies while the page sleeps.
 // Usage: node tools/pause.mjs <address> [case]   cases: host-lobby guest-lobby host-race guest-race host-reload guest-reload alone zombie
-import { chromium } from 'playwright';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs';
 const [site, only] = process.argv.slice(2), url = `${site}?a=1`;
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+const browser = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
 const phone = async () => {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await c.addInitScript(() => {

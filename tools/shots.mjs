@@ -1,10 +1,10 @@
 // WIDE=1 takes them in landscape.
 // Screenshots and frame statistics from every track, all tracks in parallel. Needs a build.
-import { chromium } from 'playwright'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { spawn } from 'node:child_process'; import { mkdirSync } from 'node:fs';
 const PORT = Number(process.env.PORT ?? 5391), ids = process.argv[2]?.split(',') ?? ['varuhuset', 'visningsrundan', 'sjalvplocket', 'kottbullekroken', 'parkeringskaos', 'bollhavet', 'vaxthuset', 'julmarknaden', 'nattoppet'];
 mkdirSync('shots/tracks', { recursive: true });
 const srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
 try {
   await Promise.all(ids.map(async id => {
     const p = await (await b.newContext({ viewport: process.env.WIDE ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true })).newPage(); const err = [];

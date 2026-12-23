@@ -1,7 +1,7 @@
 // Rough treatment: hostile guest, cheating, host switching app, guest losing the network. Needs a build.
-import { chromium } from 'playwright'; import { spawn } from 'node:child_process';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { spawn } from 'node:child_process';
 const PORT = 5393, srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT }, stdio: 'ignore' }); await new Promise(r => setTimeout(r, 700));
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] }), errors = [];
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] }), errors = [];
 const must = (ok, m) => { console.log(ok ? 'ok  ' : 'FEL ', m); if (!ok) process.exitCode = 1; };
 const open = async (q = '', init) => { const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); await p.addInitScript(() => { localStorage.getItem('sladdrea.profil') || localStorage.setItem('sladdrea.profil', JSON.stringify({ name: 'Test' })); }); if (init) await p.addInitScript(init); p.on('pageerror', e => errors.push(e.message)); await p.goto(`http://localhost:${PORT}/?net=ws${q}`); await p.waitForFunction(() => window.__sladd); return p; };
 const st = p => p.evaluate(() => window.__sladd.state), until = (p, f, a, ms = 25000) => p.waitForFunction(f, a, { timeout: ms });

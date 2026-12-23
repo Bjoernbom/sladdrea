@@ -1,6 +1,6 @@
 // Two separate phones: create a room, join through the invite link, race one lap, compare results.
 // Usage: node tools/e2e.mjs [ws|p2p|auto] [trackId] [address]   (with an address: tests that published site instead of a local server)
-import { chromium } from 'playwright';
+import { chromium } from 'playwright'; import { chrome } from './chrome.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -14,7 +14,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); console.log('ok  ', m
 try {
   const url = `${site ?? `http://localhost:${port}/`}?${net === 'auto' ? 'a=1' : `net=${net}`}`; // auto = as players get it
   for (let i = 0; !site; i++) { try { if ((await fetch(`http://localhost:${port}/health`)).ok) break; } catch { if (i > 50) throw new Error('servern startar inte'); } await new Promise(r => setTimeout(r, 100)); }
-  browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
+  browser = await chromium.launch({ ...chrome, args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const phone = async (name, w, h) => {
     const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage();
     p.on('pageerror', e => errors.push(`${name}: ${e.message}`)); p.on('console', m => m.type() === 'error' && !/favicon|404/.test(m.text()) && errors.push(`${name}: ${m.text()}`)); return p;

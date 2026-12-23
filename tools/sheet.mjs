@@ -1,8 +1,8 @@
 // All drivers on contact sheets: node tools/sheet.mjs [ids] -> shots/family/*.png
-import { build } from 'vite'; import { chromium } from 'playwright'; import { mkdirSync } from 'node:fs';
+import { build } from 'vite'; import { chromium } from 'playwright'; import { chrome } from './chrome.mjs'; import { mkdirSync } from 'node:fs';
 const only = process.argv[2]?.split(','), tag = only ? '-' + only.join('-') : ''; mkdirSync('shots/family', { recursive: true });
 const out = await build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, lib: { entry: 'tools/sheet.ts', formats: ['iife'], name: 'sheet' } } });
-const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal'] });
+const b = await chromium.launch({ ...chrome, args: ['--use-angle=metal'] });
 try {
   const p = await b.newPage({ viewport: { width: 1700, height: 1090 } }); p.on('pageerror', e => console.log('FEL', e.message));
   await p.setContent('<body style="margin:0;font:16px sans-serif"></body>'); await p.addScriptTag({ content: [out].flat()[0].output[0].code });
