@@ -1,5 +1,7 @@
 # Sladdrea
 
+**Spela: https://bjoernbom.github.io/sladdrea/**
+
 Kaosrace med kundvagnar i det påhittade svenska möbelvaruhuset **Stora Lagom**. Spelas direkt i mobilens webbläsare, upp till 8 vagnar, ingen app och inget konto.
 
 1. En trycker **SKAPA RUM** och delar länken, QR-koden eller den fyra bokstäver långa koden.

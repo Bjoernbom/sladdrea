@@ -1,19 +1,19 @@
 // Two separate phones: create a room, join through the invite link, race one lap, compare results.
-// Usage: node tools/e2e.mjs [ws|p2p] [trackId]
+// Usage: node tools/e2e.mjs [ws|p2p] [trackId] [address]   (with an address: tests that published site instead of a local server)
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'node:net';
 
-const net = process.argv[2] ?? 'ws', track = process.argv[3] ?? 'visningsrundan';
+const net = process.argv[2] ?? 'ws', track = process.argv[3] ?? 'visningsrundan', site = process.argv[4];
 const port = await new Promise(r => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => r(p)); }); });
 mkdirSync('shots/e2e', { recursive: true });
-const srv = spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+const srv = site ? null : spawn(process.execPath, ['server/index.mjs'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
 let browser; const errors = [];
 const must = (ok, msg) => { if (!ok) throw new Error(msg); console.log('ok  ', msg); };
 try {
-  const url = `http://localhost:${port}/?net=${net}`;
-  for (let i = 0; ; i++) { try { if ((await fetch(`http://localhost:${port}/health`)).ok) break; } catch { if (i > 50) throw new Error('servern startar inte'); } await new Promise(r => setTimeout(r, 100)); }
+  const url = `${site ?? `http://localhost:${port}/`}?net=${net}`;
+  for (let i = 0; !site; i++) { try { if ((await fetch(`http://localhost:${port}/health`)).ok) break; } catch { if (i > 50) throw new Error('servern startar inte'); } await new Promise(r => setTimeout(r, 100)); }
   browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const phone = async (name, w, h) => {
     const c = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), p = await c.newPage();
@@ -47,4 +47,4 @@ try {
   await A.close(); await B.waitForTimeout(net === 'p2p' ? 12000 : 2500); must(!(await st(B)).lobby, 'gästen får veta att värden gick');
   must(!errors.length, `inga fel i konsolen ${errors.slice(0, 4).join(' | ')}`);
 } catch (e) { console.error('FEL ', e.message, errors.slice(0, 6)); process.exitCode = 1; }
-finally { await browser?.close(); srv.kill(); }
+finally { await browser?.close(); srv?.kill(); }
